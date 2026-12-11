@@ -2945,8 +2945,8 @@ never sees that frame.  It is there for a scene that wants one part on its own:
 
 #### Star Wars
 
-Star Wars' machines: the astromech droid R2-D2, Luke's X-wing, Red Five, with him in its socket, and the
-Empire's TIE fighter and Darth Vader's TIE Advanced.
+Star Wars' machines: the astromech droid R2-D2, Luke's X-wing, Red Five, with him in its socket, the
+Empire's TIE fighter and Darth Vader's TIE Advanced, and Han Solo's Millennium Falcon.
 
 ```
 import 'star-wars' { R2D2 }
@@ -3105,6 +3105,71 @@ leaning in so that a wing laid flat would be the TIE fighter's hexagon; the phot
 one another about the bend by a few degrees either way.  None of the photographs is reproduced here.
 
 `gallery/Local/showcase/vaders-flight.igl` flies Vader and two wingmen down the Death Star's trench.
+
+##### The Millennium Falcon
+
+```
+import 'star-wars' { MillenniumFalcon }
+
+object MillenniumFalcon(0, 1, 1, 0.7) { translate Y FalconGround }
+```
+
+| | |
+| --- | --- |
+| `MillenniumFalcon` | Han Solo's ship as it flew in The Empire Strikes Back: the saucer with its rim of machinery, the mandibles, the cockpit and its tunnel, the corridors to the docking ports, the round dish, the quad guns above and below, the vents and the engines' grille, the landing gear and the boarding ramp. |
+| `FalconCockpit`, `FalconTurret`, `FalconDish` | The cockpit pod with its canopy and tunnel, one gun turret, and the dish, each on its own. |
+| `FalconLeg`, `FalconDockingRing` | One leg of the landing gear, and the port docking port: its hexagonal housing round a plain trapezoidal door. |
+| `FalconGround` | How far under its middle the ship stands on its gear: 4.1. |
+| `FalconRadius`, `FalconTip` | The saucer's radius, 12.8, and how far ahead of its middle the mandibles' tips reach, 21.95. |
+
+**It is written in meters**, as the X-wing is -- 34.75 from the back of its saucer to the tips of its mandibles, the
+length StarWars.com gives -- with **`+X` its bow, `+Y` up and `+Z` its port side**, and its origin the middle of the
+saucer on the middle of its rim's height.  The saucer is 25.6 across, the cockpit stands out from it to starboard, and
+the hull is 5.15 deep from the top gun's flat to the bottom one's.
+
+`MillenniumFalcon(thrust, gear, ramp, weathered, dish, guns)` takes six numbers, every one of them optional and
+running from 0 to 1, so that each may be turned part way in an animation:
+
+- **`thrust`** lights the engines' grille round the back of the saucer, blue-white, and the strips of light on the
+  corridors and at the mandibles' tips that the ship gained for The Empire Strikes Back.
+- **`gear`** lowers the landing gear: two legs from boxes under the hull ahead, two aft, one at the back of the long
+  platform under the saucer.  Each leg is a square column with a knuckle in it over an open drum and a broad, sloping
+  foot.  Down, they stand the ship on `y = -4.1`, so `translate Y FalconGround` stands it on the ground.
+- **`ramp`** lowers the boarding ramp, the outer half of the underside of the arm that runs out to the starboard
+  docking port: hinged under the arm seven meters out, it comes down twenty degrees to its foot, resting on the
+  ground under the middle of the cockpit, seen from ahead, where low notched walls rise along its sides; a dark
+  doorway opens above it, and two pistons, three stages each, stand from its foot up into the arm.
+- **`weathered`** is how long it has flown: streaks of grime running out from the middle of the hull, grime in its
+  seams and round its fittings, and the paint worn to the metal on its edges.  It costs time: a picture of the ship
+  weathered takes many times as long as a clean one.
+- **`dish`** turns the dish once round, and **`guns`** both gun turrets.
+
+##### Measured from photographs of the studio model
+
+There is no published drawing of the five-foot studio model as it was refitted for The Empire Strikes Back, so the
+ship is measured from photographs of it: exhibition photographs from above, ahead, astern and close in (Starship
+Modeler's *Star Wars Hardware Reference*, of the model at the Smithsonian's National Air and Space Museum in 1997, at
+the Toledo Museum of Art in 2001 and at Chicago's Museum of Science and Industry in 2007); photographs of its
+underside, and of the refit's landing gear marked on it, gathered by 3Dsf.info's notes on the five-foot model; frames
+of the ship in flight from the film; and reviews of Bandai's 1/72 and 1/144 kits.  The plan of the saucer and
+mandibles is traced from the photograph of the underside; the height it stands at is the full-size set's in Docking
+Bay 94, where the bottom of its rim stood about 2.8 meters above the floor.  The guns have four barrels each, as A New
+Hope shows them, where the studio model's have two.
+
+Some of it follows drawings instead.  Behind the cockpit, the pod runs straight on aft through a ring to a mitered
+bend and the tunnel, as big round as the pod, turns inboard 33 degrees aft of straight across the ship, as 20th
+Century Fox's 1976 plan of the full-size cockpit set draws it; its cone narrows as that plan's does, though the pod
+is as short as the photograph from above shows it, matched to it by a camera fitted to the saucer's rim and the
+mandibles' tips.  The ramp, the low walls along its foot and its three-stage pistons, the height of the arm above it
+and the four lamps under the arm are a drawing of the ramp from ahead with a figure for scale, its foot under the
+middle of the cockpit; the hexagonal housings of the docking ports and their plain trapezoidal doors are the drawings
+of the ship from the side; and the vents' size and places are a five-view drawing's, measured against its saucer.
+Every drawing of the ship from ahead shows how far the cockpit stands out, a quarter of it past the starboard docking
+ring, and the mandibles' tops and bottoms falling outward across them to a low lip over their bays, as the saucer's
+do to its rim; the drawings make the pod 3.1 to 3.7 meters across, and it is the ramp drawing's 3.4.  None of the
+photographs or drawings is reproduced here.
+
+`gallery/Local/showcase/docking-bay-94.igl` lands it in Mos Eisley's Docking Bay 94, its ramp down.
 
 #### Hogwarts
 

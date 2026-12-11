@@ -5223,4 +5223,85 @@ public class TestShippedLibraries
 
         Assert.AreEqual(4.75, right - left, 0.1, "from the wings' fronts to the engines");
     }
+
+    /// <summary>
+    /// Renders the Millennium Falcon from the star-wars library through <see cref="OrthographicView"/>, lit from above.
+    /// </summary>
+    private Canvas FalconView(IEnumerable<string> things, (double X, double Y, double Z) at,
+        (double X, double Y, double Z) back, string up, double size, int wide, int high)
+    {
+        UseDroids();
+
+        return OrthographicView("import 'star-wars' { MillenniumFalcon }", things, at, back, up, size, wide, high,
+            "[0.3, -1, 0.2]");
+    }
+
+    [TestMethod]
+    public void TestTheFalconIsThirtyFourMetersLong()
+    {
+        // From above, bow up the picture: 34.75 from the back of its saucer to the tips of its mandibles, the length
+        // StarWars.com gives, and across, its saucer's 25.6, its docking ring standing out past it to port and its
+        // cockpit further still to starboard (a quarter of it past the ring there, as the drawings have it).  Ten
+        // centimeters to a pixel.
+        const double Size = 0.1;
+        Canvas above = FalconView(["object MillenniumFalcon()"], (4.6, 0, 0), (0, 1, 0), "[1, 0, 0]", Size, 300,
+            380);
+        (double left, double right, double bottom, double top) = ReachIn(above, 0, above.Width, Size);
+
+        Assert.AreEqual(34.75, top - bottom, 0.4, "from the stern to the mandibles' tips");
+        Assert.AreEqual(27.5, right - left, 0.3, "across the docking ring and the cockpit");
+    }
+
+    [TestMethod]
+    public void TestTheFalconsGearStandsItOnTheGround()
+    {
+        // From port: with its gear up its lowest point is the lower guns' mount, about three and a half meters under
+        // its middle; with its gear down the feet stand it on y = -FalconGround, 4.1 under.  Five centimeters to a
+        // pixel.
+        const double Size = 0.05;
+
+        double Lowest(string gear)
+        {
+            Canvas side = FalconView([$"object MillenniumFalcon(0, {gear})"], (4.6, 0, 0), (0, 0, 1), "[0, 1, 0]",
+                Size, 720, 200);
+            (_, _, double bottom, _) = ReachIn(side, 0, side.Width, Size);
+
+            return bottom;
+        }
+
+        Assert.AreEqual(-4.1, Lowest("1"), 0.06, "the gear down");
+        Assert.IsTrue(Lowest("0") > -3.6, $"the gear up, its lowest point was {Lowest("0"):F2}");
+    }
+
+    [TestMethod]
+    public void TestTheFalconsRampComesDownToTheGround()
+    {
+        // From astern, across the band the ramp's foot comes down in, 11.6 out to starboard, behind the cockpit's middle:
+        // stowed, nothing of the ship reaches down there, its gear down; lowered, the ramp's foot rests on the ground.
+        // Two centimeters to a pixel, from a meter and a half under the middle down to below the ground.
+        const double Size = 0.02;
+
+        int Lowest(string ramp)
+        {
+            Canvas astern = FalconView([$"object MillenniumFalcon(0, 1, {ramp})"], (0, -3.6, -11.6), (-1, 0, 0),
+                "[0, 1, 0]", Size, 60, 100);
+            int lowest = -1;
+
+            for (int y = 0; y < astern.Height; y++)
+            for (int x = 0; x < astern.Width; x++)
+            {
+                if (!IsTheBackdrop(astern.GetPixel(x, y)))
+                    lowest = y;
+            }
+
+            return lowest;
+        }
+
+        Assert.AreEqual(-1, Lowest("0"), "the ramp stowed");
+
+        int row = Lowest("1");
+
+        Assert.IsTrue(row >= 0, "the ramp lowered should show");
+        Assert.AreEqual(-4.1, -3.6 + (100 / 2.0 - row - 1) * Size, 0.05, "the ramp's foot");
+    }
 }

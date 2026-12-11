@@ -1697,7 +1697,7 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
 </details>
 
 <details>
-<summary><b>Showcase</b> &mdash; 17 images &middot; whole pictures, made for their own sake</summary>
+<summary><b>Showcase</b> &mdash; 18 images &middot; whole pictures, made for their own sake</summary>
 
 <table style="width: 100%; border: none;">
   <tr style="border: none;">
@@ -1706,6 +1706,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/before-the-show.igl">Before the Show</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/docking-bay-94.png">
+      <img alt="Docking Bay 94" height="120" src="Local/showcase/docking-bay-94.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/docking-bay-94.igl">Docking Bay 94</a>
     </td>
   </tr>
   <tr style="border: none;">
