@@ -1,0 +1,259 @@
+// Docking Bay 94: the Millennium Falcon landed in Mos Eisley's sunken bay at midday, ramp down, under Tatooine's
+// two suns.
+//
+// The ship is the `star-wars` library's, as the five-foot studio model was refitted for The Empire Strikes Back,
+// standing on its gear with its ramp lowered and well weathered.  The bay is the one built for A New Hope, from
+// the production's set plan and the stills taken on it: a round pit of plaster walls streaked with stains, open to
+// the sky, a ledge over an alcove, doorways, a slatted drain round the foot of the wall, domed lamps on the floor,
+// tall red tanks, crates and a power cart.  The pit is sized to this ship, sixty-two meters across, about two and
+// a half times its saucer, as the set's was to the full-size set ship.
+//
+// The camera stands low, out to starboard and a little ahead, as the best-known still of the set was taken: the
+// docking ring to the left, the cockpit, and the mandible's wall of machinery running away to the right.
+//
+// **Two suns are two skies, blended,** as in tatooine.igl: a physical sky works out its sky and its sun from one
+// sun's place, so two suns are two skies averaged, each written at twice the brightness wanted, and the blend
+// hangs each sky's sun as a light at its half share.  They stand high, ahead and to starboard, so the far wall is
+// in full light and the near one throws its shadow across the floor in front of the camera.  One bounce of light
+// off the sand and the walls lights the ship's underside.
+
+import 'star-wars' { MillenniumFalcon }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    antialiasing depth 2
+    antialiasing threshold 0.25
+    angles are degrees
+    diffuse bounces 1
+    diffuse samples 512
+    diffuse cache
+    info {
+        title 'Docking Bay 94'
+        author 'J. Stephen Kress'
+        description 'The Millennium Falcon landed in Docking Bay 94 at Mos Eisley, its ramp down.'
+        copyright true
+        software __software__
+    }
+}
+
+camera { location [23, 1.6, -26]  look at [7, 3.0, -6]  field of view 58  exposure 0.7 }
+
+// -- Light ---------------------------------------------------------------------------------------------------
+
+// Dust in the air over the desert pales the sky toward the horizon: a pale haze laid over the two skies, thickest
+// at the horizon and gone forty degrees up.
+background layer {
+    linear Y gradient {
+        [0, color [0.78, 0.86, 1.0, 0.5], 0.2, color [0.78, 0.86, 1.0, 0.35], 0.45, color [0.78, 0.86, 1.0, 0.12],
+         0.65, color [0.78, 0.86, 1.0, 0], 1, color [0.78, 0.86, 1.0, 0]]
+    },
+    blend {
+        physical sky { sun elevation 64  sun azimuth 35  turbidity 6  brightness 3.5 },
+        physical sky { sun elevation 60  sun azimuth 41  turbidity 6  brightness 3.5 }
+    }
+}
+
+sky light { samples 32 }
+
+// -- The bay ---------------------------------------------------------------------------------------------------
+
+// The bay's middle, about which its wall stands 31 out and 33 out, 18 tall.
+BayMiddle = [5, 0, -4]
+
+// Plaster the color of the sand, streaked down from its top with dark stains; the floor, sand over concrete,
+// drifted darker in broad patches.  (bozo's values lie mostly between 0.27 and 0.72, half under 0.49, so the
+// colors change there.)
+primitive BayStained(across) -> pigment {
+    return bozo {
+        turbulence { amplitude 0.3  octaves 3 }
+        [0, [0.83, 0.73, 0.59], 0.5, [0.81, 0.71, 0.57], 0.58, [0.68, 0.57, 0.44], 0.66, [0.52, 0.42, 0.32],
+         0.78, [0.38, 0.30, 0.22], 1, [0.38, 0.30, 0.22]]
+        scale [across, 10, across]
+    }
+}
+BayPlaster = material { pigment BayStained(1.1)  diffuse 0.9  specular 0.02 }
+
+// The same on the wall's face, which is a cylinder scaled to 31 across its axis: a pattern is read in the space
+// of the surface it is on, so the stains are drawn in by as much to come out 1.1 wide.
+BayWallPlaster = material { pigment BayStained(1.1 / 31)  diffuse 0.9  specular 0.02 }
+
+BayFloor = material {
+    pigment bozo {
+        turbulence { amplitude 0.5  octaves 4 }
+        [0, [0.88, 0.81, 0.68], 0.42, [0.85, 0.77, 0.63], 0.52, [0.76, 0.66, 0.50], 0.62, [0.66, 0.54, 0.39],
+         0.75, [0.58, 0.46, 0.32], 1, [0.58, 0.46, 0.32]]
+        scale [6, 1, 6]
+    }
+    diffuse 0.9  specular 0.03  shininess 8
+}
+
+BayDark = material { pigment [0.05, 0.045, 0.04]  diffuse 0.7 }
+BayWhite = material { pigment [0.86, 0.83, 0.77]  diffuse 0.85  specular 0.1  shininess 20 }
+BayBronze = material { pigment [0.30, 0.20, 0.12]  diffuse 0.7  specular 0.4  shininess 40 }
+BayLampGlass = material { pigment [1, 0.97, 0.9]  emission 2  diffuse 0.3 }
+BayRust = material {
+    pigment bozo { [0, [0.45, 0.21, 0.15], 0.6, [0.40, 0.18, 0.13], 1, [0.30, 0.15, 0.11]]  scale [0.3, 1.5, 0.3] }
+    diffuse 0.8  specular 0.15  shininess 20
+}
+
+// The wall: a ring cut by three doorways and the alcove, each with a dark door at its back; over the alcove a
+// ledge with a rounded front; round its top a rounded lip curling in over the pit; built about the bay's middle
+// and set there.
+primitive BayWall() -> group {
+    return group {
+        difference {
+            cylinder { min Y 0  max Y 18  scale [33, 1, 33] }
+            cylinder { min Y -1  max Y 19  scale [31, 1, 31]  material BayWallPlaster }
+            group {
+                cube { scale [1.2, 1.7, 1.3]  translate [31.4, 1.7, 0]  rotate Y 172 }
+                cube { scale [1.2, 1.7, 1.3]  translate [31.4, 1.7, 0]  rotate Y 236 }
+                cube { scale [1.2, 1.7, 1.3]  translate [31.4, 1.7, 0]  rotate Y 256 }
+                cube { scale [1.1, 2.5, 6.5]  translate [31.4, 2.5, 0]  rotate Y 207 }
+            }
+            material BayPlaster
+        }
+        for k in [0, 2] {
+            cube { material BayDark  scale [0.05, 1.7, 1.3]  translate [32.55, 1.7, 0]
+                   rotate Y k == 0 ? 172 : (k == 1 ? 236 : 256) }
+        }
+        cube { material BayDark  scale [0.05, 1.5, 1.1]  translate [32.45, 1.5, 0]  rotate Y 210 }
+        group {
+            cube { scale [0.7, 0.35, 6.5]  translate [30.4, 5.35, 0] }
+            cylinder { min Y -6.5  max Y 6.5  scale [0.35, 1, 0.35]  rotate X 90  translate [29.7, 5.35, 0] }
+            material BayPlaster
+            rotate Y 207
+        }
+        torus { radii 30.6, 0.9  translate Y 17.4  material BayPlaster }
+        translate BayMiddle
+    }
+}
+
+// The drain round the foot of the wall: a band of slats over a dark channel.
+primitive BayDrain() -> group {
+    return group {
+        difference {
+            cylinder { min Y 0  max Y 0.012  scale [29.9, 1, 29.9] }
+            cylinder { min Y -1  max Y 1  scale [29.2, 1, 29.2] }
+            material {
+                pigment radial {
+                    frequency 1150
+                    [0, [0.12, 0.10, 0.08], 0.55, [0.12, 0.10, 0.08],
+                     0.55, [0.62, 0.56, 0.46], 1, [0.62, 0.56, 0.46]]
+                }
+                diffuse 0.8
+            }
+        }
+        translate BayMiddle
+    }
+}
+
+// A floor lamp: a glowing dome of white glass in a bronze cup on a short stem and foot.
+primitive BayLamp() -> group {
+    return group {
+        cylinder { min Y 0  max Y 0.05  scale [0.2, 1, 0.2] }
+        cylinder { min Y 0  max Y 0.3  scale [0.05, 1, 0.05] }
+        lathe { path { move to 0, 0.24  line to 0.07, 0.24  line to 0.3, 0.46  line to 0.33, 0.52  line to 0, 0.52
+                       close } }
+        sphere { material BayLampGlass  scale 0.29  translate Y 0.52 }
+        material BayBronze
+    }
+}
+
+// A tall tank, rusted red: a capsule 5.4 tall flattened front to back on a round foot, a band round its middle
+// and a valve box and pipe on its face.
+primitive BayTank() -> group {
+    return group {
+        cylinder { min Y 0  max Y 0.5  scale [0.85, 1, 0.85] }
+        group {
+            cylinder { min Y 1.0  max Y 4.9  scale [0.5, 1, 0.5] }
+            sphere { scale 0.5  translate Y 1.0 }
+            sphere { scale 0.5  translate Y 4.9 }
+            cylinder { min Y 2.9  max Y 3.05  scale [0.53, 1, 0.53] }
+            scale [1, 1, 0.6]
+        }
+        cube { scale [0.12, 0.2, 0.16]  translate [0.52, 2.4, 0] }
+        cylinder { min Y 0.5  max Y 2.2  scale [0.05, 1, 0.05]  translate [0.56, 0, 0.1] }
+        material BayRust
+    }
+}
+
+// A white pipe out of the wall, bending down into the floor: built standing out along +X from the wall's face.
+primitive BayPipe() -> group {
+    return group {
+        cylinder { min Y 0  max Y 0.55  scale [0.14, 1, 0.14]  rotate Z -90  translate Y 1.5 }
+        intersection {
+            torus { radii 0.45, 0.14  rotate X 90 }
+            cube { scale 0.7  translate [0.7, 0.7, 0] }
+            translate [0.55, 1.05, 0]
+        }
+        cylinder { min Y 0  max Y 1.05  scale [0.14, 1, 0.14]  translate X 1.0 }
+        material BayWhite
+    }
+}
+
+// A ribbed plastic crate, 1.1 by 0.7 by 0.8.
+primitive BayCrate(paint) -> group {
+    return group {
+        cube { scale [0.55, 0.35, 0.4]  translate Y 0.35 }
+        for k in [0, 3] {
+            cube { scale [0.57, 0.025, 0.42]  translate Y 0.12 + k * 0.16 }
+        }
+        material paint
+    }
+}
+
+BayYellow = material { pigment [0.78, 0.63, 0.12]  diffuse 0.8  specular 0.2  shininess 25 }
+BayGray = material { pigment [0.58, 0.59, 0.60]  diffuse 0.8  specular 0.2  shininess 25 }
+
+// The power cart: a blue box with its edges rounded, a pale top and two red lamps on it.
+primitive BayCart() -> group {
+    return group {
+        superellipsoid { east 0.2  north 0.2  scale [1.0, 0.5, 0.6]  translate Y 0.62
+                         material { pigment [0.14, 0.26, 0.50]  diffuse 0.8  specular 0.3  shininess 40 } }
+        cube { material BayGray  scale [0.8, 0.02, 0.45]  translate Y 1.12 }
+        for k in [0, 1] {
+            sphere { material { pigment [1, 0.2, 0.1]  emission 3  diffuse 0.3 }  scale 0.07
+                     translate [0.6, 1.16, (2 * k - 1) * 0.3] }
+        }
+        for k in [0, 3] {
+            cylinder { material BayDark  min Y -0.07  max Y 0.07  scale [0.13, 1, 0.13]  rotate X 90
+                       translate [k % 2 == 0 ? -0.6 : 0.6, 0.13, k < 2 ? -0.6 : 0.6] }
+        }
+    }
+}
+
+plane { material BayFloor }
+object BayWall()
+object BayDrain()
+
+// To the left of the ship, beyond its starboard docking ring: two tanks, crates before them, three pipes.
+object BayTank() { rotate Y 188  translate X 29.2  rotate Y 178  translate BayMiddle }
+object BayTank() { rotate Y 172  translate X 29.2  rotate Y 181.5  translate BayMiddle }
+object BayCrate(BayYellow) { rotate Y 186  translate X 27.6  rotate Y 179.6  translate BayMiddle }
+object BayCrate(BayGray) { rotate Y 175  translate X 27.5  rotate Y 182.3  translate BayMiddle }
+object BayCrate(BayYellow) { rotate Y 181  translate [27.55, 0.7, 0]  rotate Y 180.9  translate BayMiddle }
+for k in [0, 2] {
+    object BayPipe() { rotate Y 180  translate X 31  rotate Y 184.5 + k * 1.3  translate BayMiddle }
+}
+// More crates along the wall behind the ship and off its port bow.
+object BayCrate(BayGray) { rotate Y 182  translate X 29.4  rotate Y 228  translate BayMiddle }
+object BayCrate(BayYellow) { rotate Y 177  translate X 29.5  rotate Y 229.5  translate BayMiddle }
+object BayCrate(BayYellow) { rotate Y 179  translate X 29.4  rotate Y 268  translate BayMiddle }
+object BayCrate(BayGray) { rotate Y 183  translate [29.4, 0.7, 0]  rotate Y 268.4  translate BayMiddle }
+
+// Lamps about the floor, two of them close in front of the camera, low at either side of the picture.
+object BayLamp() { translate [15.8, 0, -22.15] }
+object BayLamp() { translate [20.8, 0, -18.15] }
+object BayLamp() { translate [-6.5, 0, -22.5] }
+object BayLamp() { translate [27.5, 0, 9.5] }
+object BayLamp() { translate [-17.0, 0, 14.5] }
+object BayLamp() { translate [-12.0, 0, -20.5] }
+
+// The power cart under the ship, by the ramp.
+object BayCart() { rotate Y -24  translate [5.2, 0, -8.6] }
+
+// -- The ship ------------------------------------------------------------------------------------------------
+
+object MillenniumFalcon(0, 1, 1, 0.7, 0.06, 0) { translate Y FalconGround }

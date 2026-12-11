@@ -1,8 +1,9 @@
 // Star Wars: R2-D2, built part by part from published measurements and the plans that agree with them; Luke's
-// X-wing, Red Five, measured from photographs of the studio model; and the Empire's TIE fighter and Darth Vader's
-// TIE Advanced, from the studio models' measures and photographs (their own sections, below, say how).
+// X-wing, Red Five, measured from photographs of the studio model; the Empire's TIE fighter and Darth Vader's TIE
+// Advanced, from the studio models' measures and photographs; and Han Solo's Millennium Falcon, from photographs
+// of its studio model as refitted for The Empire Strikes Back (their own sections, below, say how).
 //
-//     import 'star-wars' { R2D2, XWing, TIEFighter, TIEAdvanced }
+//     import 'star-wars' { R2D2, XWing, TIEFighter, TIEAdvanced, MillenniumFalcon }
 //
 //     object R2D2()             // standing on his two outer legs
 //     object R2D2(3, 40)        // on three, as he rolls, his dome turned 40 degrees to his right
@@ -11,11 +12,13 @@
 //     object XWing(0, 1, 1)     // folded, standing on its gear, the canopy up
 //     object TIEFighter(1)      // a TIE fighter, its engines lit
 //     object TIEAdvanced(1)     // Vader's, likewise
+//     object MillenniumFalcon(0, 1, 1) { translate Y FalconGround }   // landed, its ramp down
 //
 // | `R2D2` | The astromech droid: dome, body, the two outer legs and the center leg and foot. |
 // | `XWing` | Red Five, the T-65B X-wing of A New Hope, in meters, R2-D2 in its socket, a pilot under its glass. |
 // | `TIEFighter` | The Empire's TIE/ln of A New Hope, in meters, a pilot in its ball. |
 // | `TIEAdvanced` | Darth Vader's TIE Advanced x1 of A New Hope, in meters. |
+// | `MillenniumFalcon` | Han Solo's ship as it flew in The Empire Strikes Back, in meters. |
 //
 // **`legs` is two or three.**  On two he stands upright with his center foot tucked up under him; on
 // three his body tips back eighteen degrees about his shoulders -- the angle builders set, there being no
@@ -4685,5 +4688,1501 @@ primitive TIEAdvanced(thrust = 0, weathered = 0, hatch = 0, damage = 0) -> group
             wear weathered * 0.1 to XWingBare
             radius 0.08
         }
+    }
+}
+
+// -- The Millennium Falcon ------------------------------------------------------------------------------
+//
+// Han Solo's Millennium Falcon as it flew in The Empire Strikes Back: the five-foot studio model as ILM refitted
+// it for that film, with its round dish, its landing gear and the lights on its corridors.  In METERS, +X ahead
+// (the mandibles' tips), +Y up and +Z to port, the origin the middle of the saucer on the mid-plane of its rim.
+// It is 34.75 long (StarWars.com's figure) and its saucer 25.6 across: on the studio model the mandibles reach
+// 1.70 of the saucer's radius ahead of its middle.  The rim is a wall 2.3 tall, deep bays of machinery between
+// ribs and lips at its top and bottom; the upper and lower hulls rise from it to flats round the turrets, 2.45
+// above the mid-plane and 2.7 below; the mandibles keep the bays to their tips, their tops and bottoms falling
+// outward to a lip over and under the bays as the saucer's do.
+
+FalconRadius = 12.8
+FalconRim = 1.15
+FalconLip = 0.85
+FalconBay = 0.35
+FalconTip = 21.95
+FalconGround = 4.1
+
+FalconHull = material { pigment [0.74, 0.72, 0.68]  diffuse 0.85  specular 0.12  shininess 25 }
+FalconPanel = material { pigment [0.64, 0.63, 0.60]  diffuse 0.85  specular 0.1  shininess 25 }
+FalconRed = material { pigment [0.30, 0.10, 0.075]  diffuse 0.85  specular 0.1  shininess 20 }
+FalconDark = material { pigment [0.05, 0.05, 0.055]  diffuse 0.7  specular 0.05 }
+FalconMetal = material { pigment [0.34, 0.33, 0.33]  diffuse 0.8  specular 0.3  shininess 40 }
+FalconWorks = material { pigment [0.54, 0.53, 0.51]  diffuse 0.85  specular 0.15  shininess 30 }
+FalconRust = material { pigment [0.33, 0.20, 0.12]  diffuse 0.85  specular 0.08  shininess 15 }
+
+// The glass of the cockpit and the gunners' windows: dark, mirroring a little more at a slant.
+FalconGlass = material {
+    pigment [0.02, 0.025, 0.03]
+    reflective 0.1
+    fresnel
+    specular 0.8
+    shininess 200
+}
+
+// The paint of a piece of kit, from a draw `v`: rusted the first `rust` of the time, dark the next `dark`, else
+// the kit's gray; and of a lip's block, red or dark now and then.
+primitive FalconKit(v, rust, dark) -> material {
+    if (v < rust) {
+        return material FalconRust { }
+    }
+    else if (v < rust + dark) {
+        return material FalconDark { }
+    }
+    else {
+        return material FalconWorks { }
+    }
+}
+
+primitive FalconLipPaint(v) -> material {
+    if (v < 0.12) {
+        return material FalconRed { }
+    }
+    else if (v < 0.2) {
+        return material FalconDark { }
+    }
+    else {
+        return material FalconHull { }
+    }
+}
+
+// The hull's skin: the seams of its plating, radial every 7.5 degrees and round at 5.6, 8.0 and 10.6, and its
+// rust-red panels, all laid on from above and below.
+FalconSeamsRadial = path {
+    move to 3.392, 0.240  line to 12.672, 0.848  line to 12.674, 0.813  line to 3.394, 0.205  close
+    move to 3.331, 0.680  line to 12.453, 2.495  line to 12.459, 2.460  line to 3.338, 0.646  close
+    move to 3.214, 1.109  line to 12.020, 4.099  line to 12.032, 4.066  line to 3.225, 1.076  close
+    move to 3.042, 1.519  line to 11.383, 5.633  line to 11.398, 5.601  line to 3.057, 1.488  close
+    move to 2.817, 1.903  line to 10.550, 7.070  line to 10.569, 7.041  line to 2.837, 1.874  close
+    move to 2.545, 2.255  line to 9.537, 8.387  line to 9.560, 8.361  line to 2.568, 2.229  close
+    move to 2.229, 2.568  line to 8.361, 9.560  line to 8.387, 9.537  line to 2.255, 2.545  close
+    move to 1.874, 2.837  line to 7.041, 10.569  line to 7.070, 10.550  line to 1.903, 2.817  close
+    move to 1.488, 3.057  line to 5.601, 11.398  line to 5.633, 11.383  line to 1.519, 3.042  close
+    move to 1.076, 3.225  line to 4.066, 12.032  line to 4.099, 12.020  line to 1.109, 3.214  close
+    move to 0.646, 3.338  line to 2.460, 12.459  line to 2.495, 12.453  line to 0.680, 3.331  close
+    move to 0.205, 3.394  line to 0.813, 12.674  line to 0.848, 12.672  line to 0.240, 3.392  close
+    move to -0.240, 3.392  line to -0.848, 12.672  line to -0.813, 12.674  line to -0.205, 3.394  close
+    move to -0.680, 3.331  line to -2.495, 12.453  line to -2.460, 12.459  line to -0.646, 3.338  close
+    move to -1.109, 3.214  line to -4.099, 12.020  line to -4.066, 12.032  line to -1.076, 3.225  close
+    move to -1.519, 3.042  line to -5.633, 11.383  line to -5.601, 11.398  line to -1.488, 3.057  close
+    move to -1.903, 2.817  line to -7.070, 10.550  line to -7.041, 10.569  line to -1.874, 2.837  close
+    move to -2.255, 2.545  line to -8.387, 9.537  line to -8.361, 9.560  line to -2.229, 2.568  close
+    move to -2.568, 2.229  line to -9.560, 8.361  line to -9.537, 8.387  line to -2.545, 2.255  close
+    move to -2.837, 1.874  line to -10.569, 7.041  line to -10.550, 7.070  line to -2.817, 1.903  close
+    move to -3.057, 1.488  line to -11.398, 5.601  line to -11.383, 5.633  line to -3.042, 1.519  close
+    move to -3.225, 1.076  line to -12.032, 4.066  line to -12.020, 4.099  line to -3.214, 1.109  close
+    move to -3.338, 0.646  line to -12.459, 2.460  line to -12.453, 2.495  line to -3.331, 0.680  close
+    move to -3.394, 0.205  line to -12.674, 0.813  line to -12.672, 0.848  line to -3.392, 0.240  close
+    move to -3.392, -0.240  line to -12.672, -0.848  line to -12.674, -0.813  line to -3.394, -0.205  close
+    move to -3.331, -0.680  line to -12.453, -2.495  line to -12.459, -2.460  line to -3.338, -0.646  close
+    move to -3.214, -1.109  line to -12.020, -4.099  line to -12.032, -4.066  line to -3.225, -1.076  close
+    move to -3.042, -1.519  line to -11.383, -5.633  line to -11.398, -5.601  line to -3.057, -1.488  close
+    move to -2.817, -1.903  line to -10.550, -7.070  line to -10.569, -7.041  line to -2.837, -1.874  close
+    move to -2.545, -2.255  line to -9.537, -8.387  line to -9.560, -8.361  line to -2.568, -2.229  close
+    move to -2.229, -2.568  line to -8.361, -9.560  line to -8.387, -9.537  line to -2.255, -2.545  close
+    move to -1.874, -2.837  line to -7.041, -10.569  line to -7.070, -10.550  line to -1.903, -2.817  close
+    move to -1.488, -3.057  line to -5.601, -11.398  line to -5.633, -11.383  line to -1.519, -3.042  close
+    move to -1.076, -3.225  line to -4.066, -12.032  line to -4.099, -12.020  line to -1.109, -3.214  close
+    move to -0.646, -3.338  line to -2.460, -12.459  line to -2.495, -12.453  line to -0.680, -3.331  close
+    move to -0.205, -3.394  line to -0.813, -12.674  line to -0.848, -12.672  line to -0.240, -3.392  close
+    move to 0.240, -3.392  line to 0.848, -12.672  line to 0.813, -12.674  line to 0.205, -3.394  close
+    move to 0.680, -3.331  line to 2.495, -12.453  line to 2.460, -12.459  line to 0.646, -3.338  close
+    move to 1.109, -3.214  line to 4.099, -12.020  line to 4.066, -12.032  line to 1.076, -3.225  close
+    move to 1.519, -3.042  line to 5.633, -11.383  line to 5.601, -11.398  line to 1.488, -3.057  close
+    move to 1.903, -2.817  line to 7.070, -10.550  line to 7.041, -10.569  line to 1.874, -2.837  close
+    move to 2.255, -2.545  line to 8.387, -9.537  line to 8.361, -9.560  line to 2.229, -2.568  close
+    move to 2.568, -2.229  line to 9.560, -8.361  line to 9.537, -8.387  line to 2.545, -2.255  close
+    move to 2.837, -1.874  line to 10.569, -7.041  line to 10.550, -7.070  line to 2.817, -1.903  close
+    move to 3.057, -1.488  line to 11.398, -5.601  line to 11.383, -5.633  line to 3.042, -1.519  close
+    move to 3.225, -1.076  line to 12.032, -4.066  line to 12.020, -4.099  line to 3.214, -1.109  close
+    move to 3.338, -0.646  line to 12.459, -2.460  line to 12.453, -2.495  line to 3.331, -0.680  close
+    move to 3.394, -0.205  line to 12.674, -0.813  line to 12.672, -0.848  line to 3.392, -0.240  close
+}
+
+FalconSeamsRings = path {
+    move to 5.617, 0.000  line to 5.605, 0.367  line to 5.569, 0.733  line to 5.510, 1.096
+    line to 5.426, 1.454  line to 5.319, 1.806  line to 5.190, 2.150  line to 5.038, 2.485
+    line to 4.865, 2.809  line to 4.671, 3.121  line to 4.457, 3.420  line to 4.223, 3.704
+    line to 3.972, 3.972  line to 3.704, 4.223  line to 3.420, 4.457  line to 3.121, 4.671
+    line to 2.809, 4.865  line to 2.485, 5.038  line to 2.150, 5.190  line to 1.806, 5.319
+    line to 1.454, 5.426  line to 1.096, 5.510  line to 0.733, 5.569  line to 0.367, 5.605
+    line to 0.000, 5.617  line to -0.367, 5.605  line to -0.733, 5.569  line to -1.096, 5.510
+    line to -1.454, 5.426  line to -1.806, 5.319  line to -2.150, 5.190  line to -2.485, 5.038
+    line to -2.809, 4.865  line to -3.121, 4.671  line to -3.420, 4.457  line to -3.704, 4.223
+    line to -3.972, 3.972  line to -4.223, 3.704  line to -4.457, 3.420  line to -4.671, 3.121
+    line to -4.865, 2.809  line to -5.038, 2.485  line to -5.190, 2.150  line to -5.319, 1.806
+    line to -5.426, 1.454  line to -5.510, 1.096  line to -5.569, 0.733  line to -5.605, 0.367
+    line to -5.617, 0.000  line to -5.605, -0.367  line to -5.569, -0.733  line to -5.510, -1.096
+    line to -5.426, -1.454  line to -5.319, -1.806  line to -5.190, -2.150  line to -5.038, -2.485
+    line to -4.865, -2.809  line to -4.671, -3.121  line to -4.457, -3.420  line to -4.223, -3.704
+    line to -3.972, -3.972  line to -3.704, -4.223  line to -3.420, -4.457  line to -3.121, -4.671
+    line to -2.809, -4.865  line to -2.485, -5.038  line to -2.150, -5.190  line to -1.806, -5.319
+    line to -1.454, -5.426  line to -1.096, -5.510  line to -0.733, -5.569  line to -0.367, -5.605
+    line to -0.000, -5.617  line to 0.367, -5.605  line to 0.733, -5.569  line to 1.096, -5.510
+    line to 1.454, -5.426  line to 1.806, -5.319  line to 2.150, -5.190  line to 2.485, -5.038
+    line to 2.809, -4.865  line to 3.121, -4.671  line to 3.420, -4.457  line to 3.704, -4.223
+    line to 3.972, -3.972  line to 4.223, -3.704  line to 4.457, -3.420  line to 4.671, -3.121
+    line to 4.865, -2.809  line to 5.038, -2.485  line to 5.190, -2.150  line to 5.319, -1.806
+    line to 5.426, -1.454  line to 5.510, -1.096  line to 5.569, -0.733  line to 5.605, -0.367  close
+    move to 5.582, 0.000  line to 5.571, 0.365  line to 5.535, 0.729  line to 5.475, 1.089
+    line to 5.392, 1.445  line to 5.286, 1.794  line to 5.158, 2.136  line to 5.007, 2.469
+    line to 4.835, 2.791  line to 4.642, 3.101  line to 4.429, 3.398  line to 4.197, 3.681
+    line to 3.947, 3.947  line to 3.681, 4.197  line to 3.398, 4.429  line to 3.101, 4.642
+    line to 2.791, 4.835  line to 2.469, 5.007  line to 2.136, 5.158  line to 1.794, 5.286
+    line to 1.445, 5.392  line to 1.089, 5.475  line to 0.729, 5.535  line to 0.365, 5.571
+    line to 0.000, 5.582  line to -0.365, 5.571  line to -0.729, 5.535  line to -1.089, 5.475
+    line to -1.445, 5.392  line to -1.794, 5.286  line to -2.136, 5.158  line to -2.469, 5.007
+    line to -2.791, 4.835  line to -3.101, 4.642  line to -3.398, 4.429  line to -3.681, 4.197
+    line to -3.947, 3.947  line to -4.197, 3.681  line to -4.429, 3.398  line to -4.642, 3.101
+    line to -4.835, 2.791  line to -5.007, 2.469  line to -5.158, 2.136  line to -5.286, 1.794
+    line to -5.392, 1.445  line to -5.475, 1.089  line to -5.535, 0.729  line to -5.571, 0.365
+    line to -5.582, 0.000  line to -5.571, -0.365  line to -5.535, -0.729  line to -5.475, -1.089
+    line to -5.392, -1.445  line to -5.286, -1.794  line to -5.158, -2.136  line to -5.007, -2.469
+    line to -4.835, -2.791  line to -4.642, -3.101  line to -4.429, -3.398  line to -4.197, -3.681
+    line to -3.947, -3.947  line to -3.681, -4.197  line to -3.398, -4.429  line to -3.101, -4.642
+    line to -2.791, -4.835  line to -2.469, -5.007  line to -2.136, -5.158  line to -1.794, -5.286
+    line to -1.445, -5.392  line to -1.089, -5.475  line to -0.729, -5.535  line to -0.365, -5.571
+    line to -0.000, -5.582  line to 0.365, -5.571  line to 0.729, -5.535  line to 1.089, -5.475
+    line to 1.445, -5.392  line to 1.794, -5.286  line to 2.136, -5.158  line to 2.469, -5.007
+    line to 2.791, -4.835  line to 3.101, -4.642  line to 3.398, -4.429  line to 3.681, -4.197
+    line to 3.947, -3.947  line to 4.197, -3.681  line to 4.429, -3.398  line to 4.642, -3.101
+    line to 4.835, -2.791  line to 5.007, -2.469  line to 5.158, -2.136  line to 5.286, -1.794
+    line to 5.392, -1.445  line to 5.475, -1.089  line to 5.535, -0.729  line to 5.571, -0.365  close
+    move to 8.018, 0.000  line to 8.000, 0.524  line to 7.949, 1.046  line to 7.863, 1.564
+    line to 7.744, 2.075  line to 7.592, 2.577  line to 7.407, 3.068  line to 7.191, 3.546
+    line to 6.943, 4.009  line to 6.666, 4.454  line to 6.361, 4.881  line to 6.028, 5.286
+    line to 5.669, 5.669  line to 5.286, 6.028  line to 4.881, 6.361  line to 4.454, 6.666
+    line to 4.009, 6.943  line to 3.546, 7.191  line to 3.068, 7.407  line to 2.577, 7.592
+    line to 2.075, 7.744  line to 1.564, 7.863  line to 1.046, 7.949  line to 0.524, 8.000
+    line to 0.000, 8.018  line to -0.524, 8.000  line to -1.046, 7.949  line to -1.564, 7.863
+    line to -2.075, 7.744  line to -2.577, 7.592  line to -3.068, 7.407  line to -3.546, 7.191
+    line to -4.009, 6.943  line to -4.454, 6.666  line to -4.881, 6.361  line to -5.286, 6.028
+    line to -5.669, 5.669  line to -6.028, 5.286  line to -6.361, 4.881  line to -6.666, 4.454
+    line to -6.943, 4.009  line to -7.191, 3.546  line to -7.407, 3.068  line to -7.592, 2.577
+    line to -7.744, 2.075  line to -7.863, 1.564  line to -7.949, 1.046  line to -8.000, 0.524
+    line to -8.018, 0.000  line to -8.000, -0.524  line to -7.949, -1.046  line to -7.863, -1.564
+    line to -7.744, -2.075  line to -7.592, -2.577  line to -7.407, -3.068  line to -7.191, -3.546
+    line to -6.943, -4.009  line to -6.666, -4.454  line to -6.361, -4.881  line to -6.028, -5.286
+    line to -5.669, -5.669  line to -5.286, -6.028  line to -4.881, -6.361  line to -4.454, -6.666
+    line to -4.009, -6.943  line to -3.546, -7.191  line to -3.068, -7.407  line to -2.577, -7.592
+    line to -2.075, -7.744  line to -1.564, -7.863  line to -1.046, -7.949  line to -0.524, -8.000
+    line to -0.000, -8.018  line to 0.524, -8.000  line to 1.046, -7.949  line to 1.564, -7.863
+    line to 2.075, -7.744  line to 2.577, -7.592  line to 3.068, -7.407  line to 3.546, -7.191
+    line to 4.009, -6.943  line to 4.454, -6.666  line to 4.881, -6.361  line to 5.286, -6.028
+    line to 5.669, -5.669  line to 6.028, -5.286  line to 6.361, -4.881  line to 6.666, -4.454
+    line to 6.943, -4.009  line to 7.191, -3.546  line to 7.407, -3.068  line to 7.592, -2.577
+    line to 7.744, -2.075  line to 7.863, -1.564  line to 7.949, -1.046  line to 8.000, -0.524  close
+    move to 7.982, 0.000  line to 7.965, 0.522  line to 7.914, 1.042  line to 7.829, 1.557
+    line to 7.711, 2.066  line to 7.559, 2.566  line to 7.375, 3.055  line to 7.159, 3.531
+    line to 6.913, 3.991  line to 6.637, 4.435  line to 6.333, 4.859  line to 6.002, 5.263
+    line to 5.644, 5.644  line to 5.263, 6.002  line to 4.859, 6.333  line to 4.435, 6.637
+    line to 3.991, 6.913  line to 3.531, 7.159  line to 3.055, 7.375  line to 2.566, 7.559
+    line to 2.066, 7.711  line to 1.557, 7.829  line to 1.042, 7.914  line to 0.522, 7.965
+    line to 0.000, 7.982  line to -0.522, 7.965  line to -1.042, 7.914  line to -1.557, 7.829
+    line to -2.066, 7.711  line to -2.566, 7.559  line to -3.055, 7.375  line to -3.531, 7.159
+    line to -3.991, 6.913  line to -4.435, 6.637  line to -4.859, 6.333  line to -5.263, 6.002
+    line to -5.644, 5.644  line to -6.002, 5.263  line to -6.333, 4.859  line to -6.637, 4.435
+    line to -6.913, 3.991  line to -7.159, 3.531  line to -7.375, 3.055  line to -7.559, 2.566
+    line to -7.711, 2.066  line to -7.829, 1.557  line to -7.914, 1.042  line to -7.965, 0.522
+    line to -7.982, 0.000  line to -7.965, -0.522  line to -7.914, -1.042  line to -7.829, -1.557
+    line to -7.711, -2.066  line to -7.559, -2.566  line to -7.375, -3.055  line to -7.159, -3.531
+    line to -6.913, -3.991  line to -6.637, -4.435  line to -6.333, -4.859  line to -6.002, -5.263
+    line to -5.644, -5.644  line to -5.263, -6.002  line to -4.859, -6.333  line to -4.435, -6.637
+    line to -3.991, -6.913  line to -3.531, -7.159  line to -3.055, -7.375  line to -2.566, -7.559
+    line to -2.066, -7.711  line to -1.557, -7.829  line to -1.042, -7.914  line to -0.522, -7.965
+    line to -0.000, -7.982  line to 0.522, -7.965  line to 1.042, -7.914  line to 1.557, -7.829
+    line to 2.066, -7.711  line to 2.566, -7.559  line to 3.055, -7.375  line to 3.531, -7.159
+    line to 3.991, -6.913  line to 4.435, -6.637  line to 4.859, -6.333  line to 5.263, -6.002
+    line to 5.644, -5.644  line to 6.002, -5.263  line to 6.333, -4.859  line to 6.637, -4.435
+    line to 6.913, -3.991  line to 7.159, -3.531  line to 7.375, -3.055  line to 7.559, -2.566
+    line to 7.711, -2.066  line to 7.829, -1.557  line to 7.914, -1.042  line to 7.965, -0.522  close
+    move to 10.617, 0.000  line to 10.595, 0.694  line to 10.527, 1.386  line to 10.413, 2.071
+    line to 10.256, 2.748  line to 10.054, 3.413  line to 9.809, 4.063  line to 9.523, 4.696
+    line to 9.195, 5.309  line to 8.828, 5.899  line to 8.423, 6.464  line to 7.983, 7.001
+    line to 7.508, 7.508  line to 7.001, 7.983  line to 6.464, 8.423  line to 5.899, 8.828
+    line to 5.309, 9.195  line to 4.696, 9.523  line to 4.063, 9.809  line to 3.413, 10.054
+    line to 2.748, 10.256  line to 2.071, 10.413  line to 1.386, 10.527  line to 0.694, 10.595
+    line to 0.000, 10.617  line to -0.694, 10.595  line to -1.386, 10.527  line to -2.071, 10.413
+    line to -2.748, 10.256  line to -3.413, 10.054  line to -4.063, 9.809  line to -4.696, 9.523
+    line to -5.309, 9.195  line to -5.899, 8.828  line to -6.464, 8.423  line to -7.001, 7.983
+    line to -7.508, 7.508  line to -7.983, 7.001  line to -8.423, 6.464  line to -8.828, 5.899
+    line to -9.195, 5.309  line to -9.523, 4.696  line to -9.809, 4.063  line to -10.054, 3.413
+    line to -10.256, 2.748  line to -10.413, 2.071  line to -10.527, 1.386  line to -10.595, 0.694
+    line to -10.617, 0.000  line to -10.595, -0.694  line to -10.527, -1.386  line to -10.413, -2.071
+    line to -10.256, -2.748  line to -10.054, -3.413  line to -9.809, -4.063  line to -9.523, -4.696
+    line to -9.195, -5.309  line to -8.828, -5.899  line to -8.423, -6.464  line to -7.983, -7.001
+    line to -7.508, -7.508  line to -7.001, -7.983  line to -6.464, -8.423  line to -5.899, -8.828
+    line to -5.309, -9.195  line to -4.696, -9.523  line to -4.063, -9.809  line to -3.413, -10.054
+    line to -2.748, -10.256  line to -2.071, -10.413  line to -1.386, -10.527  line to -0.694, -10.595
+    line to -0.000, -10.617  line to 0.694, -10.595  line to 1.386, -10.527  line to 2.071, -10.413
+    line to 2.748, -10.256  line to 3.413, -10.054  line to 4.063, -9.809  line to 4.696, -9.523
+    line to 5.309, -9.195  line to 5.899, -8.828  line to 6.464, -8.423  line to 7.001, -7.983
+    line to 7.508, -7.508  line to 7.983, -7.001  line to 8.423, -6.464  line to 8.828, -5.899
+    line to 9.195, -5.309  line to 9.523, -4.696  line to 9.809, -4.063  line to 10.054, -3.413
+    line to 10.256, -2.748  line to 10.413, -2.071  line to 10.527, -1.386  line to 10.595, -0.694  close
+    move to 10.582, 0.000  line to 10.560, 0.692  line to 10.492, 1.381  line to 10.379, 2.065
+    line to 10.222, 2.739  line to 10.021, 3.402  line to 9.777, 4.050  line to 9.491, 4.681
+    line to 9.165, 5.291  line to 8.799, 5.879  line to 8.396, 6.442  line to 7.956, 6.978
+    line to 7.483, 7.483  line to 6.978, 7.956  line to 6.442, 8.396  line to 5.879, 8.799
+    line to 5.291, 9.165  line to 4.681, 9.491  line to 4.050, 9.777  line to 3.402, 10.021
+    line to 2.739, 10.222  line to 2.065, 10.379  line to 1.381, 10.492  line to 0.692, 10.560
+    line to 0.000, 10.582  line to -0.692, 10.560  line to -1.381, 10.492  line to -2.065, 10.379
+    line to -2.739, 10.222  line to -3.402, 10.021  line to -4.050, 9.777  line to -4.681, 9.491
+    line to -5.291, 9.165  line to -5.879, 8.799  line to -6.442, 8.396  line to -6.978, 7.956
+    line to -7.483, 7.483  line to -7.956, 6.978  line to -8.396, 6.442  line to -8.799, 5.879
+    line to -9.165, 5.291  line to -9.491, 4.681  line to -9.777, 4.050  line to -10.021, 3.402
+    line to -10.222, 2.739  line to -10.379, 2.065  line to -10.492, 1.381  line to -10.560, 0.692
+    line to -10.582, 0.000  line to -10.560, -0.692  line to -10.492, -1.381  line to -10.379, -2.065
+    line to -10.222, -2.739  line to -10.021, -3.402  line to -9.777, -4.050  line to -9.491, -4.681
+    line to -9.165, -5.291  line to -8.799, -5.879  line to -8.396, -6.442  line to -7.956, -6.978
+    line to -7.483, -7.483  line to -6.978, -7.956  line to -6.442, -8.396  line to -5.879, -8.799
+    line to -5.291, -9.165  line to -4.681, -9.491  line to -4.050, -9.777  line to -3.402, -10.021
+    line to -2.739, -10.222  line to -2.065, -10.379  line to -1.381, -10.492  line to -0.692, -10.560
+    line to -0.000, -10.582  line to 0.692, -10.560  line to 1.381, -10.492  line to 2.065, -10.379
+    line to 2.739, -10.222  line to 3.402, -10.021  line to 4.050, -9.777  line to 4.681, -9.491
+    line to 5.291, -9.165  line to 5.879, -8.799  line to 6.442, -8.396  line to 6.978, -7.956
+    line to 7.483, -7.483  line to 7.956, -6.978  line to 8.396, -6.442  line to 8.799, -5.879
+    line to 9.165, -5.291  line to 9.491, -4.681  line to 9.777, -4.050  line to 10.021, -3.402
+    line to 10.222, -2.739  line to 10.379, -2.065  line to 10.492, -1.381  line to 10.560, -0.692  close
+}
+
+FalconRedTop = path {
+    move to 5.944, -3.597  line to 7.545, -4.566  line to 7.838, -4.043  line to 8.095, -3.501
+    line to 6.377, -2.758  line to 6.175, -3.185  close
+    move to 3.404, 6.523  line to 4.285, 8.212  line to 3.697, 8.493  line to 3.090, 8.732  line to 2.455, 6.937
+    line to 2.937, 6.747  close
+    move to 7.120, 4.190  line to 8.974, 5.281  line to 8.644, 5.805  line to 8.284, 6.309  line to 6.572, 5.006
+    line to 6.858, 4.606  close
+    move to -1.668, -3.932  line to -2.516, -5.931  line to -2.242, -6.040  line to -1.963, -6.136
+    line to -1.301, -4.068  line to -1.486, -4.004  close
+    move to -6.830, -8.454  line to -7.918, -9.801  line to -7.153, -10.373  line to -6.346, -10.885
+    line to -5.474, -9.389  line to -6.170, -8.947  close
+    move to -4.724, -0.625  line to -5.932, -0.785  line to -5.889, -1.061  line to -5.833, -1.335
+    line to -4.645, -1.064  line to -4.690, -0.845  close
+    move to -6.913, 2.339  line to -8.803, 2.979  line to -8.961, 2.462  line to -9.089, 1.936
+    line to -7.138, 1.521  line to -7.038, 1.933  close
+    move to 5.131, -9.710  line to 5.887, -11.140  line to 6.766, -10.629  line to 7.601, -10.049
+    line to 6.625, -8.759  line to 5.897, -9.265  close
+    move to -1.167, 5.817  line to -1.457, 7.264  line to -1.799, 7.187  line to -2.137, 7.094
+    line to -1.711, 5.681  line to -1.441, 5.755  close
+    move to 0.501, -4.110  line to 0.738, -6.051  line to 1.086, -5.998  line to 1.431, -5.926
+    line to 0.972, -4.025  line to 0.738, -4.074  close
+    move to 3.722, 2.482  line to 4.966, 3.311  line to 4.806, 3.540  line to 4.635, 3.761  line to 3.474, 2.818
+    line to 3.601, 2.653  close
+    move to -9.058, -2.857  line to -10.406, -3.282  line to -10.163, -3.972  line to -9.874, -4.644
+    line to -8.595, -4.042  line to -8.846, -3.457  close
+}
+
+FalconRedBottom = path {
+    move to -3.875, -5.963  line to -4.959, -7.631  line to -4.563, -7.874  line to -4.155, -8.097
+    line to -3.247, -6.327  line to -3.566, -6.153  close
+    move to -8.353, -2.469  line to -10.196, -3.013  line to -9.929, -3.801  line to -9.602, -4.566
+    line to -7.866, -3.741  line to -8.135, -3.114  close
+    move to 2.801, 3.744  line to 3.836, 5.127  line to 3.354, 5.455  line to 2.844, 5.737  line to 2.076, 4.189
+    line to 2.449, 3.983  close
+    move to 3.734, 1.531  line to 5.753, 2.359  line to 5.547, 2.809  line to 5.306, 3.241  line to 3.444, 2.104
+    line to 3.600, 1.823  close
+    move to 3.112, -5.239  line to 3.973, -6.688  line to 4.267, -6.505  line to 4.553, -6.308
+    line to 3.566, -4.941  line to 3.343, -5.095  close
+    move to -4.050, -0.031  line to -6.348, -0.049  line to -6.338, -0.356  line to -6.313, -0.662
+    line to -4.028, -0.422  line to -4.043, -0.227  close
+    move to 8.739, 6.523  line to 10.097, 7.537  line to 9.580, 8.185  line to 9.021, 8.797
+    line to 7.807, 7.613  line to 8.291, 7.084  close
+    move to -3.485, -3.001  line to -4.679, -4.029  line to -4.462, -4.268  line to -4.234, -4.495
+    line to -3.154, -3.348  line to -3.324, -3.179  close
+    move to 4.809, 7.318  line to 5.502, 8.372  line to 4.759, 8.816  line to 3.981, 9.193  line to 3.480, 8.035
+    line to 4.160, 7.705  close
+    move to -5.649, -3.343  line to -7.114, -4.210  line to -6.809, -4.688  line to -6.471, -5.144
+    line to -5.138, -4.084  line to -5.406, -3.722  close
+}
+
+// Plates of a darker gray among the hull's, above and below: the patchwork of the studio model's plating.
+FalconGrayTop = path {
+    move to 3.324, 10.002  line to 3.060, 10.086  line to 2.794, 10.163  line to 2.136, 7.772
+    line to 2.340, 7.713  line to 2.542, 7.649  close
+    move to -5.502, 0.650  line to -5.521, 0.458  line to -5.534, 0.266  line to -5.540, 0.074
+    line to -3.460, 0.046  line to -3.456, 0.166  line to -3.448, 0.286  line to -3.436, 0.406  close
+    move to -5.090, -2.188  line to -5.010, -2.364  line to -4.925, -2.536  line to -4.834, -2.706
+    line to -3.019, -1.690  line to -3.076, -1.584  line to -3.129, -1.476  line to -3.179, -1.367  close
+    move to 6.256, 4.889  line to 6.067, 5.122  line to 5.870, 5.347  line to 5.664, 5.565  line to 4.037, 3.967
+    line to 4.184, 3.812  line to 4.325, 3.651  line to 4.460, 3.485  close
+    move to 0.436, -5.523  line to 0.543, -5.513  line to 0.650, -5.502  line to 0.406, -3.436
+    line to 0.339, -3.443  line to 0.272, -3.449  close
+    move to -5.664, 5.565  line to -5.870, 5.347  line to -6.067, 5.122  line to -6.256, 4.889
+    line to -4.460, 3.485  line to -4.325, 3.651  line to -4.184, 3.812  line to -4.037, 3.967  close
+    move to -1.308, -10.458  line to -0.896, -10.502  line to -0.482, -10.529  line to -0.068, -10.540
+    line to -0.052, -8.060  line to -0.369, -8.052  line to -0.685, -8.031  line to -1.000, -7.998  close
+    move to 5.565, 5.664  line to 5.347, 5.870  line to 5.122, 6.067  line to 4.889, 6.256  line to 3.485, 4.460
+    line to 3.651, 4.325  line to 3.812, 4.184  line to 3.967, 4.037  close
+    move to -7.881, 0.967  line to -7.902, 0.778  line to -7.918, 0.589  line to -5.644, 0.420
+    line to -5.633, 0.555  line to -5.618, 0.689  close
+    move to 2.188, -5.090  line to 2.286, -5.046  line to 2.384, -5.001  line to 1.489, -3.123
+    line to 1.428, -3.152  line to 1.367, -3.179  close
+    move to -10.849, 6.189  line to -11.089, 5.748  line to -11.311, 5.298  line to -11.514, 4.839
+    line to -9.827, 4.130  line to -9.653, 4.522  line to -9.464, 4.906  line to -9.259, 5.282  close
+    move to -12.391, 1.566  line to -12.430, 1.224  line to -12.459, 0.881  line to -10.633, 0.752
+    line to -10.609, 1.045  line to -10.576, 1.337  close
+    move to -3.971, -9.764  line to -3.584, -9.912  line to -3.191, -10.045  line to -2.794, -10.163
+    line to -2.136, -7.772  line to -2.440, -7.682  line to -2.740, -7.580  line to -3.036, -7.466  close
+    move to -8.877, 8.786  line to -9.223, 8.422  line to -9.554, 8.045  line to -9.869, 7.655
+    line to -8.423, 6.533  line to -8.154, 6.866  line to -7.872, 7.188  line to -7.577, 7.499  close
+    move to 3.314, 4.440  line to 3.157, 4.552  line to 2.997, 4.659  line to 2.834, 4.760  line to 1.770, 2.973
+    line to 1.872, 2.910  line to 1.972, 2.843  line to 2.070, 2.773  close
+    move to -7.541, 2.486  line to -7.598, 2.305  line to -7.651, 2.123  line to -5.454, 1.513
+    line to -5.416, 1.643  line to -5.375, 1.772  close
+    move to 3.969, -3.865  line to 4.043, -3.787  line to 4.116, -3.708  line to 2.571, -2.316
+    line to 2.525, -2.365  line to 2.479, -2.414  close
+    move to -9.764, 3.971  line to -9.912, 3.584  line to -10.045, 3.191  line to -10.163, 2.794
+    line to -7.772, 2.136  line to -7.682, 2.440  line to -7.580, 2.740  line to -7.466, 3.036  close
+    move to 1.694, -12.375  line to 2.190, -12.296  line to 2.682, -12.199  line to 3.170, -12.081
+    line to 2.706, -10.311  line to 2.289, -10.411  line to 1.869, -10.495  line to 1.446, -10.561  close
+    move to 4.350, 3.431  line to 4.228, 3.580  line to 4.101, 3.725  line to 3.969, 3.865  line to 2.479, 2.414
+    line to 2.561, 2.326  line to 2.641, 2.236  line to 2.717, 2.143  close
+    move to 6.470, -8.320  line to 6.792, -8.060  line to 7.104, -7.786  line to 7.405, -7.501
+    line to 5.662, -5.736  line to 5.432, -5.954  line to 5.194, -6.163  line to 4.948, -6.363  close
+    move to 8.877, -8.786  line to 9.116, -8.538  line to 9.348, -8.284  line to 7.978, -7.070
+    line to 7.780, -7.287  line to 7.577, -7.499  close
+}
+
+FalconGrayBottom = path {
+    move to -7.881, 0.967  line to -7.912, 0.669  line to -7.931, 0.370  line to -7.940, 0.070
+    line to -5.660, 0.050  line to -5.654, 0.264  line to -5.640, 0.477  line to -5.618, 0.689  close
+    move to -0.070, 7.940  line to -0.370, 7.931  line to -0.669, 7.912  line to -0.967, 7.881
+    line to -0.689, 5.618  line to -0.477, 5.640  line to -0.264, 5.654  line to -0.050, 5.660  close
+    move to 2.706, 4.834  line to 2.612, 4.886  line to 2.516, 4.936  line to 1.572, 3.083  line to 1.631, 3.051
+    line to 1.690, 3.019  close
+    move to -7.863, -1.106  line to -7.815, -1.402  line to -7.757, -1.696  line to -7.687, -1.987
+    line to -5.480, -1.417  line to -5.529, -1.209  line to -5.571, -0.999  line to -5.605, -0.788  close
+    move to -7.552, -9.948  line to -7.146, -10.244  line to -6.729, -10.522  line to -6.301, -10.784
+    line to -5.378, -9.204  line to -5.743, -8.981  line to -6.099, -8.743  line to -6.445, -8.491  close
+    move to 0.065, -12.490  line to 0.409, -12.483  line to 0.752, -12.467  line to 0.642, -10.641
+    line to 0.349, -10.654  line to 0.055, -10.660  close
+    move to -3.016, -4.647  line to -2.925, -4.705  line to -2.834, -4.760  line to -1.770, -2.973
+    line to -1.827, -2.938  line to -1.884, -2.902  close
+    move to -3.971, -9.764  line to -3.584, -9.912  line to -3.191, -10.045  line to -2.794, -10.163
+    line to -2.136, -7.772  line to -2.440, -7.682  line to -2.740, -7.580  line to -3.036, -7.466  close
+    move to 3.969, -3.865  line to 4.043, -3.787  line to 4.116, -3.708  line to 2.571, -2.316
+    line to 2.525, -2.365  line to 2.479, -2.414  close
+    move to -5.540, -0.074  line to -5.534, -0.266  line to -5.521, -0.458  line to -5.502, -0.650
+    line to -3.436, -0.406  line to -3.448, -0.286  line to -3.456, -0.166  line to -3.460, -0.046  close
+    move to 8.786, 8.877  line to 8.422, 9.223  line to 8.045, 9.554  line to 7.655, 9.869  line to 6.533, 8.423
+    line to 6.866, 8.154  line to 7.188, 7.872  line to 7.499, 7.577  close
+    move to -4.096, 9.711  line to -4.475, 9.543  line to -4.847, 9.360  line to -5.211, 9.162
+    line to -3.985, 7.006  line to -3.706, 7.157  line to -3.422, 7.297  line to -3.132, 7.426  close
+    move to 7.655, -9.869  line to 8.045, -9.554  line to 8.422, -9.223  line to 8.786, -8.877
+    line to 7.499, -7.577  line to 7.188, -7.872  line to 6.866, -8.154  line to 6.533, -8.423  close
+    move to 1.106, -7.863  line to 1.402, -7.815  line to 1.696, -7.757  line to 1.987, -7.687
+    line to 1.417, -5.480  line to 1.209, -5.529  line to 0.999, -5.571  line to 0.788, -5.605  close
+    move to -1.362, -5.370  line to -1.175, -5.414  line to -0.986, -5.452  line to -0.796, -5.482
+    line to -0.497, -3.424  line to -0.616, -3.405  line to -0.734, -3.381  line to -0.851, -3.354  close
+    move to 2.974, 7.362  line to 2.694, 7.469  line to 2.410, 7.565  line to 2.123, 7.651  line to 1.513, 5.454
+    line to 1.718, 5.393  line to 1.920, 5.324  line to 2.120, 5.248  close
+    move to -8.877, 8.786  line to -9.223, 8.422  line to -9.554, 8.045  line to -9.869, 7.655
+    line to -8.423, 6.533  line to -8.154, 6.866  line to -7.872, 7.188  line to -7.577, 7.499  close
+    move to 6.189, 10.849  line to 5.888, 11.015  line to 5.582, 11.173  line to 4.764, 9.536
+    line to 5.025, 9.401  line to 5.282, 9.259  close
+    move to 6.470, -8.320  line to 6.792, -8.060  line to 7.104, -7.786  line to 7.405, -7.501
+    line to 5.662, -5.736  line to 5.432, -5.954  line to 5.194, -6.163  line to 4.948, -6.363  close
+    move to -6.342, 4.778  line to -6.454, 4.625  line to -6.563, 4.469  line to -4.678, 3.186
+    line to -4.601, 3.297  line to -4.521, 3.406  close
+}
+
+// The mandibles' panel lines, across them and along them, above and below.
+FalconMandibleSeamsAcross = path {
+    move to 13.180, 2.100  line to 13.220, 2.100  line to 13.220, 7.432  line to 13.180, 7.432  close
+    move to 14.780, 2.100  line to 14.820, 2.100  line to 14.820, 6.662  line to 14.780, 6.662  close
+    move to 16.380, 1.550  line to 16.420, 1.550  line to 16.420, 5.892  line to 16.380, 5.892  close
+    move to 17.980, 1.550  line to 18.020, 1.550  line to 18.020, 5.121  line to 17.980, 5.121  close
+    move to 19.580, 1.550  line to 19.620, 1.550  line to 19.620, 4.351  line to 19.580, 4.351  close
+    move to 20.980, 1.550  line to 21.020, 1.550  line to 21.020, 3.677  line to 20.980, 3.677  close
+    move to 13.180, -7.432  line to 13.220, -7.432  line to 13.220, -2.100  line to 13.180, -2.100  close
+    move to 14.780, -6.662  line to 14.820, -6.662  line to 14.820, -2.100  line to 14.780, -2.100  close
+    move to 16.380, -5.892  line to 16.420, -5.892  line to 16.420, -1.550  line to 16.380, -1.550  close
+    move to 17.980, -5.121  line to 18.020, -5.121  line to 18.020, -1.550  line to 17.980, -1.550  close
+    move to 19.580, -4.351  line to 19.620, -4.351  line to 19.620, -1.550  line to 19.580, -1.550  close
+    move to 20.980, -3.677  line to 21.020, -3.677  line to 21.020, -1.550  line to 20.980, -1.550  close
+}
+
+FalconMandibleSeamsAlong = path {
+    move to 13.000, 2.430  line to 21.900, 2.430  line to 21.900, 2.470  line to 13.000, 2.470  close
+    move to 13.500, 4.180  line to 19.400, 4.180  line to 19.400, 4.220  line to 13.500, 4.220  close
+    move to 13.000, -2.470  line to 21.900, -2.470  line to 21.900, -2.430  line to 13.000, -2.430  close
+    move to 13.500, -4.220  line to 19.400, -4.220  line to 19.400, -4.180  line to 13.500, -4.180  close
+}
+
+// The skin: off-white, the plates of darker gray and the red panels, the seams between them; and, `weathered`,
+// streaks of grime running out from the middle -- a noise read three times finer across than along, in
+// (distance out, way round), the way round measured from astern so that the noise's seam lies under the spine and
+// keel.
+primitive FalconSkin(weathered) -> material {
+    return material {
+        pigment bozo {
+            warp { X { sqrt(x * x + z * z) / 1.6 }  Y { y / 1.6 }  Z { atan2(z, -x) * 12.8 / 0.55 } }
+            [0, [0.75, 0.73, 0.69], 0.48, [0.75, 0.73, 0.69],
+             0.65, [0.75 - 0.12 * weathered, 0.73 - 0.12 * weathered, 0.69 - 0.11 * weathered],
+             1, [0.75 - 0.34 * weathered, 0.73 - 0.34 * weathered, 0.69 - 0.32 * weathered]]
+        }
+        diffuse 0.85  specular 0.12  shininess 25
+        decal { path FalconGrayTop  color [0.56, 0.56, 0.56]  planar  min Y 0  max Y 4 }
+        decal { path FalconGrayBottom  color [0.56, 0.56, 0.56]  planar  min Y -4  max Y 0 }
+        decal { path FalconRedTop  color [0.30, 0.10, 0.075]  planar  min Y 0  max Y 4 }
+        decal { path FalconRedBottom  color [0.30, 0.10, 0.075]  planar  min Y -4  max Y 0 }
+        decal { path FalconSeamsRadial  color [0.47, 0.47, 0.46]  planar  min Y -4  max Y 4 }
+        decal { path FalconSeamsRings  color [0.47, 0.47, 0.46]  planar  min Y -4  max Y 4 }
+        decal { path FalconMandibleSeamsAcross  color [0.47, 0.47, 0.46]  planar  min Y -4  max Y 4 }
+        decal { path FalconMandibleSeamsAlong  color [0.47, 0.47, 0.46]  planar  min Y -4  max Y 4 }
+    }
+}
+
+// The plan of what lies ahead of the saucer, in X/Z: each mandible's outer edge runs straight from where it leaves
+// the saucer, 7.93 ahead and 10.05 out, to its tip, 3.3 out; their inner edges 1.55 either side of the middle, the
+// slot between them ending 15.6 ahead.  The same drawn in by the bays' depth along the outer edges.
+FalconMandiblePlan = path {
+    move to 7.93, 10.05  line to 21.95, 3.3  line to 21.95, 1.55  line to 15.6, 1.55  line to 15.6, -1.55
+    line to 21.95, -1.55  line to 21.95, -3.3  line to 7.93, -10.05  line to 4, 0  close
+}
+FalconMandibleCore = path {
+    move to 7.78, 9.735  line to 21.95, 2.909  line to 21.95, 1.55  line to 15.6, 1.55  line to 15.6, -1.55
+    line to 21.95, -1.55  line to 21.95, -2.909  line to 7.78, -9.735  line to 4, 0  close
+}
+
+// The machinery in one bay of the rim, `wide` along it, in a frame with X out of the rim (its face at x = 0, the
+// bay's floor 0.35 in), Y up and Z along it, drawn from `seed`: flush panels near the face, boxes deeper in, a
+// tank standing upright, and pipes along it -- two at the same heights in every bay, so that they run on from bay
+// to bay through the ribs, and one more -- some of it rusted.
+primitive FalconBayWorks(seed, wide) -> group {
+    return group {
+        for k in [0, 3] {
+            cube {
+                scale [0.04, 0.12 + 0.22 * random(seed, k, 1), 0.12 + 0.25 * random(seed, k, 2)]
+                translate [-0.06 - 0.06 * random(seed, k, 3), -0.6 + 1.2 * random(seed, k, 4),
+                           (random(seed, k, 5) - 0.5) * (wide - 0.6)]
+            }
+        }
+        for k in [4, 9] {
+            cube {
+                scale [0.05 + 0.1 * random(seed, k, 1), 0.06 + 0.24 * random(seed, k, 2),
+                       0.06 + 0.18 * random(seed, k, 3)]
+                translate [-FalconBay + 0.05 + 0.12 * random(seed, k, 4), -0.65 + 1.3 * random(seed, k, 5),
+                           (random(seed, k, 6) - 0.5) * (wide - 0.5)]
+                material FalconKit(random(seed, k, 7), 0.2, 0)
+            }
+        }
+        cylinder { min Y -0.3  max Y 0.3  scale [0.13, 1, 0.13]
+                   translate [-0.2, -0.3 + 0.6 * random(seed, 10, 2), (random(seed, 10, 3) - 0.5) * (wide - 0.6)] }
+        cylinder { min Y -wide / 2  max Y wide / 2  scale [0.05, 1, 0.05]  rotate X 90
+                   translate [-0.09, -0.46, 0] }
+        cylinder { min Y -wide / 2  max Y wide / 2  scale [0.04, 1, 0.04]  rotate X 90
+                   translate [-0.11, 0.38, 0] }
+        cylinder { min Y -wide / 2  max Y wide / 2  scale [0.03, 1, 0.03]  rotate X 90
+                   translate [-0.16, -0.3 + 0.6 * random(seed, 11, 1), 0] }
+        material FalconWorks
+    }
+}
+
+// The rim round the saucer: a bay every 7.5 degrees between ribs, each with its machinery, from where the
+// mandibles leave the saucer back to the engines, skipping the docking ports.  (The bays' floor and the lips
+// above and below them are the hull's own.)
+primitive FalconRimBays() -> group {
+    return group {
+        for k in [0, 47] {
+            if ((k * 7.5 > 52 && k * 7.5 < 127) || (k * 7.5 > 233 && k * 7.5 < 308)) {
+                group {
+                    cube { scale [FalconBay / 2, FalconLip, 0.12]  translate [-FalconBay / 2, 0, 0.84] }
+                    if (abs(k * 7.5 - 90) > 6 && abs(k * 7.5 - 270) > 6) {
+                        object FalconBayWorks(k, 1.55)
+                    }
+                    translate X FalconRadius
+                    rotate Y k * 7.5 + 3.75
+                }
+            }
+        }
+        material FalconHull
+    }
+}
+
+// The bays along one mandible's outer wall, the port one, from its root to its tip: nine, between ribs.
+primitive FalconMandibleBays(seed) -> group {
+    return group {
+        for k in [0, 8] {
+            group {
+                cube { scale [FalconBay / 2, FalconLip, 0.12]  translate [-FalconBay / 2, 0, -0.78] }
+                object FalconBayWorks(seed * 50 + k, 1.6)
+                translate Z -(k + 0.5) * 1.73
+                rotate Y -64.3
+                translate [7.93, 0, 10.05]
+            }
+        }
+    }
+}
+
+// The lips over and under the rim, from where the mandibles leave the saucer round the stern to the other side,
+// skipping the docking ports: a block in every 7.5 degrees, standing a little out past the rim and down to the
+// engines' grille, a few painted red or dark.
+primitive FalconLipSegments(seed) -> group {
+    return group {
+        for k in [0, 47] {
+            if ((k * 7.5 > 52 && k * 7.5 < 304) && abs(k * 7.5 + 3.75 - 90) > 6 && abs(k * 7.5 + 3.75 - 270) > 6) {
+                for side in [0, 1] {
+                    cube {
+                        scale [0.33, 0.3, 0.72]
+                        translate [FalconRadius - 0.25, 1.0, 0]
+                        scale [1, 2 * side - 1, 1]
+                        rotate Y k * 7.5 + 3.75
+                        material FalconLipPaint(random(seed, k * 2 + side, 1))
+                    }
+                }
+            }
+        }
+    }
+}
+
+// A hydraulic ram, along +Y from nought to `long`: its cylinder, its rod and an eye at either end.
+primitive FalconRam(long) -> group {
+    return group {
+        cylinder { min Y 0.05  max Y long * 0.58  scale [0.12, 1, 0.12] }
+        cylinder { min Y long * 0.55  max Y long - 0.05  scale [0.055, 1, 0.055] }
+        cylinder { min Y long * 0.56  max Y long * 0.6  scale [0.15, 1, 0.15] }
+        cube { scale [0.08, 0.08, 0.1] }
+        cube { scale [0.06, 0.08, 0.1]  translate Y long }
+        material FalconMetal
+    }
+}
+
+// The rams over the engines, one in every 7.5 degrees round the stern, each from the lip up the hull to a
+// bracket on its slope; and under them the same, mirrored.  (+X out along a radius, before each is turned.)
+primitive FalconStern() -> group {
+    return group {
+        for k in [0, 13] {
+            for side in [0, 1] {
+                group {
+                    object FalconRam(1.63) { rotate Z 67.2  translate [12.4, 1.32, 0] }
+                    cube { material FalconWorks  scale [0.16, 0.22, 0.16]  translate [10.9, 1.76, 0] }
+                    scale [1, 2 * side - 1, 1]
+                    rotate Y 131.25 + k * 7.5
+                }
+            }
+        }
+    }
+}
+
+// Machinery over the top (`side` 1) or bottom (-1) of the hull astern, behind the vents or the platform: boxes and
+// pipes lying along radii on the slope, from `seed`.
+primitive FalconDeckWorks(seed, side) -> group {
+    return group {
+        for k in [0, 109] {
+            a = 128 + 104 * random(seed, k, 1)
+            r = 8.6 + 3.6 * random(seed, k, 2)
+            x = r * cos(a degrees)
+            z = r * sin(a degrees)
+            clear = !(x > -11.6 && abs(z) < 1.3)
+            platform = !(x > -10.6 && abs(z) < 6.6)
+            if ((side > 0 && clear) || (side < 0 && platform)) {
+                group {
+                    if (random(seed, k, 3) < 0.3) {
+                        cylinder { min Y -0.4 - 0.6 * random(seed, k, 4)  max Y 0.4 + 0.6 * random(seed, k, 5)
+                                   scale [0.05 + 0.06 * random(seed, k, 6), 1, 0.05 + 0.06 * random(seed, k, 6)]
+                                   rotate Z 90  translate Y 0.1 }
+                    }
+                    else {
+                        cube { scale [0.1 + 0.4 * random(seed, k, 4), 0.05 + 0.18 * random(seed, k, 5),
+                                      0.08 + 0.3 * random(seed, k, 6)]
+                               translate Y 0.05
+                               material FalconKit(random(seed, k, 7), 0.15, 0) }
+                    }
+                    scale [1, side, 1]
+                    rotate Z -side * (side > 0 ? 8.5 : 10.3)
+                    translate [r, side > 0 ? 2.0 - 0.1495 * (r - 8) : -2.15 + 0.1824 * (r - 8), 0]
+                    rotate Y -toDegrees(atan2(z, x))
+                }
+            }
+        }
+        material FalconWorks
+    }
+}
+
+// The machinery on the middle of the deck astern, from behind the last vent to the stern: on a raised bed, a
+// ribbed housing, a tank across it and four knobs; built along +X on the slope.
+primitive FalconDeckCore() -> group {
+    return group {
+        cube { scale [1.45, 0.13, 1.1]  translate [0, 0.13, 0] }
+        cube { scale [0.45, 0.3, 0.8]  translate [0.95, 0.5, 0] }
+        for k in [0, 6] {
+            cube { scale [0.48, 0.32, 0.025]  translate [0.95, 0.5, -0.72 + k * 0.24] }
+        }
+        cylinder { min Y -0.9  max Y 0.9  scale [0.22, 1, 0.22]  rotate X 90  translate [-0.2, 0.42, 0] }
+        for k in [0, 3] {
+            cylinder { min Y 0.2  max Y 0.6  scale [0.11, 1, 0.11]  translate [-1.0, 0, -0.6 + k * 0.4] }
+            sphere { scale 0.13  translate [-1.0, 0.6, -0.6 + k * 0.4] }
+        }
+        cube { scale [0.3, 0.12, 0.2]  translate [0.3, 0.38, 0.75] }
+        cube { scale [0.25, 0.18, 0.15]  translate [-0.6, 0.4, -0.85] }
+        material FalconWorks
+        rotate Z -8.5
+        translate [10.1, 2.0 - 0.1495 * 2.1, 0]
+        rotate Y 180
+    }
+}
+
+// The hull: the saucer, turned, its rim's bays sunk between lips; the mandibles' bays and faces.  Along its inner
+// edge each mandible's top slopes from 1.75 above the mid-plane (its bottom from 1.95 below) where it leaves the
+// saucer to the rim's height at the tip, and across it falls outward (5.06 degrees, under it 6.39) to a lip over
+// the bays: 0.15 high where it leaves the saucer, less toward the tip, so that seen from ahead, as the drawings
+// have it, no wall stands over or under the bays and the top and bottom curve down nearly to the machinery.
+primitive FalconHullShape() -> union {
+    return union {
+        lathe { path { move to 0, 0  line to 12.45, 0  line to 12.45, FalconLip  line to FalconRadius, FalconLip
+                       line to FalconRadius, FalconRim  line to 12.55, 1.32  line to 8.0, 2.0  line to 3.3, 2.45
+                       line to 0, 2.45  close } }
+        lathe { path { move to 0, 0  line to 0, -2.7  line to 3.3, -2.7  line to 8.0, -2.15  line to 12.55, -1.32
+                       line to FalconRadius, -FalconRim  line to FalconRadius, -FalconLip
+                       line to 12.45, -FalconLip  line to 12.45, 0  close } }
+        intersection {
+            union {
+                extrusion { path FalconMandibleCore  min Y -3  max Y 3 }
+                extrusion { path FalconMandiblePlan  min Y FalconLip  max Y 3 }
+                extrusion { path FalconMandiblePlan  min Y -3  max Y -FalconLip }
+            }
+            cube { scale [30, 5, 30]  translate Y -5  rotate Z -2.46  translate [8, 1.75, 0] }
+            cube { scale [30, 5, 30]  translate Y 5  rotate Z 3.29  translate [8, -1.95, 0] }
+            cube { scale [30, 5, 30]  translate Y -5  rotate X 5.06  rotate Z -2.46  translate [8, 1.75, 1.55] }
+            cube { scale [30, 5, 30]  translate Y -5  rotate X -5.06  rotate Z -2.46  translate [8, 1.75, -1.55] }
+            cube { scale [30, 5, 30]  translate Y 5  rotate X -6.39  rotate Z 3.29  translate [8, -1.95, 1.55] }
+            cube { scale [30, 5, 30]  translate Y 5  rotate X 6.39  rotate Z 3.29  translate [8, -1.95, -1.55] }
+        }
+    }
+}
+
+// The long platform under the saucer aft, in X/Z: from behind the lower turret to 10.3 aft and 6.3 either side,
+// its back corners cut away; the fitting down its middle, a broad head narrowing to a neck and a block at its end;
+// and the panels laid on it from below: its seams, across and along, and its dark, red and pale patches.
+FalconPlatformPlan = path {
+    move to -2.4, -5.1  line to -3.2, -6.3  line to -8.7, -6.3  line to -10.3, -1.3  line to -10.3, 1.3
+    line to -8.7, 6.3  line to -3.2, 6.3  line to -2.4, 5.1  close
+}
+FalconPlatformFitting = path {
+    move to -4.4, -1.3  line to -6.2, -1.3  line to -6.9, -0.65  line to -7.9, -0.65  line to -7.9, -1.0
+    line to -8.7, -1.0  line to -8.7, 1.0  line to -7.9, 1.0  line to -7.9, 0.65  line to -6.9, 0.65
+    line to -6.2, 1.3  line to -4.4, 1.3  close
+}
+FalconPlatformSeamsAcross = path {
+    move to -3.920, -6.100  line to -3.880, -6.100  line to -3.880, -1.450  line to -3.920, -1.450  close
+    move to -3.920, 1.450  line to -3.880, 1.450  line to -3.880, 6.100  line to -3.920, 6.100  close
+    move to -5.320, -6.100  line to -5.280, -6.100  line to -5.280, -1.450  line to -5.320, -1.450  close
+    move to -5.320, 1.450  line to -5.280, 1.450  line to -5.280, 6.100  line to -5.320, 6.100  close
+    move to -6.720, -6.100  line to -6.680, -6.100  line to -6.680, -1.450  line to -6.720, -1.450  close
+    move to -6.720, 1.450  line to -6.680, 1.450  line to -6.680, 6.100  line to -6.720, 6.100  close
+    move to -8.120, -6.100  line to -8.080, -6.100  line to -8.080, -1.450  line to -8.120, -1.450  close
+    move to -8.120, 1.450  line to -8.080, 1.450  line to -8.080, 6.100  line to -8.120, 6.100  close
+    move to -9.520, -6.100  line to -9.480, -6.100  line to -9.480, -1.450  line to -9.520, -1.450  close
+    move to -9.520, 1.450  line to -9.480, 1.450  line to -9.480, 6.100  line to -9.520, 6.100  close
+}
+
+FalconPlatformSeamsAlong = path {
+    move to -9.900, -5.220  line to -2.900, -5.220  line to -2.900, -5.180  line to -9.900, -5.180  close
+    move to -9.900, -3.920  line to -2.900, -3.920  line to -2.900, -3.880  line to -9.900, -3.880  close
+    move to -9.900, -2.520  line to -2.900, -2.520  line to -2.900, -2.480  line to -9.900, -2.480  close
+    move to -9.900, 2.480  line to -2.900, 2.480  line to -2.900, 2.520  line to -9.900, 2.520  close
+    move to -9.900, 3.880  line to -2.900, 3.880  line to -2.900, 3.920  line to -9.900, 3.920  close
+    move to -9.900, 5.180  line to -2.900, 5.180  line to -2.900, 5.220  line to -9.900, 5.220  close
+}
+
+FalconPlatformDark = path {
+    move to -8.800, -2.100  line to -7.700, -2.100  line to -7.700, -1.200  line to -8.800, -1.200  close
+    move to -9.000, 0.900  line to -7.900, 0.900  line to -7.900, 1.700  line to -9.000, 1.700  close
+    move to -4.600, 3.000  line to -3.900, 3.000  line to -3.900, 3.800  line to -4.600, 3.800  close
+}
+
+FalconPlatformRed = path {
+    move to -7.800, 0.600  line to -6.400, 0.600  line to -6.400, 1.450  line to -7.800, 1.450  close
+    move to -4.700, -6.250  line to -3.250, -6.250  line to -2.450, -5.050  line to -2.450, -4.700
+    line to -4.700, -4.700  close
+}
+
+FalconPlatformLight = path {
+    move to -7.500, -5.850  line to -5.000, -5.850  line to -5.000, -4.750  line to -7.500, -4.750  close
+    move to -9.600, 3.000  line to -8.000, 3.000  line to -8.000, 4.600  line to -9.600, 4.600  close
+}
+FalconPlatformSkin = material FalconHull {
+    decal { path FalconPlatformLight  color [0.82, 0.81, 0.78]  planar  min Y -3  max Y -2.5 }
+    decal { path FalconPlatformDark  color [0.32, 0.32, 0.33]  planar  min Y -3  max Y -2.5 }
+    decal { path FalconPlatformRed  color [0.30, 0.10, 0.075]  planar  min Y -3  max Y -2.5 }
+    decal { path FalconPlatformSeamsAcross  color [0.47, 0.47, 0.46]  planar  min Y -3  max Y -2.5 }
+    decal { path FalconPlatformSeamsAlong  color [0.47, 0.47, 0.46]  planar  min Y -3  max Y -2.5 }
+}
+
+// What hangs under the platform: the fitting, its head's panels and a block on its neck; the machinery between
+// it and the lower turret; and the two vents of slats near its back.
+primitive FalconPlatformWorks(seed) -> group {
+    return group {
+        extrusion { path FalconPlatformFitting  min Y -2.96  max Y -2.7 }
+        cube { scale [0.6, 0.06, 0.9]  translate [-5.3, -3.0, 0] }
+        cube { scale [0.4, 0.1, 0.45]  translate [-7.4, -3.0, 0] }
+        cylinder { min Y -0.5  max Y 0.5  scale [0.12, 1, 0.12]  rotate X 90  translate [-8.3, -3.05, 0] }
+        for k in [0, 13] {
+            cube { scale [0.06 + 0.16 * random(seed, k, 1), 0.06 + 0.16 * random(seed, k, 2),
+                          0.06 + 0.2 * random(seed, k, 3)]
+                   translate [-3.35 - 1.0 * random(seed, k, 4), -2.8, -1.0 + 2.0 * random(seed, k, 5)]
+                   material FalconKit(random(seed, k, 6), 0, 0.2) }
+        }
+        for side in [0, 1] {
+            group {
+                for k in [0, 4] {
+                    cube { material FalconDark  scale [0.05, 0.02, 0.5]  translate [-9.2 - k * 0.18, -2.79, 1.7] }
+                    cube { scale [0.025, 0.05, 0.52]  translate [-9.11 - k * 0.18, -2.81, 1.7] }
+                }
+                scale [1, 1, 2 * side - 1]
+            }
+        }
+        material FalconWorks
+    }
+}
+
+// The slot between the mandibles: its back dark and deep in machinery, a block reaching out of it low down, and
+// the mandibles' inner walls ribbed, piped and hung with kit -- the port wall's; the starboard is it mirrored.
+primitive FalconSlotWorks(seed) -> group {
+    return group {
+        cube { material FalconDark  scale [0.05, 0.9, 1.5]  translate [15.62, 0, 0] }
+        cube { scale [0.8, 0.375, 1.25]  translate [16.4, -0.725, 0] }
+        for k in [0, 11] {
+            cube { scale [0.06 + 0.2 * random(seed, k, 1), 0.06 + 0.14 * random(seed, k, 2),
+                          0.06 + 0.2 * random(seed, k, 3)]
+                   translate [15.75 + 1.3 * random(seed, k, 4), -0.35, -1.0 + 2.0 * random(seed, k, 5)] }
+        }
+        for k in [12, 19] {
+            cube { scale [0.08 + 0.15 * random(seed, k, 1), 0.08 + 0.2 * random(seed, k, 2),
+                          0.08 + 0.25 * random(seed, k, 3)]
+                   translate [15.7, -0.3 + 1.1 * random(seed, k, 4), -1.2 + 2.4 * random(seed, k, 5)]
+                   material FalconKit(random(seed, k, 6), 0.3, 0) }
+        }
+        for side in [0, 1] {
+            group {
+                for k in [0, 3] {
+                    cube { scale [0.12, 1.1, 0.08]  translate [16.3 + k * 1.6, 0, 1.5] }
+                }
+                cylinder { min Y 15.6  max Y 21.95  scale [0.06, 1, 0.06]  rotate Z -90
+                           translate [0, -0.45, 1.5] }
+                cylinder { min Y 15.6  max Y 21.95  scale [0.045, 1, 0.045]  rotate Z -90
+                           translate [0, 0.35, 1.5] }
+                for k in [0, 13] {
+                    cube { scale [0.08 + 0.3 * random(seed, k + 30, 1), 0.06 + 0.2 * random(seed, k + 30, 2),
+                                  0.04 + 0.08 * random(seed, k + 30, 3)]
+                           translate [15.9 + 5.8 * random(seed, k + 30, 4), -0.8 + 1.6 * random(seed, k + 30, 5),
+                                      1.5]
+                           material FalconKit(random(seed, k + 30, 6), 0.2, 0) }
+                }
+                scale [1, 1, 2 * side - 1]
+            }
+        }
+        material FalconWorks
+    }
+}
+
+// The panel lines on the raised structures' roofs, above and below: across the corridors and the arms under them
+// and down their middles, along and across the spine and keel, and over the landing gear's boxes.
+FalconStructureSeamsAcross = path {
+    move to -1.750, 4.280  line to 1.750, 4.280  line to 1.750, 4.320  line to -1.750, 4.320  close
+    move to -1.750, 5.380  line to 1.750, 5.380  line to 1.750, 5.420  line to -1.750, 5.420  close
+    move to -1.750, 6.480  line to 1.750, 6.480  line to 1.750, 6.520  line to -1.750, 6.520  close
+    move to -1.750, 7.580  line to 1.750, 7.580  line to 1.750, 7.620  line to -1.750, 7.620  close
+    move to -1.750, 8.680  line to 1.750, 8.680  line to 1.750, 8.720  line to -1.750, 8.720  close
+    move to -1.750, 9.780  line to 1.750, 9.780  line to 1.750, 9.820  line to -1.750, 9.820  close
+    move to -1.750, 10.880  line to 1.750, 10.880  line to 1.750, 10.920  line to -1.750, 10.920  close
+    move to -1.750, 11.980  line to 1.750, 11.980  line to 1.750, 12.020  line to -1.750, 12.020  close
+    move to 3.400, 0.830  line to 15.500, 0.830  line to 15.500, 0.870  line to 3.400, 0.870  close
+    move to 3.300, 3.580  line to 9.700, 3.580  line to 9.700, 3.620  line to 3.300, 3.620  close
+    move to 3.300, 4.880  line to 9.700, 4.880  line to 9.700, 4.920  line to 3.300, 4.920  close
+    move to -1.750, -4.320  line to 1.750, -4.320  line to 1.750, -4.280  line to -1.750, -4.280  close
+    move to -1.750, -5.420  line to 1.750, -5.420  line to 1.750, -5.380  line to -1.750, -5.380  close
+    move to -1.750, -6.520  line to 1.750, -6.520  line to 1.750, -6.480  line to -1.750, -6.480  close
+    move to -1.750, -7.620  line to 1.750, -7.620  line to 1.750, -7.580  line to -1.750, -7.580  close
+    move to -1.750, -8.720  line to 1.750, -8.720  line to 1.750, -8.680  line to -1.750, -8.680  close
+    move to -1.750, -9.820  line to 1.750, -9.820  line to 1.750, -9.780  line to -1.750, -9.780  close
+    move to -1.750, -10.920  line to 1.750, -10.920  line to 1.750, -10.880  line to -1.750, -10.880  close
+    move to -1.750, -12.020  line to 1.750, -12.020  line to 1.750, -11.980  line to -1.750, -11.980  close
+    move to 3.400, -0.870  line to 15.500, -0.870  line to 15.500, -0.830  line to 3.400, -0.830  close
+    move to 3.300, -3.620  line to 9.700, -3.620  line to 9.700, -3.580  line to 3.300, -3.580  close
+    move to 3.300, -4.920  line to 9.700, -4.920  line to 9.700, -4.880  line to 3.300, -4.880  close
+}
+
+FalconStructureSeamsAlong = path {
+    move to -0.770, 3.400  line to -0.730, 3.400  line to -0.730, 12.600  line to -0.770, 12.600  close
+    move to 0.730, 3.400  line to 0.770, 3.400  line to 0.770, 12.600  line to 0.730, 12.600  close
+    move to 4.780, 2.050  line to 4.820, 2.050  line to 4.820, 6.250  line to 4.780, 6.250  close
+    move to 6.480, 2.050  line to 6.520, 2.050  line to 6.520, 6.250  line to 6.480, 6.250  close
+    move to 8.180, 2.050  line to 8.220, 2.050  line to 8.220, 6.250  line to 8.180, 6.250  close
+    move to -0.770, -12.600  line to -0.730, -12.600  line to -0.730, -3.400  line to -0.770, -3.400  close
+    move to 0.730, -12.600  line to 0.770, -12.600  line to 0.770, -3.400  line to 0.730, -3.400  close
+    move to 4.780, -6.250  line to 4.820, -6.250  line to 4.820, -2.050  line to 4.780, -2.050  close
+    move to 6.480, -6.250  line to 6.520, -6.250  line to 6.520, -2.050  line to 6.480, -2.050  close
+    move to 8.180, -6.250  line to 8.220, -6.250  line to 8.220, -2.050  line to 8.180, -2.050  close
+    move to 4.480, -1.950  line to 4.520, -1.950  line to 4.520, 1.950  line to 4.480, 1.950  close
+    move to 5.680, -1.950  line to 5.720, -1.950  line to 5.720, 1.950  line to 5.680, 1.950  close
+    move to 6.880, -1.950  line to 6.920, -1.950  line to 6.920, 1.950  line to 6.880, 1.950  close
+    move to 8.080, -1.950  line to 8.120, -1.950  line to 8.120, 1.950  line to 8.080, 1.950  close
+    move to 9.280, -1.950  line to 9.320, -1.950  line to 9.320, 1.950  line to 9.280, 1.950  close
+    move to 10.480, -1.950  line to 10.520, -1.950  line to 10.520, 1.950  line to 10.480, 1.950  close
+    move to 11.680, -1.950  line to 11.720, -1.950  line to 11.720, 1.950  line to 11.680, 1.950  close
+    move to 12.880, -1.950  line to 12.920, -1.950  line to 12.920, 1.950  line to 12.880, 1.950  close
+    move to 14.080, -1.950  line to 14.120, -1.950  line to 14.120, 1.950  line to 14.080, 1.950  close
+    move to 14.980, -1.950  line to 15.020, -1.950  line to 15.020, 1.950  line to 14.980, 1.950  close
+}
+
+FalconStructureSkin = material FalconHull {
+    decal { path FalconStructureSeamsAcross  color [0.47, 0.47, 0.46]  planar  min Y -4  max Y 4 }
+    decal { path FalconStructureSeamsAlong  color [0.47, 0.47, 0.46]  planar  min Y -4  max Y 4 }
+}
+
+// The raised structures on the hull: across the top either side of the turret, the corridors to the docking
+// ports, 3.0 wide, arched across their tops (rising 0.45 to the crest), their crests falling from 3.0 to 1.84 at
+// the rim; under them the arms, 3.6 wide, arched alike, lowest 2.9 under the mid-plane at the middle and rising
+// 0.138 a meter outward, so that their undersides stand where the workshop drawing of the ramp has them (the
+// outer half of the starboard one's underside is the boarding ramp); ahead of the turret a spine 3.4 wide
+// to the slot between the mandibles, its roof falling from 2.45 to 1.70 (only a little above the mandibles there,
+// as the ship is seen from ahead), and under it a keel 4.0 wide; under the saucer, the long platform aft, its
+// corners cut back round the saucer's edge.
+primitive FalconStructures() -> group {
+    return group {
+        for side in [0, 1] {
+            group {
+                intersection {
+                    cube { scale [1.5, 1.95, 4.6]  translate [0, 1.95, 7.9] }
+                    cylinder { min Y -1  max Y 11  scale [2.725, 1, 2.725]  rotate X 97.21
+                               translate [0, 0.275, 3.3] }
+                }
+                intersection {
+                    cube { scale [1.8, 1.95, 4.6]  translate [0, -1.95, 7.9] }
+                    cylinder { min Y -1  max Y 11  scale [3.825, 1, 3.825]  rotate X 82.14
+                               translate [0, 0.961, 3.3] }
+                }
+                scale [1, 1, 2 * side - 1]
+            }
+        }
+        intersection {
+            cube { scale [6.15, 1.5, 1.7]  translate [9.45, 1.5, 0] }
+            cube { scale [20, 5, 5]  translate Y -5  rotate Z -3.49  translate [3.3, 2.45, 0] }
+        }
+        intersection {
+            cube { scale [6.15, 1.5, 2.0]  translate [9.45, -1.5, 0] }
+            cube { scale [20, 5, 5]  translate Y 5  rotate Z 4.42  translate [3.3, -2.85, 0] }
+        }
+        extrusion { material FalconPlatformSkin  path FalconPlatformPlan  min Y -2.78  max Y -1.6 }
+    }
+}
+
+// Plates laid over the upper (`side` 1) or lower (-1) hull's slopes, each lying along a radius, kept off the
+// corridors, the spine and keel, the vents, the tunnel, the platform aft and the mandibles' roots.
+primitive FalconPlates(seed, side) -> group {
+    return group {
+        for k in [0, 179] {
+            x = -12.3 + 24.6 * random(seed, k, 1)
+            z = -12.3 + 24.6 * random(seed, k, 2)
+            r = sqrt(x * x + z * z)
+            clear = r > 3.8 && r < 12.1 && x < 7 && !(abs(x) < 1.8 && abs(z) > 3) && !(x > 3 && abs(z) < 2)
+            t = clamp(((6.0 - x) * 5.609 + (z + 12.4) * 8.638) / 106.08, 0, 1)
+            tx = x - 6.0 + 5.609 * t
+            tz = z + 12.4 - 8.638 * t
+            tunnel = tx * tx + tz * tz > 4.67
+            above = side > 0 && !(x < -2.7 && x > -8.6 && abs(z) < 5.0) && tunnel
+            below = side < 0 && !(x < -2.2 && x > -11.6 && abs(z) < 6.8)
+            if (clear && (above || below)) {
+                cube {
+                    scale [0.3 + 0.7 * random(seed, k, 3), 0.03, 0.2 + 0.5 * random(seed, k, 4)]
+                    translate Y 0.03 * side
+                    rotate Z -side * (side > 0 ? (r < 8 ? 5.47 : 8.5) : (r < 8 ? 6.68 : 10.3))
+                    translate [r, side > 0 ? (r < 8 ? 2.45 - 0.0957 * (r - 3.3) : 2.0 - 0.1495 * (r - 8))
+                                           : (r < 8 ? -2.7 + 0.117 * (r - 3.3) : -2.15 + 0.1824 * (r - 8)), 0]
+                    rotate Y -toDegrees(atan2(z, x))
+                }
+            }
+        }
+        material FalconPanel
+    }
+}
+
+// Kit parts along the walls of the port corridor (its starboard twin is this mirrored, `seed` 42 on top, with none
+// on its forward wall where the cockpit's tunnel goes into it) and of the spine.
+primitive FalconCorridorWorks(seed) -> group {
+    return group {
+        for k in [0, 27] {
+            zz = 3.7 + 8.4 * random(seed, k, 1)
+            floor = zz < 8 ? 2.45 - 0.0957 * (zz - 3.3) : 2.0 - 0.1495 * (zz - 8)
+            roof = 2.55 - 0.1265 * (zz - 3.3)
+            if (seed != 42 || k % 2 == 0 || zz > 7.9) {
+                cube { scale [0.06 + 0.1 * random(seed, k, 2), 0.06 + 0.2 * random(seed, k, 3),
+                              0.1 + 0.35 * random(seed, k, 4)]
+                       translate [(k % 2 * 2 - 1) * 1.56, floor + (roof - floor) * random(seed, k, 5), zz] }
+            }
+        }
+        material FalconWorks
+    }
+}
+
+primitive FalconSpineWorks(seed) -> group {
+    return group {
+        for k in [0, 33] {
+            xx = 4.0 + 11.2 * random(seed, k, 1)
+            floor = xx < 8 ? 2.45 - 0.0957 * (xx - 3.3) : 1.75 - 0.043 * (xx - 8)
+            roof = 2.45 - 0.061 * (xx - 3.3)
+            cube { scale [0.1 + 0.35 * random(seed, k, 2), 0.06 + 0.2 * random(seed, k, 3),
+                          0.06 + 0.1 * random(seed, k, 4)]
+                   translate [xx, floor + max(0, roof - floor) * random(seed, k, 5), (k % 2 * 2 - 1) * 1.76] }
+        }
+        material FalconWorks
+    }
+}
+
+// The mandibles' round hatches, two on each, above and below, and the machinery crowding their tips' faces:
+// boxes, flush panels and pipes across them.
+primitive FalconMandibleWorks(seed) -> group {
+    return group {
+        for k in [0, 3] {
+            group {
+                cylinder { min Y 0  max Y 0.07  scale [0.9, 1, 0.9] }
+                cylinder { material FalconDark  min Y 0.06  max Y 0.075  scale [0.72, 1, 0.72] }
+                cylinder { min Y 0  max Y 0.18  scale [0.2, 1, 0.2] }
+                scale [1, k < 2 ? 1 : -1, 1]
+                rotate X k < 2 ? 5.06 : -6.39
+                rotate Z k < 2 ? -2.46 : 3.29
+                translate [k % 2 == 0 ? 16.2 : 12.9,
+                           k < 2 ? (k % 2 == 0 ? 1.198 : 1.189) : (k % 2 == 0 ? -1.226 : -1.225),
+                           k % 2 == 0 ? 3.8 : 5.5]
+            }
+        }
+        for k in [0, 23] {
+            cube { scale [0.04 + 0.12 * random(seed, k, 1), 0.06 + 0.22 * random(seed, k, 2),
+                          0.06 + 0.2 * random(seed, k, 3)]
+                   translate [21.95, -0.68 + 1.36 * random(seed, k, 4), 1.7 + 1.45 * random(seed, k, 5)]
+                   material FalconKit(random(seed, k, 6), 0.15, 0.15) }
+        }
+        for k in [0, 2] {
+            cylinder { min Y 1.55  max Y 3.25  scale [0.045, 1, 0.045]  rotate X 90
+                       translate [22.0, -0.6 + k * 0.55 + 0.2 * random(seed, k + 30, 1), 0] }
+        }
+        material FalconWorks
+    }
+}
+
+// The slats across the engines' grille, every 1.35 degrees round the saucer's back.
+primitive FalconEngineSlats() -> group {
+    return group {
+        for k in [0, 78] {
+            cube { scale [0.12, 0.62, 0.035]  translate X 12.6  rotate Y 127.3 + k * 1.35 }
+        }
+        material FalconMetal
+    }
+}
+
+// The refit's landing gear: under the saucer ahead of the turret two boxes, 3.2 to 9.8 ahead and 2.0 to 6.3 out,
+// and five legs -- one in each box, two aft either side and one at the back of the long platform -- each a strut
+// down to a round ribbed foot on a sole, `gear` lowering them from flush with the hull to stand the ship on
+// y = -FalconGround.
+FalconGearBox = path {
+    move to 3.2, 2.0  line to 9.8, 2.0  line to 9.8, 5.0  line to 8.4, 6.3  line to 3.2, 6.3  close
+}
+
+// A leg, as the refit's are: a square column with a knuckle in it, an open drum ringed with windows on a flared
+// pedestal, and a broad foot whose sides slope in, braced by gussets, with a short ram from the foot to the drum
+// either side.
+primitive FalconLeg() -> group {
+    return group {
+        cube { scale [0.22, 0.75, 0.22]  translate Y 1.55 }
+        cube { scale [0.3, 0.16, 0.3]  translate Y 1.2 }
+        cube { scale [0.36, 0.22, 0.36]  translate Y 2.2 }
+        difference {
+            cylinder { min Y 0.62  max Y 0.88  scale [0.8, 1, 0.8] }
+            cylinder { min Y 0.5  max Y 1.0  scale [0.72, 1, 0.72] }
+            group {
+                for k in [0, 11] {
+                    cube { scale [0.2, 0.08, 0.1]  translate [0.76, 0.75, 0]  rotate Y k * 30 + 15 }
+                }
+            }
+        }
+        difference {
+            cylinder { min Y 0.86  max Y 0.92  scale [0.82, 1, 0.82] }
+            cylinder { min Y 0.8  max Y 1.0  scale [0.3, 1, 0.3] }
+        }
+        lathe { path { move to 0, 0.3  line to 0.62, 0.3  line to 0.3, 0.75  line to 0, 0.75  close } }
+        intersection {
+            cube { scale [1.1, 0.15, 0.85]  translate Y 0.15 }
+            cube { scale [2, 1, 2]  translate Y -1  rotate Z 32  translate [-0.75, 0.3, 0] }
+            cube { scale [2, 1, 2]  translate Y -1  rotate Z -32  translate [0.75, 0.3, 0] }
+            cube { scale [2, 1, 2]  translate Y -1  rotate X 32  translate [0, 0.3, 0.5] }
+            cube { scale [2, 1, 2]  translate Y -1  rotate X -32  translate [0, 0.3, -0.5] }
+        }
+        for k in [0, 3] {
+            cube { scale [0.025, 0.16, 0.2]  translate [0.15 + k * 0.22, 0.2, 0] }
+            cube { scale [0.025, 0.16, 0.2]  translate [-0.15 - k * 0.22, 0.2, 0] }
+        }
+        for side in [0, 1] {
+            object FalconRam(0.45) { rotate X -22  translate [0, 0.2, 0.8]  scale [1, 1, 2 * side - 1] }
+        }
+        material FalconMetal
+    }
+}
+
+primitive FalconGear(gear) -> group {
+    drop = 1.9 * (1 - gear)
+    return group {
+        extrusion { path FalconGearBox  min Y -2.75  max Y -1.2 }
+        extrusion { path FalconGearBox  min Y -2.75  max Y -1.2  scale [1, 1, -1] }
+        object FalconLeg() { translate [6.5, -FalconGround + drop, 4.2] }
+        object FalconLeg() { translate [6.5, -FalconGround + drop, -4.2] }
+        object FalconLeg() { translate [-6.0, -FalconGround + drop, 6.0] }
+        object FalconLeg() { translate [-6.0, -FalconGround + drop, -6.0] }
+        object FalconLeg() { translate [-9.5, -FalconGround + drop, 0] }
+        material FalconStructureSkin
+    }
+}
+
+// The boarding ramp, the outer half of the starboard arm's underside, as the workshop drawing of it has it: 1.6
+// wide, hinged at its top under the arm 7.3 out and 4.7 long to its foot, 11.7 out, under the middle of the
+// cockpit seen from ahead: a plank between rails with treads across it, its last 1.5 walled either side by a low
+// wall rising 0.32 above it, notched along its top, a toe at its end and a step folding up where the walls begin.
+// Stowed, it lies in the arm and is not built at all; `ramp` lowers it about its hinge until its foot rests on the
+// ground at y = -FalconGround, 20 degrees down, the toe lying flat beyond it, opening the dark doorway above it,
+// and from its foot two rams stand straight up into the arm, each three stages telescoping out of one another.
+primitive FalconRamp(ramp) -> group {
+    turn = 13.33 - 33.76 * ramp
+    footY = -2.328 + 3.95 * sin(turn degrees)
+    footZ = -7.3 - 3.95 * cos(turn degrees)
+    reach = -2.653 + 0.138 * (-footZ - 3.3) - footY
+    return group {
+        group {
+            if (ramp > 0.02) {
+                cube { material FalconDark  scale [0.75, 0.01, 2.3]  translate [0, -0.06, -2.35]  rotate X 7.86 }
+            }
+            group {
+                cube { scale [0.8, 0.07, 2.35]  translate [0, -0.07, -2.35] }
+                for side in [0, 1] {
+                    group {
+                        difference {
+                            cube { scale [0.04, 0.23, 0.75]  translate [0.82, 0.09, -3.95] }
+                            group {
+                                for k in [0, 2] {
+                                    cube { scale [0.06, 0.05, 0.07]  translate [0.82, 0.32, -3.5 - k * 0.45] }
+                                }
+                            }
+                        }
+                        for k in [0, 3] {
+                            cube { material FalconMetal  scale [0.015, 0.025, 0.025]
+                                   translate [0.875, 0.2, -3.28 - k * 0.445] }
+                        }
+                        scale [2 * side - 1, 1, 1]
+                    }
+                }
+                cube { scale [0.04, 0.14, 2.35]  translate [0.8, 0, -2.35] }
+                cube { scale [0.04, 0.14, 2.35]  translate [-0.8, 0, -2.35] }
+                for k in [0, 9] {
+                    cube { scale [0.74, 0.025, 0.035]  translate [0, 0.005, -0.3 - k * 0.43] }
+                }
+                group {
+                    cube { material FalconMetal  scale [0.75, 0.02, 0.12]  translate [0, 0.02, -0.12] }
+                    rotate X 20.43 * ramp
+                    translate [0, -0.14, -4.7]
+                }
+                group {
+                    cube { material FalconMetal  scale [0.3, 0.02, 0.18]  translate [0, 0.02, -0.18] }
+                    rotate X 40 * ramp
+                    translate Z -3.25
+                }
+                rotate X turn
+            }
+            translate [0, -2.328, -7.3]
+        }
+        if (ramp > 0.1) {
+            for side in [0, 1] {
+                group {
+                    cylinder { min Y reach * 0.64  max Y reach  scale [0.15, 1, 0.15] }
+                    cylinder { min Y reach * 0.64  max Y reach * 0.68  scale [0.18, 1, 0.18] }
+                    group {
+                        cylinder { min Y reach * 0.31  max Y reach * 0.7  scale [0.115, 1, 0.115] }
+                        cylinder { min Y reach * 0.31  max Y reach * 0.35  scale [0.14, 1, 0.14] }
+                        cylinder { min Y 0  max Y reach * 0.37  scale [0.08, 1, 0.08] }
+                        cube { scale [0.14, 0.06, 0.14]  translate Y 0.06 }
+                        material FalconMetal
+                    }
+                    translate [(2 * side - 1) * 0.6, footY, footZ]
+                }
+            }
+        }
+        material FalconPanel
+    }
+}
+
+// The quad laser turret, sitting on y = 0 facing +X: the gunner's round window, a low dome of dark glass in a
+// ring, spokes across it; and on it the cannon's mount, its four barrels in two pairs, one over the other.
+primitive FalconTurret() -> group {
+    return group {
+        difference {
+            cylinder { min Y 0  max Y 0.14  scale [1.62, 1, 1.62] }
+            cylinder { min Y -1  max Y 1  scale [1.45, 1, 1.45] }
+        }
+        sphere { material FalconGlass  scale [1.46, 0.12, 1.46] }
+        for k in [0, 7] {
+            cube { scale [0.47, 0.03, 0.035]  translate [0.97, 0.1, 0]  rotate Y k * 45 + 22.5 }
+        }
+        intersection {
+            cube { scale [0.55, 0.2, 0.45]  translate Y 0.2 }
+            cube { scale [1, 1, 1]  translate Y -1  rotate X 30  translate [0, 0.4, 0.2] }
+            cube { scale [1, 1, 1]  translate Y -1  rotate X -30  translate [0, 0.4, -0.2] }
+        }
+        cube { scale [0.36, 0.2, 0.3]  translate [0.05, 0.59, 0] }
+        for k in [0, 3] {
+            group {
+                cylinder { min Y 0.3  max Y 1.0  scale [0.07, 1, 0.07] }
+                cylinder { min Y 0.3  max Y 2.25  scale [0.045, 1, 0.045] }
+                cylinder { min Y 2.12  max Y 2.25  scale [0.06, 1, 0.06] }
+                rotate Z -90
+                translate [0, k < 2 ? 0.48 : 0.7, k % 2 == 0 ? 0.17 : -0.17]
+            }
+        }
+        material FalconMetal
+    }
+}
+
+// The round dish of the refit, 3.1 across, on a yoke on a round base, its face ahead (+X): a shallow cone ribbed
+// on its face, a hub at its middle, a ring round its rim.
+primitive FalconDish() -> group {
+    return group {
+        group {
+            lathe { path { move to 0, 0  line to 1.55, 0.3  line to 1.55, 0.4  line to 0, 0.1  close } }
+            difference {
+                cylinder { min Y 0.27  max Y 0.42  scale [1.6, 1, 1.6] }
+                cylinder { min Y 0.2  max Y 0.5  scale [1.48, 1, 1.48] }
+            }
+            for k in [0, 15] {
+                cube { scale [0.7, 0.03, 0.025]  translate [0.8, 0.2, 0]  rotate Z 11  rotate Y k * 22.5 }
+            }
+            sphere { scale [0.3, 0.35, 0.3]  translate Y 0.25 }
+            cylinder { min Y 0.3  max Y 0.75  scale [0.12, 1, 0.12] }
+            rotate Z -90
+            translate Y 1.9
+        }
+        cylinder { min Y 0  max Y 0.55  scale [0.22, 1, 0.22]  rotate Z 90  translate Y 1.9 }
+        cube { scale [0.3, 0.9, 0.1]  translate [-0.45, 1.0, 0.4] }
+        cube { scale [0.3, 0.9, 0.1]  translate [-0.45, 1.0, -0.4] }
+        cylinder { min Y 0  max Y 0.3  scale [0.7, 1, 0.7] }
+        cylinder { min Y 0.3  max Y 0.5  scale [0.45, 1, 0.45] }
+        material FalconHull
+    }
+}
+
+// The cockpit: a pod on the starboard side standing out past the saucer's edge, its axis 12.4 out (seen from
+// ahead, a quarter of it past the docking ring, as the drawings have it) and 0.9 above the mid-plane, clear of
+// the mandible, a tube 3.4 across and as stubby as the photographs of the studio model from above show it: from
+// a mitered bend whose axis is 6.0 ahead, straight on through a ring for 3.05, then a cone, as the 1976 drawings
+// of the full-size set have it, narrowing to the round window, 1.92 across, at the nose 11.3 ahead.  At the bend
+// the access tunnel, all but as big round, turns inboard 33 degrees aft of straight across the ship, over the
+// upper hull into the starboard corridor.
+primitive FalconCockpit() -> group {
+    return group {
+        intersection {
+            cylinder { min Y 4.0  max Y 9.05  scale [1.7, 1, 1.7]  rotate Z -90 }
+            cube { scale [10, 10, 10]  translate X -10  rotate Z 0.28  rotate Y -151.5  translate X 6.0 }
+        }
+        cylinder { min Y 7.0  max Y 7.35  scale [1.78, 1, 1.78]  rotate Z -90 }
+        lathe { path { move to 0, 0  line to 1.7, 0  line to 1.5, 0.58  line to 0, 0.58  close }
+                rotate Z -90  translate X 9.05 }
+        // The canopy: a cone glazed over its upper half and plated under it, the glass set 0.04 into the frame
+        // whose bars, flush with the hull, run from the hull at the canopy's back to the nose, five along it and
+        // two round its upper half, at its back edge and a quarter of the way forward.  At the nose the round
+        // front window, its face flat and standing proud of the cone: a thin ring round it, an inner ring round
+        // its middle pane, five spokes over the middle and plain plating under it, all flush, the glass set 0.04
+        // into them as the canopy's is.
+        intersection {
+            lathe { material FalconGlass
+                    path { move to 0, 0  line to 1.46, 0  line to 0.92, 1.54  line to 0, 1.54  close }
+                    rotate Z -90  translate X 9.63 }
+            cube { scale [0.87, 1.6, 1.6]  translate [10.4, 1.6, 0] }
+        }
+        intersection {
+            lathe { path { move to 0, 0  line to 1.5, 0  line to 0.96, 1.54  line to 0, 1.54  close }
+                    rotate Z -90  translate X 9.63 }
+            cube { scale [0.87, 1.6, 1.6]  translate [10.4, -1.6, 0] }
+        }
+        difference {
+            cylinder { min Y 11.12  max Y 11.3  scale [1.005, 1, 1.005] }
+            cylinder { min Y 11.02  max Y 11.42  scale [0.915, 1, 0.915] }
+            rotate Z -90
+        }
+        cylinder { material FalconGlass  min Y 11.16  max Y 11.26  scale [0.926, 1, 0.926]  rotate Z -90 }
+        intersection {
+            difference {
+                cylinder { min Y 11.18  max Y 11.3  scale [0.926, 1, 0.926] }
+                cylinder { min Y 11.12  max Y 11.32  scale [0.4, 1, 0.4] }
+                rotate Z -90
+            }
+            cube { scale [1, 1.5, 1.5]  translate [11.22, -1.5, 0] }
+        }
+        difference {
+            cylinder { min Y 11.18  max Y 11.3  scale [0.48, 1, 0.48] }
+            cylinder { min Y 11.12  max Y 11.32  scale [0.4, 1, 0.4] }
+            rotate Z -90
+        }
+        for k in [0, 4] {
+            cube { scale [0.06, 0.2175, 0.025]  translate [11.24, 0.6975, 0]  rotate X k * 45 - 90 }
+        }
+        for k in [0, 4] {
+            cube { scale [0.816, 0.035, 0.045]  rotate Z -19.32  translate [10.4, 1.195, 0]
+                   rotate X k * 45 - 90 }
+        }
+        for k in [0, 1] {
+            intersection {
+                lathe { path { move to 1.4 - k * 0.14, 0  line to 1.5 - k * 0.14, 0
+                               line to 1.4684 - k * 0.14, 0.09  line to 1.3684 - k * 0.14, 0.09  close }
+                        rotate Z -90  translate X 9.63 + k * 0.4 }
+                cube { scale [0.87, 1.6, 1.6]  translate [10.4, 1.6, 0] }
+            }
+        }
+        // The pod's ribs along it, ahead of the ring; and the tunnel, 3.36 across, from the miter at the pod's
+        // back (the plane halving the bend) 10.3 into the starboard corridor, its end hidden there 0.37 ahead and
+        // 3.73 out, rising 0.09 on the way and ringed every 0.55 until it goes under the corridor's roof.
+        for k in [0, 11] {
+            cube { scale [0.85, 0.035, 0.05]  translate [8.2, 1.715, 0]  rotate X k * 30 + 15 }
+        }
+        intersection {
+            cylinder { min Y -1.5  max Y 10.3  scale [1.68, 1, 1.68]  rotate X 89.5  rotate Y -33
+                       translate X 6.0 }
+            cube { scale [10, 10, 10]  translate X 10  rotate Z 0.28  rotate Y -151.5  translate X 6.0 }
+        }
+        group {
+            for k in [0, 13] {
+                cylinder { min Y 1.1 + k * 0.55  max Y 1.2 + k * 0.55  scale [1.75, 1, 1.75] }
+            }
+            rotate X 89.5  rotate Y -33  translate X 6.0
+        }
+        material FalconHull
+        translate [0, 0.9, -12.4]
+    }
+}
+
+// The sublight engines' grille, round the saucer's back for 53 degrees either side (behind x = -7.7), 1.24 tall in
+// the rim's bay: lit by `thrust`.
+primitive FalconEngines(thrust) -> intersection {
+    return intersection {
+        difference {
+            cylinder { min Y -0.62  max Y 0.62  scale [FalconRadius - 0.05, 1, FalconRadius - 0.05] }
+            cylinder { min Y -1  max Y 1  scale [FalconRadius - 0.3, 1, FalconRadius - 0.3] }
+        }
+        cube { scale [5, 1, 14]  translate X -12.7 }
+        material { pigment [0.84, 0.86, 0.90]  diffuse 0.6  emission 4 * thrust  specular 0.2 }
+    }
+}
+
+// Kit on the raised structures' roofs, above (`side` 1) or below (-1): plates and boxes lying on the corridors'
+// roofs (or the arms' under them) and on the spine's (or the keel's); below, on the landing gear's boxes too.
+primitive FalconRoofWorks(seed, side) -> group {
+    return group {
+        for k in [0, 35] {
+            zz = 3.8 + 8.4 * random(seed, k, 1)
+            xx = (side > 0 ? 1.2 : 1.5) * (2 * random(seed, k, 5) - 1)
+            arc = side > 0 ? 2.725 : 3.825
+            if (side > 0 || k % 2 == 1 || abs(xx) > 1.0 || zz < 5.8 || zz > 10.9) {
+                group {
+                    cube { scale [0.12 + 0.35 * random(seed, k, 2), 0.03 + 0.08 * random(seed, k, 3),
+                                  0.12 + 0.3 * random(seed, k, 4)]
+                           rotate Z -toDegrees(asin(xx / arc))
+                           translate [xx, sqrt(arc * arc - xx * xx) - arc, 0]
+                           material FalconKit(random(seed, k, 6), 0.08, 0.04) }
+                    rotate X side > 0 ? 7.21 : 7.86
+                    translate [0, side > 0 ? 3.0 - 0.1265 * (zz - 3.3) : 2.9 - 0.138 * (zz - 3.3), zz]
+                    scale [1, side, k % 2 * 2 - 1]
+                }
+            }
+        }
+        for k in [36, 59] {
+            xx = 3.8 + 11.4 * random(seed, k, 1)
+            group {
+                cube { scale [0.12 + 0.35 * random(seed, k, 2), 0.03 + 0.08 * random(seed, k, 3),
+                              0.12 + 0.3 * random(seed, k, 4)]
+                       translate Z (side > 0 ? 1.3 : 1.7) * (2 * random(seed, k, 5) - 1)
+                       material FalconKit(random(seed, k, 6), 0.08, 0.04) }
+                rotate Z side > 0 ? -3.49 : -4.42
+                translate [xx, side > 0 ? 2.45 - 0.061 * (xx - 3.3) : 2.85 - 0.0773 * (xx - 3.3), 0]
+                scale [1, side, 1]
+            }
+        }
+        if (side < 0) {
+            for k in [60, 79] {
+                cube { scale [0.12 + 0.4 * random(seed, k, 2), 0.04 + 0.08 * random(seed, k, 3),
+                              0.12 + 0.35 * random(seed, k, 4)]
+                       translate [3.5 + 5.0 * random(seed, k, 1), -2.75,
+                                  (2.3 + 3.6 * random(seed, k, 5)) * (k % 2 * 2 - 1)]
+                       material FalconKit(random(seed, k, 6), 0.08, 0.04) }
+            }
+        }
+        material FalconWorks
+    }
+}
+
+// Machinery on the platform's back: its end, square across the stern, and the faces cut back either side of it,
+// each piece standing out of the face it is on; and a pipe along the end.
+primitive FalconPlatformBack(seed) -> group {
+    return group {
+        for k in [0, 31] {
+            u = 13.1 * random(seed, k, 1)
+            px = u < 5.25 ? -8.7 - 1.6 * u / 5.25 : (u < 7.85 ? -10.3 : -10.3 + 1.6 * (u - 7.85) / 5.25)
+            pz = u < 5.25 ? 6.3 - 5.0 * u / 5.25 : (u < 7.85 ? 1.3 - (u - 5.25) : -1.3 - 5.0 * (u - 7.85) / 5.25)
+            cube { scale [0.05 + 0.12 * random(seed, k, 2), 0.08 + 0.22 * random(seed, k, 3),
+                          0.1 + 0.3 * random(seed, k, 4)]
+                   translate Y -2.0 - 0.6 * random(seed, k, 5)
+                   rotate Y u < 5.25 ? -162.2 : (u < 7.85 ? -180 : -197.8)
+                   translate [px, 0, pz]
+                   material FalconKit(random(seed, k, 6), 0.12, 0.12) }
+        }
+        cylinder { min Y -1.2  max Y 1.2  scale [0.07, 1, 0.07]  rotate X 90  translate [-10.36, -2.35, 0] }
+        material FalconWorks
+    }
+}
+
+// A docking port, at the port end of the port corridor (the starboard one is it mirrored), facing out along +Z,
+// as the drawings of the ship from the side have it: a hexagonal housing 5.0 long and 3.5 tall, flat on top and
+// underneath (level with the corridor's crest and the arm's underside at the rim), standing out of the rim to a
+// face 13.25 out with a frame round its edge; on the face a ring round the door, holding eight latches, and in it
+// the door, recessed: a plain plate, a trapezoid narrower at the top, a dark gap round it.  The housing's and the
+// door's outlines are drawn in X and -Y, extruded along +Y and turned onto Z.
+FalconDockingHousing = path {
+    move to -2.5, -0.1  line to -1.45, -1.85  line to 1.45, -1.85  line to 2.5, -0.1  line to 1.45, 1.65
+    line to -1.45, 1.65  close
+}
+
+FalconDockingFrame = path {
+    move to -2.5, -0.1  line to -1.45, -1.85  line to 1.45, -1.85  line to 2.5, -0.1  line to 1.45, 1.65
+    line to -1.45, 1.65  close
+    move to -2.267, -0.1  line to -1.337, -1.65  line to 1.337, -1.65  line to 2.267, -0.1  line to 1.337, 1.45
+    line to -1.337, 1.45  close
+}
+
+FalconDockingDoor = path {
+    move to -0.76, 0.7  line to 0.76, 0.7  line to 0.44, -0.88  line to -0.44, -0.88  close
+}
+
+FalconDockingDoorway = path {
+    move to -0.803, 0.735  line to 0.803, 0.735  line to 0.469, -0.915  line to -0.469, -0.915  close
+}
+
+primitive FalconDockingRing() -> group {
+    return group {
+        difference {
+            extrusion { path FalconDockingHousing  min Y 11.9  max Y 13.25  rotate X 90 }
+            cylinder { min Y 13.05  max Y 13.5  scale [1.2, 1, 1.2]  rotate X 90  translate Y 0.1 }
+        }
+        extrusion { path FalconDockingFrame  min Y 13.25  max Y 13.31  rotate X 90 }
+        group {
+            difference {
+                cylinder { min Y 13.2  max Y 13.38  scale [1.5, 1, 1.5] }
+                cylinder { min Y 13.1  max Y 13.5  scale [1.2, 1, 1.2] }
+                rotate X 90
+            }
+            cylinder { material FalconDark  min Y 13.05  max Y 13.08  scale [1.2, 1, 1.2]  rotate X 90 }
+            difference {
+                cylinder { min Y 13.05  max Y 13.2  scale [1.12, 1, 1.12]  rotate X 90 }
+                extrusion { path FalconDockingDoorway  min Y 13.0  max Y 13.3  rotate X 90 }
+                material FalconPanel
+            }
+            extrusion { path FalconDockingDoor  min Y 13.085  max Y 13.17  rotate X 90 }
+            for k in [0, 7] {
+                cube { material FalconMetal  scale [0.09, 0.1, 0.03]  translate [0, 1.35, 13.38]
+                       rotate Z k * 45 + 22.5 }
+            }
+            translate Y 0.1
+        }
+    }
+}
+
+// The refit's lights: strips on the after sides of the corridors' arched tops, near the turret and near the rim,
+// and one on each mandible's tip; and under the starboard arm, ahead of the ramp's foot, a row of four round lamps
+// hanging from it, as the workshop drawing of the ramp has them: all lit with the engines.
+primitive FalconLights(thrust) -> group {
+    return group {
+        for side in [0, 1] {
+            group {
+                cube { scale [0.06, 0.02, 0.8]  rotate Z 29.7  rotate X 7.21  translate [-1.35, 2.44, 4.9] }
+                cube { scale [0.06, 0.02, 0.7]  rotate Z 29.7  rotate X 7.21  translate [-1.35, 1.72, 10.6] }
+                cube { scale [0.25, 0.03, 0.15]  rotate X 5.06  rotate Z -2.46  translate [21.6, 1.09, 2.4] }
+                scale [1, 1, 2 * side - 1]
+            }
+        }
+        for k in [0, 3] {
+            group {
+                cylinder { material FalconMetal  min Y -0.16  max Y 0.12  scale [0.12, 1, 0.12] }
+                cylinder { min Y -0.18  max Y -0.15  scale [0.085, 1, 0.085] }
+                translate [1.25, -2.688 + 0.138 * (6.1 + k * 0.45), -9.4 - k * 0.45]
+            }
+        }
+        material { pigment [0.95, 0.94, 0.90]  diffuse 0.6  emission 3 * thrust }
+    }
+}
+
+primitive MillenniumFalcon(thrust = 0, gear = 0, ramp = 0, weathered = 0, dish = 0, guns = 0) -> group {
+    return group {
+        object FalconHullShape() { material FalconSkin(weathered) }
+        object FalconStructures() { material FalconStructureSkin }
+        object FalconPlates(31, 1)
+        object FalconPlates(32, -1)
+        object FalconCorridorWorks(41)
+        object FalconCorridorWorks(42) { scale [1, 1, -1] }
+        object FalconCorridorWorks(43) { scale [1, -1, 1] }
+        object FalconCorridorWorks(44) { scale [1, -1, -1] }
+        object FalconSpineWorks(45)
+        object FalconMandibleWorks(46)
+        object FalconMandibleWorks(47) { scale [1, 1, -1] }
+        object FalconEngineSlats()
+        object FalconGear(gear)
+        if (ramp > 0) {
+            object FalconRamp(ramp)
+        }
+        object FalconRimBays()
+        object FalconLipSegments(48)
+        object FalconStern()
+        object FalconDeckWorks(51, 1)
+        object FalconDeckWorks(52, -1)
+        object FalconDeckCore()
+        object FalconPlatformWorks(53)
+        object FalconSlotWorks(54)
+        object FalconRoofWorks(55, 1)
+        object FalconRoofWorks(56, -1)
+        object FalconPlatformBack(57)
+        object FalconLights(thrust)
+        object FalconMandibleBays(1)
+        object FalconMandibleBays(2) { scale [1, 1, -1] }
+        object FalconEngines(thrust)
+        object FalconCockpit()
+        object FalconTurret() { rotate Y guns * 360  translate Y 2.45 }
+        object FalconTurret() { rotate Y guns * 360  scale [1, -1, 1]  translate Y -2.7 }
+        object FalconDish() { rotate Y dish * 360  translate [7.0, 1.73, 6.8] }
+        object FalconDockingRing()
+        object FalconDockingRing() { scale [1, 1, -1] }
+        // The six exhaust vents aft on the top, sunk in the hull's slope, a raised ring 2.34 across round a dark
+        // grille: in three pairs, each on a line out from the middle, one 4.6 out and one 7.3, the lines 30
+        // degrees apart -- the five-view drawing's vents, measured against its saucer.
+        for k in [0, 5] {
+            group {
+                cylinder { material FalconDark  min Y -0.1  max Y 0.02  scale [0.97, 1, 0.97] }
+                difference {
+                    cylinder { min Y -0.1  max Y 0.1  scale [1.17, 1, 1.17] }
+                    cylinder { min Y -1  max Y 1  scale [0.97, 1, 0.97] }
+                }
+                for bar in [0, 4] {
+                    cube { material FalconMetal  scale [0.02, 0.03, 0.95]  translate [(bar - 2) * 0.345, 0, 0] }
+                }
+                rotate Z -5.5
+                translate [k < 3 ? 4.6 : 7.3, 2.45 - 0.0957 * ((k < 3 ? 4.6 : 7.3) - 3.3), 0]
+                rotate Y -(180 + (k % 3 - 1) * 30)
+            }
+        }
+        weather {
+            grime weathered  color [0.22, 0.21, 0.20]
+            wear weathered * 0.1 to XWingBare
+            radius 0.15
+        }
+        material FalconHull
     }
 }

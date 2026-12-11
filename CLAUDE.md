@@ -905,6 +905,44 @@ A `for side in [-1, 1]` runs -1, 0 AND 1: loop `[0, 1]` and say `side = 2 * pair
 `gallery/Local/showcase/vaders-flight.igl` reuses the trench run's trench; its bolts' glow reaches 0.2 out (0.6,
 seen end-on from behind, read as fat ovals) (43 min at 1920x1080).
 
+The `star-wars` library's `MillenniumFalcon(thrust, gear, ramp, weathered, dish, guns)` (2026-11-14..26) is the
+five-foot studio model as refitted for The Empire Strikes Back, in METERS, +X bow, +Y up, +Z port, origin the
+saucer's middle on its rim's mid-plane: saucer R 12.8, mandible tips 21.95 ahead (34.75 long, StarWars.com), the
+plan traced from the underside photo, gear standing it on `y = -FalconGround` (4.1, from the full-size set's rim
+height).  Reviewed against photos with the user over several rounds (the user's corrections, now built in): the six
+vents are three PAIRS on radial lines; the corridors and arms under them are ARCHED; four barrels a gun (A New Hope's;
+the studio model has two); the canopy glazed on its upper half only, its bars FLUSH with the hull, the glass 0.04 in;
+the front window's face flat, a thin ring, plain plating under its middle.  Then against the user's drawings
+(2026-12-03, favoring the 1976 Fox cockpit-set plan where they disagree): the pod runs on aft through a ring to a
+MITER and the pod-sized tunnel turns 33 degrees aft of straight across (the plan's walls run 57-60 degrees off
+fore-aft, not 33), into the starboard corridor -- it cannot also reach the middle; the ramp is the OUTER half of the
+starboard arm's underside (hinged 7.3 out, 4.7 long, 20.4 degrees down to its foot under the pod's middle seen from
+ahead, where low notched walls rise 0.32 along its sides -- a block hanging under it, the user said, was wrong --
+three-stage pistons; not built stowed: a flat ramp's hinge end stuck out under the arched arm), the arms' undersides
+raised to 2.9 under the mid-plane at the middle, four lamps under the arm; the docking ports are HEXAGONAL housings
+(5.0 x 3.5) round a plain TRAPEZOIDAL door (2026-12-10; it was an iris); vents 2.34 across at 4.6 and 7.3, lines 30
+degrees apart (the five-view poster's turret sits 1.9 m ahead of its saucer's middle: measure it against the saucer);
+each mandible's top and bottom fall OUTWARD across it (5.06 and 6.39 degrees) to a lip over and under the bays, 0.15
+where it leaves the saucer -- flat across, they stood as walls 0.9 and 1.1 tall over and under the bays, which no
+drawing has; the pod is 3.4 across (the ramp drawing's; the drawings say 3.1-3.7), its axis 12.4 out, so that from
+ahead a quarter of it stands past the starboard docking ring, as every drawing from ahead has it (flush with the
+saucer's edge, the ring stood past it).  The pod is as STUBBY as the overhead photograph shows it (2026-12-10): miter
+6.0, nose 11.3, its cone the 1976 plan's; the tunnel 3.36 across, level but for 0.5 degrees, so that from above it
+reads nearly as wide as the pod (half buried, a 2.84 one showed a 1.8-2.4 chord), reaching 10.3 to hide its end under
+the corridor's roof, which falls outward -- the bend can go no further forward and still meet the corridor at 33
+degrees.  A camera fitted to a photograph by the saucer's rim (closest distance to the projected ellipses at y =
++-1.15) and the mandibles' tip lights matched to a pixel; the vents, added, pulled it off.  Check a fit by rendering
+markers through it -- a refit saved over the good one cost a round of wrong measurements.  Grime streaks are a bozo
+read in polar-warped space (`warp { X { r } Z { angle } }`, under about 4:1 or it reads as a sunburst); a pigment's
+`warp` comes BEFORE its color map.  `material` takes a name or a primitive call, never a conditional (`FalconKit(v,
+rust, dark)`); a `for` cannot stand directly in a CSG or take a transform (wrap it in a `group`).  `antialiasing
+threshold` with no `depth` turns adaptive sampling on at its default depth: on weathering's fine noise a probe ran
+30x slower.  Placing a thing from a photograph, remember the renderer's screen right is up x forward, not a real
+camera's.
+`gallery/Local/showcase/docking-bay-94.igl` lands it in the set's sunken bay (62 m across, sized to this ship), twin
+suns as two blended physical skies, camera low to starboard as the best-known set still was taken (1 h 10 min
+at 1920x1080, a quarter of it filling the bounce cache).
+
 A material's `subsurface { radius r  [thickness t] }` (`Core/Subsurface.cs`, `Core/Scene.Subsurface.cs`) is light
 that goes in, wanders and comes out elsewhere: wax, marble, skin, leaves.  `GetHitColor` shades such a hit with
 `Material.WithoutDiffuse()` (swapped onto `Intersection.Material` for the light loop) and adds the walk's light; the
