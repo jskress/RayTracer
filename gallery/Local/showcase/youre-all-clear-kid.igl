@@ -1,0 +1,358 @@
+// "You're all clear, kid": the end of the battle over the Death Star.  The Millennium Falcon dives over the rim
+// onto Darth Vader and his wingmen in the trench, firing.  One wingman blows apart, a wing torn off him tumbling
+// out of the blast; the other swerves into Vader, whose ship is knocked up out of formation, spinning; and on down
+// the trench Red Five runs on toward the exhaust port.
+//
+// The ships are the `star-wars` library's, as their studio models were built: the Falcon as it was refitted for
+// The Empire Strikes Back, weathered, its engines lit; Vader's TIE Advanced, his wingmen's TIE fighters and Luke's
+// X-wing, its foils open.  The camera rides the trench's floor behind the TIEs, all but scraping it, looking up past
+// them at the Falcon coming down on them; its lens is wide, as a camera that close and that low has to be.
+//
+// The trench is the trench run's: fifty meters wide and fifty deep, every sixteen-meter length of its walls, floor
+// and rims one of four of each, drawn once from a seeded scatter of plates, ledges, pipes, dark slots and lamps.
+// The blast is the `explosions` library's, in space -- scraps of hull and sparks flung out every way, which is why
+// the scene says there is no gravity -- but its fireball is the scene's own, sooty, as the films' charges were.
+
+import 'star-wars' { MillenniumFalcon, XWing, TIEFighter, TIEAdvanced, TIEWing }
+import 'explosions' { Debris, Sparks, BlastBall, BlastShell }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    antialiasing depth 1
+    antialiasing threshold 0.25
+    angles are degrees
+    medium samples 80
+    gravity [0, 0, 0]
+    info {
+        title "You're All Clear, Kid"
+        author 'J. Stephen Kress'
+        description 'The Millennium Falcon diving on Darth Vader and his wingmen in the Death Star trench.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [-54, 1.8, 0]
+    look at [50, 50.3, 0]
+    field of view 84
+    glare 0.035
+}
+
+// The starfield over the Death Star (high-orbit.igl's measured map).
+background granite {
+    [0, Black, 0.515, Black, 0.552, [0.30, 0.32, 0.40], 0.60, White, 1, White]
+    scale [0.05, 0.05, 0.05]
+}
+
+// The sun, behind the camera and up over the starboard rim, so the port wall is in light and the starboard one in
+// shadow, and the Falcon's deck, turned down toward the camera, takes it; the sunlit wall's light thrown back across
+// the trench; and a faint light from the plates round about.
+distant light { direction [0.6, -0.7, 0.35]  color [1.0, 0.97, 0.92] }
+distant light { direction [0.15, -0.35, -1]  color [0.16, 0.16, 0.17] }
+distant light { direction [-0.2, 0.6, -0.4]  color [0.05, 0.055, 0.07] }
+
+// -- The Death Star --------------------------------------------------------------------------------------------
+
+DSPlate = material { pigment [0.29, 0.30, 0.31]  diffuse 0.85  specular 0.15  shininess 30 }
+DSPlateDark = material { pigment [0.18, 0.185, 0.19]  diffuse 0.85  specular 0.1  shininess 30 }
+DSPlateLight = material { pigment [0.38, 0.39, 0.40]  diffuse 0.85  specular 0.15  shininess 30 }
+DSHole = material { pigment [0.03, 0.03, 0.035]  diffuse 0.6 }
+// The plates beyond the rims: panels 14 by 6 meters, their butts staggered, each its own shade of gray, with dark
+// seams between.  The panels' sizes are said in the plates' own space, which is scaled 4000 by 10 by 2000.
+DSPanels = material {
+    pigment planks {
+        plank size [14, 1000, 6]  seam size 0.12
+        [0, [0.15, 0.155, 0.16], 0.5, [0.25, 0.26, 0.27], 1, [0.36, 0.37, 0.38]]
+        scale [0.00025, 0.1, 0.0005]
+    }
+    diffuse 0.85  specular 0.15  shininess 30
+}
+DSLamp = material { pigment [1.0, 0.92, 0.75]  emission 6  diffuse 0.2 }
+
+TrenchLong = 16
+TrenchWide = 50
+TrenchDeep = 50
+
+// A length of wall, 16 along X and 50 high, its face on z = 0 looking +Z: a plate, a buttress at its end, ledges
+// across it, a field of boxes standing off it, dark slots, pipes and a few lamps, all drawn from `variant`.
+primitive TrenchWall(variant) -> group {
+    return group {
+        cube { scale [8, 25, 0.5]  translate [8, 25, -0.5] }
+        cube { material DSPlateDark  scale [0.7, 25, 1.1]  translate [0.7, 25, 0] }
+        for k in [0, 3] {
+            cube {
+                scale [8, 0.4 + random(variant * 40 + k, 1) * 0.8, 0.4 + random(variant * 40 + k, 2) * 0.7]
+                translate [8, 4 + k * 12 + random(variant * 40 + k, 3) * 8, 0]
+            }
+        }
+        for k in [0, 29] {
+            cube {
+                scale [0.4 + random(variant * 90 + k, 1) * 2.4, 0.4 + random(variant * 90 + k, 2) * 2.0,
+                       0.15 + random(variant * 90 + k, 3) * 0.9]
+                translate [random(variant * 90 + k, 4) * 16, random(variant * 90 + k, 5) * 50, 0]
+            }
+        }
+        for k in [0, 9] {
+            cube {
+                material DSPlateDark
+                scale [0.4 + random(variant * 91 + k, 1) * 2.4, 0.4 + random(variant * 91 + k, 2) * 2.0,
+                       0.15 + random(variant * 91 + k, 3) * 0.9]
+                translate [random(variant * 91 + k, 4) * 16, random(variant * 91 + k, 5) * 50, 0]
+            }
+        }
+        for k in [0, 5] {
+            cube {
+                material DSPlateLight
+                scale [0.4 + random(variant * 92 + k, 1) * 2.4, 0.4 + random(variant * 92 + k, 2) * 2.0,
+                       0.15 + random(variant * 92 + k, 3) * 0.9]
+                translate [random(variant * 92 + k, 4) * 16, random(variant * 92 + k, 5) * 50, 0]
+            }
+        }
+        for k in [0, 7] {
+            cube {
+                material DSHole
+                scale [0.6 + random(variant * 30 + k, 1) * 2.5, 0.25 + random(variant * 30 + k, 2) * 0.6, 0.06]
+                translate [random(variant * 30 + k, 3) * 16, random(variant * 30 + k, 4) * 50, 0]
+            }
+        }
+        for k in [0, 2] {
+            cylinder {
+                min Y 0  max Y 16
+                scale [0.25 + random(variant * 20 + k, 1) * 0.35, 1, 0.25 + random(variant * 20 + k, 1) * 0.35]
+                rotate Z -90
+                translate [0, 2 + random(variant * 20 + k, 2) * 46, 0.4]
+            }
+        }
+        for k in [0, 3] {
+            cube {
+                material DSLamp
+                scale [0.22, 0.22, 0.05]
+                translate [random(variant * 10 + k, 1) * 16, 3 + random(variant * 10 + k, 2) * 44, 0.05]
+            }
+        }
+    }
+}
+
+// A length of floor, 16 along X and the trench's width across, facing up: a plate, a channel down its middle
+// between two kerbs, low boxes and conduits.
+primitive TrenchFloor(variant) -> group {
+    return group {
+        cube { scale [8, 0.5, 25]  translate [8, -0.5, 0] }
+        cube { scale [8, 0.6, 0.8]  translate [8, 0.6, -4.5] }
+        cube { scale [8, 0.6, 0.8]  translate [8, 0.6, 4.5] }
+        cube { material DSPlateDark  scale [8, 0.05, 3.7]  translate [8, 0.05, 0] }
+        for k in [0, 23] {
+            cube {
+                scale [0.4 + random(variant * 70 + k, 1) * 2.2, 0.1 + random(variant * 70 + k, 2) * 0.6,
+                       0.4 + random(variant * 70 + k, 3) * 1.6]
+                translate [random(variant * 70 + k, 4) * 16, 0,
+                           (floor(random(variant * 70 + k, 5) * 2) * 2 - 1) * (6 + random(variant * 70 + k, 6) * 18)]
+            }
+        }
+        for side in [0, 1] {
+            cylinder {
+                min Y 0  max Y 16  scale [0.4, 1, 0.4]  rotate Z -90
+                translate [0, 0.4, (side * 2 - 1) * (22 + random(variant, side + 3) * 2)]
+            }
+        }
+    }
+}
+
+// A length of the surface along the trench's rim, 16 along X and 40 out from the edge, facing up: plates and low
+// boxes, thinning away from the edge.
+primitive TrenchRim(variant) -> group {
+    return group {
+        for k in [0, 17] {
+            cube {
+                scale [0.6 + random(variant * 50 + k, 1) * 3, 0.15 + random(variant * 50 + k, 2) * 1.2,
+                       0.6 + random(variant * 50 + k, 3) * 3]
+                translate [random(variant * 50 + k, 4) * 16, 0,
+                           1 + random(variant * 50 + k, 5) * random(variant * 50 + k, 6) * 40]
+            }
+        }
+    }
+}
+
+// A turbolaser emplacement: a squat base, a turret and its twin barrels, aimed `aim` degrees across the trench.
+primitive TrenchTurret(aim) -> group {
+    return group {
+        cube { scale [3, 2, 3]  translate Y 2 }
+        cylinder { min Y 4  max Y 6  scale [2.4, 1, 2.4] }
+        sphere { scale [2.4, 1.6, 2.4]  translate Y 6 }
+        for barrel in [0, 1] {
+            cylinder { min Y 0  max Y 6  scale [0.3, 1, 0.3]  rotate X 90  translate [barrel * 1.4 - 0.7, 6.5, 0] }
+        }
+        rotate Y aim
+    }
+}
+
+// The trench, three kilometers of it running away ahead of the camera, every length one of four of each kind, built
+// once and stood where it falls.
+group {
+    for i in [0, 187] {
+        x = -400 + i * TrenchLong
+        object TrenchWall(floor(random(i, 1) * 4)) { translate [x, 0, -TrenchWide / 2] }
+        object TrenchWall(floor(random(i, 2) * 4)) { rotate Y 180  translate [x + TrenchLong, 0, TrenchWide / 2] }
+        object TrenchFloor(floor(random(i, 3) * 4)) { translate [x, 0, 0] }
+        object TrenchRim(floor(random(i, 4) * 4)) { translate [x, TrenchDeep, TrenchWide / 2] }
+        object TrenchRim(floor(random(i, 5) * 4)) { scale [1, 1, -1]  translate [x, TrenchDeep, -TrenchWide / 2] }
+    }
+    // Two more bands of structures either side, out to 120 meters from the rims.
+    for i in [0, 187] {
+        x = -400 + i * TrenchLong
+        for band in [1, 2] {
+            object TrenchRim(floor(random(i, 6 + band) * 4)) { translate [x, TrenchDeep, TrenchWide / 2 + band * 40] }
+            object TrenchRim(floor(random(i, 8 + band) * 4)) {
+                scale [1, 1, -1]  translate [x, TrenchDeep, -TrenchWide / 2 - band * 40]
+            }
+        }
+    }
+    // The plates beyond, out to the horizon either side, paneled.
+    cube { material DSPanels  scale [4000, 10, 2000]  translate [-1000, TrenchDeep - 10, TrenchWide / 2 + 2000] }
+    cube { material DSPanels  scale [4000, 10, 2000]  translate [-1000, TrenchDeep - 10, -TrenchWide / 2 - 2000] }
+    for t in [0, 15] {
+        object TrenchTurret(random(t, 9) * 60 - 30) {
+            translate [60 + t * 120, TrenchDeep, ((t - 2 * floor(t / 2)) * 2 - 1) * (TrenchWide / 2 + 6)]
+        }
+    }
+    material DSPlate
+}
+
+// -- The fire --------------------------------------------------------------------------------------------------
+
+// The Empire's fire is green and the Rebellion's red.
+ImperialFire = color [0.02, 1, 0.04]
+RebelFire = color [1, 0.035, 0.02]
+
+// What a bolt's glow is held in: seen through entirely, casting nothing.
+BoltShell = material {
+    pigment White
+    ambient 0
+    diffuse 0
+    specular 0
+    transparency 1
+}
+
+// A bolt of laser fire `long` from end to end, at `at`, headed `yaw` degrees round from +X (toward -Z) and `pitch` up,
+// in `hue`: a thin core burning nearly white, in a glow of the hue, thickest along its axis and fading to nothing 0.2
+// out and toward its ends.
+primitive Bolt(at, yaw, pitch, hue, long = 10) -> group {
+    return group {
+        sphere {
+            material { pigment 0.3 * hue + color [0.7, 0.7, 0.7]  ambient 0  diffuse 0  specular 0  emission 3 }
+            scale [0.05, long / 2 - 0.3, 0.05]
+        }
+        sphere {
+            material BoltShell {
+                interior {
+                    ior 1.0
+                    medium {
+                        absorption 0.001
+                        density function { pow(max(0, 1 - x * x - y * y - z * z), 2) }
+                        emission 6 * hue
+                    }
+                }
+            }
+            no shadow
+            scale [0.2, long / 2, 0.2]
+        }
+        rotate Z -90
+        rotate Z pitch
+        rotate Y yaw
+        translate at
+    }
+}
+
+// A volley from the Falcon's upper quad guns, turned to fire ahead: four bolts, their middles `ahead` meters on past
+// the muzzles in the ship's own frame (the barrels' ends lie 2.25 ahead of the turret's middle, in two pairs 0.48
+// and 0.70 over the turret's base, 2.45 over the ship's middle, 0.17 either side).
+primitive FalconVolley(ahead) -> group {
+    return group {
+        for k in [0, 3] {
+            object Bolt([2.25 + ahead, 2.45 + (k < 2 ? 0.48 : 0.70), k % 2 == 0 ? 0.17 : -0.17], 0, 0, RebelFire, 14)
+        }
+    }
+}
+
+// -- The fireball -----------------------------------------------------------------------------------------------
+
+// A fireball as the films' were: the `explosions` library's blast in space (its sizes, its swelling, its billows),
+// but a little sooty, as a charge going off in air is.  The soot stops some of what is behind its thinnest edges,
+// which give off only a dull brown, as smoke lit by the fire inside it does, and the light given off at each density
+// is moved up to make room for them; its shell reaches further, 1.6 of its radius rather than 1.35, or the smoke was cut off round it.
+primitive SmokyBlast(size, age, variant) -> group {
+    grows = 0.012 * size
+    burns = 0.06 * size
+    r = size * (1 - exp(-age / grows)) + size * age / burns
+    heat = exp(-(age / burns) * (age / burns))
+    thins = pow(size / max(r, 0.01 * size), 3)
+    roll = 0.6 * age / burns
+    ox = random(variant, 41) * 40
+    oz = random(variant, 42) * 40
+    wide = 1.6 * r
+
+    return group {
+        sphere {
+            material BlastShell {
+                interior {
+                    ior 1.0
+                    medium {
+                        absorption color [0.65, 0.68, 0.7]
+                        density function { max(0, BlastBall(x * wide, y * wide, z * wide, 0, r, roll, ox, oz)) }
+                        density 3 * min(1, thins)
+                        emission by density [
+                            0, Black,
+                            0.04, color [0.10, 0.085, 0.075],
+                            0.1, color [0.22, 0.11, 0.05],
+                            0.18, pow(heat, 0.7) * color [0.6, 0.07, 0.015],
+                            0.3, pow(heat, 0.9) * color [1.6, 0.35, 0.04],
+                            0.5, pow(heat, 1.2) * color [3, 1.1, 0.18],
+                            0.72, pow(heat, 1.5) * color [3.6, 1.8, 0.4],
+                            1, pow(heat, 1.8) * color [4.2, 2.9, 1.2]
+                        ]
+                    }
+                }
+            }
+            no shadow
+            gives light samples 64
+            scale wide
+        }
+    }
+}
+
+// -- The ships -------------------------------------------------------------------------------------------------
+
+// Where the wingman to starboard was when the Falcon's fire found him.
+Blast = [-11.8, 16.3, -9.9]
+
+// The Falcon, diving steeply down onto the wingmen over the trench's rim, its mandibles already below it, rolling a
+// little to port, its upper guns firing: two volleys on their way down the line it is diving along, the nearer just
+// leaving the muzzles.
+group {
+    object MillenniumFalcon(1, 0, 0, 0.7)
+    object FalconVolley(10)
+    object FalconVolley(24)
+    rotate X -12
+    rotate Z -68
+    rotate Y 180
+    translate [3.2, 53.4, -9.9]
+}
+
+// The wingman to starboard blown apart: the fireball half grown, the scraps of his hull and the sparks flung out, and
+// one of his wings torn off, tumbling toward the camera.
+object SmokyBlast(7, 0.175, 3) { translate Blast }
+object Debris(7, -0.175, 'space', 3) { translate Blast }
+object Sparks(7, -0.175, 'space', 3) { translate Blast }
+object TIEWing(1, 1) { translate Z -3.3  rotate X 10  rotate Y -60  rotate Z 60  translate Blast  translate [-5, 9, -10] }
+
+// Vader, knocked up out of formation, rolling over and turning away.
+object TIEAdvanced(1, 0.25) { rotate X -15  rotate Z 45  rotate Y 60  translate [-17.5, 26.0, 17.1] }
+
+// The wingman to port, banking hard into him.
+object TIEFighter(1, 0.45) { rotate X 50  rotate Y -40  translate [-16.0, 16.2, 9.0] }
+
+// Red Five, on down the trench toward the exhaust port, its engines lit.
+object XWing(1, 0, 0, 0.7, 5, 1) { rotate X 4  translate [35, 14, 2] }

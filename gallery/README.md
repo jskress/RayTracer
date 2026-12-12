@@ -1697,7 +1697,7 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
 </details>
 
 <details>
-<summary><b>Showcase</b> &mdash; 18 images &middot; whole pictures, made for their own sake</summary>
+<summary><b>Showcase</b> &mdash; 19 images &middot; whole pictures, made for their own sake</summary>
 
 <table style="width: 100%; border: none;">
   <tr style="border: none;">
@@ -1850,6 +1850,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/vaders-flight.igl">Vader's Flight</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/youre-all-clear-kid.png">
+      <img alt="You're All Clear, Kid" height="120" src="Local/showcase/youre-all-clear-kid.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/youre-all-clear-kid.igl">You're All Clear, Kid</a>
     </td>
   </tr>
 </table>

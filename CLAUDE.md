@@ -942,6 +942,11 @@ camera's.
 `gallery/Local/showcase/docking-bay-94.igl` lands it in the set's sunken bay (62 m across, sized to this ship), twin
 suns as two blended physical skies, camera low to starboard as the best-known set still was taken (1 h 10 min
 at 1920x1080, a quarter of it filling the bounce cache).
+`gallery/Local/showcase/youre-all-clear-kid.igl` is the Falcon diving on Vader's wing in the trench, seen from its
+floor behind the TIEs looking forward and up (84-degree lens): pulling up, the Falcon showed the camera only its
+unlit belly, so it dives at 68 degrees, steeper than the sightline, to show its deck.  Its fireball is the scene's own
+`SmokyBlast`, 1.75x the library's size and a little sooty -- the library's space blast is smokeless on purpose
+(12 min at 1920x1080).
 
 A material's `subsurface { radius r  [thickness t] }` (`Core/Subsurface.cs`, `Core/Scene.Subsurface.cs`) is light
 that goes in, wanders and comes out elsewhere: wax, marble, skin, leaves.  `GetHitColor` shades such a hit with
