@@ -3170,6 +3170,8 @@ do to its rim; the drawings make the pod 3.1 to 3.7 meters across, and it is the
 photographs or drawings is reproduced here.
 
 `gallery/Local/showcase/docking-bay-94.igl` lands it in Mos Eisley's Docking Bay 94, its ramp down.
+`gallery/Local/showcase/youre-all-clear-kid.igl` brings it down on Vader's wing in the trench, with Red Five
+running on ahead.
 
 #### Hogwarts
 
