@@ -291,6 +291,24 @@ public class TestPrimitives
     }
 
     [TestMethod]
+    public void TestACallsBlockMayDressATubeItGivesBack()
+    {
+        // A tube's block says no points of its own when it is laid over one already made; reading the
+        // start it did not have, a strut dressed by its call fell over.
+        (Canvas image, string error) = Render($$"""
+            {{Staging}}
+            primitive strut(from, to, thick) -> tube {
+                return tube { radius thick at from  radius thick at to }
+            }
+            object strut([-2, -1, 0], [2, 1, 0], 0.4) { material { pigment Red  ambient 1  diffuse 0 } }
+            """);
+
+        Assert.IsNull(error, error);
+        Assert.IsNotNull(image);
+        Assert.IsTrue(Reddest(image, 0, image.Width).Red > 0.9, "the strut did not wear its call's material");
+    }
+
+    [TestMethod]
     public void TestAPrimitiveMayGiveBackAPigment()
     {
         // The other half of what a primitive is for.  A pigment is named through an expression rather

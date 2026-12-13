@@ -2721,6 +2721,7 @@ object Satellite(6) { translate [0, 0, 60] }
 | `ShuttleEnterprise` | OV-101 at her own size, her doors open or shut, as in 1977 or as she would have flown. |
 | `ShuttleArm` | Her Remote Manipulator System, jointed, in her own frame. |
 | `SpinSatellite`, `SatelliteCradle` | A drum satellite of the 1980s and the sunshield cradle it rode in. |
+| `Voyager` | Voyager 1 at its own size, its dish aimed `+X`, as it has flown since 1977. |
 | `SpacecraftTile`, `SpacecraftBelly`, `SpacecraftHull` | What they are made of. |
 | `SpacecraftGlow`, `SpacecraftEmber` | And what glows. |
 
@@ -2832,6 +2833,40 @@ middle, so a cradle in the bay's aft half stands at `translate [-4.6, -1.37, 0]`
 
 The ship that used to be part of this library now has one of her own, built in far more detail:
 see [Star Trek](#star-trek).
+
+##### Voyager 1
+
+```
+import 'spacecraft' { Voyager }
+
+object Voyager()
+```
+
+Voyager 1 -- and Voyager 2, its twin -- as it has flown since 1977: sent past Jupiter and Saturn, in
+interstellar space since August 2012, and in November 2026 one light-day from Earth, the first thing people have
+made to go so far.  It is drawn at its own size, in meters, and takes no arguments.  Its dish faces `+X` -- the
+dish's boresight is the line home -- with the science boom out `+Z` and the generators' boom `-Z`.  Its origin is
+the middle of its ten-sided bus.
+
+Its sizes are those in NASA's 1977 press kit (release 77-136):
+
+- the dish, 3.66 m across;
+- the bus, 1.78 m across its flats and 47 cm high;
+- the 13 m magnetometer mast, with a sensor at its tip and another 6 m in;
+- the two 10 m radio astronomy whips;
+- the generators, 40.6 cm across their fins.
+
+Everything else was laid, part by part, beside the [Jet Propulsion Laboratory's own 3D model](https://science.nasa.gov/resource/voyager-3d-model/)
+of it, and checked against photographs of the Smithsonian's
+[full-scale mock-up](https://airandspace.si.edu/collection-objects/voyager-spacecraft-replica/nasm_A19772728000)
+(A19772728000).  The whips are the press kit's length; JPL's model draws them less than half as long.  The scan
+platform stands as that model has it, its cameras looking `-Y`.  Nothing downloaded is part of this repository.
+
+**It is nearly all black.**  The bus, the instruments and their booms wear black blanketing.  Only the dish, the
+mast, and the gold of the record and the infrared mirror show against space.  The dish faces the Sun, so a camera
+with the Sun in its picture sees the craft from its dark side.  Light it as space does: a dim `sky light` for the
+light of the stars and the galaxy, and `scale ambient by 0`.  A directional fill instead casts the bus's shadow
+hard across the dish, which no light from the whole sky could.
 
 #### Star Trek
 

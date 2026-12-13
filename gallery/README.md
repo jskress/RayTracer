@@ -1697,7 +1697,7 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
 </details>
 
 <details>
-<summary><b>Showcase</b> &mdash; 19 images &middot; whole pictures, made for their own sake</summary>
+<summary><b>Showcase</b> &mdash; 20 images &middot; whole pictures, made for their own sake</summary>
 
 <table style="width: 100%; border: none;">
   <tr style="border: none;">
@@ -1746,6 +1746,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/hogwarts-quidditch-match.igl">A Quidditch Match at Hogwarts</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/one-light-day-out.png">
+      <img alt="One Light-Day Out" height="120" src="Local/showcase/one-light-day-out.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/one-light-day-out.igl">One Light-Day Out</a>
     </td>
   </tr>
   <tr style="border: none;">

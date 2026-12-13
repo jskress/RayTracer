@@ -10,6 +10,7 @@
 // | `ShuttleEnterprise` | OV-101 at her own size, her doors open or shut, as in 1977 or as she would have flown. |
 // | `ShuttleArm` | Her Remote Manipulator System, jointed, in her own frame. |
 // | `SpinSatellite`, `SatelliteCradle` | A drum satellite of the 1980s and the sunshield cradle it rode in. |
+// | `Voyager` | Voyager 1 at its own size, its dish aimed `+X`, as it has flown since 1977. |
 //
 // The starship that used to be here has a library of her own now: see [Star Trek](#star-trek).
 //
@@ -2000,5 +2001,609 @@ primitive SatelliteCradle(open = 1) -> group {
                 material SatShieldBlanket
             }
         }
+    }
+}
+
+// -- Voyager ---------------------------------------------------------------------------------------------------
+
+// Voyager 1 -- and Voyager 2, its twin -- as it has flown since 1977: sent past Jupiter and Saturn, in
+// interstellar space since August 2012, and in November 2026 one light-day from Earth, the first thing people
+// have made to go so far.  Drawn at its own size, in meters, its dish facing +X (its boresight is the line home),
+// the science boom out +Z and the generators' boom -Z, its origin the middle of its ten-sided bus.  It takes
+// no arguments:
+//
+//     object Voyager()
+//
+// Its sizes are NASA's press kit's (release 77-136, 1977): the dish 3.66 m across, the bus 1.78 m across its flats
+// and 47 cm high, the 13 m magnetometer mast with a sensor at its tip and another 6 m in, the two 10 m radio
+// astronomy whips, the generators 40.6 cm across their fins.  The rest is laid part by part beside the Jet
+// Propulsion Laboratory's own 3D model of it (NASA 3D Resources) and checked against photographs of the
+// Smithsonian's full-scale mock-up (A19772728000).  The whips are the press kit's; JPL's model draws them less
+// than half as long.  The scan platform stands as that model has it, its cameras looking -Y.
+//
+// **It is nearly all black.**  The bus, the instruments and their booms wear black blanketing, and only the dish,
+// the mast and the gold of the record and the infrared mirror show against space.  The dish faces the Sun, so a
+// camera with the Sun in its picture sees the craft from its dark side: light it as space does, with a dim `sky
+// light` for the light of the stars and the galaxy and `scale ambient by 0`.
+//
+// It is built in a frame of its own -- the dish's boresight up +Y, the science boom out +X -- and turned whole.
+
+VgrBlanket = material {
+    pigment [0.035, 0.035, 0.04]
+    specular 0.45  shininess 35  ambient 0.15
+    normal wrinkles { depth 0.2  scale 0.07 }
+}
+VgrWhite = material { pigment [0.86, 0.86, 0.84]  specular 0.08  shininess 20  ambient 0.15 }
+VgrGray = material { pigment [0.55, 0.55, 0.56]  specular 0.2  shininess 30  ambient 0.15 }
+VgrStrutGray = material { pigment [0.22, 0.22, 0.23]  specular 0.3  shininess 40  ambient 0.15 }
+VgrGraphite = material { pigment [0.09, 0.09, 0.1]  specular 0.35  shininess 40  ambient 0.15 }
+VgrGold = material { metal 'gold'  roughness 0.3 }
+VgrLouver = material { metal 'aluminum'  roughness 0.1 }
+VgrAluminum = material { metal 'aluminum'  roughness 0.35 }
+VgrSteel = material { metal [0.58, 0.58, 0.6]  roughness 0.4 }
+VgrRtg = material { pigment [0.07, 0.07, 0.075]  specular 0.25  shininess 30  ambient 0.15 }
+VgrMast = material { pigment [0.74, 0.6, 0.34]  specular 0.3  shininess 40  ambient 0.15 }
+VgrCopper = material { metal [0.86, 0.64, 0.44]  roughness 0.3 }
+
+// A round strut from one place to another.
+primitive VgrStrut(from, to, radius) -> tube {
+    return tube { radius radius at from  radius radius at to }
+}
+
+// A box between two corners.
+primitive VgrBox(x0, y0, z0, x1, y1, z1) -> cube {
+    return cube {
+        scale [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2]
+        translate [(x1 + x0) / 2, (y1 + y0) / 2, (z1 + z0) / 2]
+    }
+}
+
+// A cylinder along X, Y or Z, from `from` to `to` at a radius, its middle at (a, b) across.
+primitive VgrRodX(from, to, radius, y, z) -> cylinder {
+    return cylinder { min Y from  max Y to  scale [radius, 1, radius]  rotate Z -90  translate [0, y, z] }
+}
+primitive VgrRodY(from, to, radius, x, z) -> cylinder {
+    return cylinder { min Y from  max Y to  scale [radius, 1, radius]  translate [x, 0, z] }
+}
+primitive VgrRodZ(from, to, radius, x, y) -> cylinder {
+    return cylinder { min Y from  max Y to  scale [radius, 1, radius]  rotate X 90  translate [x, y, 0] }
+}
+
+// A frustum along Y, from `from` at radius r0 to `to` at radius r1 (r1 the greater).
+primitive VgrTaperY(from, to, r0, r1) -> conic {
+    stretch = (to - from) / (r1 - r0)
+    return conic { min Y r0  max Y r1  scale [1, stretch, 1]  translate Y from - stretch * r0 }
+}
+
+// -- The bus ---------------------------------------------------------------------------------------------------
+
+// Ten sides, 1.78 m across the flats and 47 cm high (NASA's 1977 press kit), its corners on +-X, so a
+// flat faces +-Z.
+VgrBusFlats = 0.89
+VgrBusHalf = 0.235
+
+VgrDecagon = path {
+    move to 0.9358, 0
+    line to 0.7571, 0.5500  line to 0.2892, 0.8900  line to -0.2892, 0.8900  line to -0.7571, 0.5500
+    line to -0.9358, 0  line to -0.7571, -0.5500  line to -0.2892, -0.8900  line to 0.2892, -0.8900
+    line to 0.7571, -0.5500
+    close
+}
+
+// The top's blanket, over the propellant tank in the middle of the bus.
+VgrBusTop = path {
+    move to 0, VgrBusHalf - 0.01
+    line to 0.86, VgrBusHalf - 0.01
+    line to 0.86, VgrBusHalf + 0.005
+    quad 0.70, 0.285 to 0.52, 0.322
+    quad 0.40, 0.345 to 0.32, 0.41
+    quad 0.18, 0.55 to 0, 0.556
+    close
+}
+
+// A louver assembly on a bay's face: a frame round two rows of polished blades, standing on the face, the
+// face's middle at the origin and its outward normal +Z.
+primitive VgrLouvers() -> group {
+    return group {
+        object VgrBox(-0.254, -0.18, 0, 0.254, 0.18, 0.012) { material VgrBlanket }
+        for row in [0, 1] {
+            for k in [0, 15] {
+                cube {
+                    scale [0.013, 0.074, 0.002]
+                    rotate Y 30
+                    translate [-0.21 + k * 0.028, (row * 2 - 1) * 0.085, 0.03]
+                }
+            }
+        }
+        object VgrBox(-0.24, -0.17, 0.012, 0.24, -0.162, 0.045)
+        object VgrBox(-0.24, 0.162, 0.012, 0.24, 0.17, 0.045)
+        object VgrBox(-0.24, -0.006, 0.012, 0.24, 0.006, 0.045)
+        object VgrBox(-0.24, -0.17, 0.012, -0.232, 0.17, 0.045)
+        object VgrBox(0.232, -0.17, 0.012, 0.24, 0.17, 0.045)
+        material VgrLouver
+    }
+}
+
+// The record: its gold cover 30.5 cm across, standing a little off the bay, facing +Z.
+primitive VgrRecord() -> group {
+    return group {
+        object VgrRodZ(0, 0.012, 0.1525, 0, 0) { material VgrGold }
+        object VgrRodZ(0, 0.02, 0.03, 0, 0) { material VgrAluminum }
+    }
+}
+
+primitive VgrBus() -> group {
+    return group {
+        extrusion { path VgrDecagon  min Y -VgrBusHalf  max Y VgrBusHalf  material VgrBlanket }
+        lathe { path VgrBusTop  material VgrBlanket }
+        // the bottom's blanket
+        object VgrRodY(-0.30, -VgrBusHalf + 0.01, 0.58, 0, 0) { material VgrBlanket }
+        // louvers on four bays, the record on another
+        for k in [0, 3] {
+            group {
+                object VgrLouvers()
+                translate Z VgrBusFlats
+                rotate Y 90 - (k == 0 ? 90 : k == 1 ? 54 : k == 2 ? -54 : -126)
+            }
+        }
+        group {
+            object VgrRecord()
+            translate Z VgrBusFlats
+            rotate Y 180
+        }
+        // the two Canopus star trackers on the upper ring, and their shades
+        object VgrBox(-0.819, 0.231, 0.613, -0.637, 0.435, 0.789) { material VgrBlanket }
+        object VgrBox(-0.651, 0.231, 0.756, -0.469, 0.435, 0.932) { material VgrBlanket }
+        object VgrBox(-0.701, 0.245, 0.477, -0.435, 0.421, 0.699) { material VgrGraphite }
+        object VgrBox(-0.534, 0.245, 0.620, -0.268, 0.421, 0.842) { material VgrGraphite }
+        // thruster clusters, and two small boxes under the bus
+        object VgrBox(0.751, 0.048, -0.615, 0.881, 0.240, -0.503) { material VgrGraphite }
+        object VgrBox(-0.881, 0.048, 0.503, -0.751, 0.240, 0.615) { material VgrGraphite }
+        object VgrBox(-0.141, -0.337, -0.961, 0.051, -0.231, -0.873) { material VgrBlanket }
+        object VgrBox(-0.051, -0.337, 0.873, 0.141, -0.231, 0.961) { material VgrBlanket }
+    }
+}
+
+// -- The high-gain antenna -------------------------------------------------------------------------------------
+
+// 3.66 m across (NASA), a paraboloid of focal length 1.26 m with its vertex 0.673 up, the subreflector
+// under its focus on six struts, the X-band horn in the middle and the low-gain horn on top.
+VgrDishVertex = 0.673
+VgrDishRim = 1.83
+
+VgrDishShell = path {
+    move to 0, VgrDishVertex
+    quad VgrDishRim / 2, VgrDishVertex to VgrDishRim, VgrDishVertex + VgrDishRim * VgrDishRim / 5.04
+    line to VgrDishRim, VgrDishVertex + VgrDishRim * VgrDishRim / 5.04 - 0.025
+    quad VgrDishRim / 2, VgrDishVertex - 0.03 to 0, VgrDishVertex - 0.03
+    close
+}
+
+VgrSubreflector = path {
+    move to 0, 1.79
+    quad 0.16, 1.79 to 0.30, 1.906
+    line to 0.30, 1.932
+    line to 0, 1.932
+    close
+}
+
+// A place on the dish's support ring or under the subreflector: `r` out at `angle` degrees from +X toward +Z.
+function VgrAround(r, angle, y) -> vector {
+    return [r * cos(angle degrees), y, r * sin(angle degrees)]
+}
+
+primitive VgrDish() -> group {
+    return group {
+        // the dish, with a cutout where the sun sensor looks through it
+        difference {
+            lathe { path VgrDishShell }
+            object VgrBox(-0.09, 0.78, -1.17, 0.09, 1.02, -1.0)
+            material VgrWhite
+        }
+        // its support ring, 1.78 m across, and the trusswork down to the bus's top ring
+        object VgrRodY(0.577, 0.80, 0.889, 0, 0) { material VgrWhite }
+        group {
+            object VgrStrut([-0.75, 0.227, 0.533], [-0.844, 0.59, 0], 0.013)
+            object VgrStrut([-0.75, 0.227, -0.533], [-0.844, 0.59, 0], 0.013)
+            for side in [0, 1] {
+                s = side * 2 - 1
+                object VgrStrut([0.238, 0.221, s * 0.665], [0.375, 0.59, s * 0.743], 0.014)
+                object VgrStrut([0.56, 0.226, s * 0.43], [0.375, 0.59, s * 0.743], 0.014)
+            }
+            // the sun sensor's arm and the sensor, through its cutout
+            object VgrStrut([0, 0.23, -0.833], [0, 0.86, -1.1], 0.013)
+            material VgrStrutGray
+        }
+        object VgrBox(-0.078, 0.81, -1.17, 0.078, 0.92, -1.005) { material VgrBlanket }
+        object VgrBox(-0.05, 0.92, -1.16, 0.05, 0.985, -1.02) { material VgrGray }
+        // the X-band horn in the middle
+        object VgrRodY(0.62, 0.935, 0.09, 0, 0) { material VgrWhite }
+        object VgrRodY(0.935, 0.964, 0.065, 0, 0) { material VgrGraphite }
+        object VgrRodY(0.964, 1.16, 0.062, 0, 0) { material VgrWhite }
+        // the subreflector and its struts: three feet on the ring under the dish, four places under its rim
+        lathe { path VgrSubreflector  material VgrWhite }
+        object VgrRodY(1.906, 1.934, 0.302, 0, 0) { material VgrGold }
+        group {
+            object VgrStrut(VgrAround(0.885, 180, 0.80), VgrAround(0.296, 120.5, 1.89), 0.013)
+            object VgrStrut(VgrAround(0.885, 180, 0.80), VgrAround(0.296, -120.5, 1.89), 0.013)
+            for side in [0, 1] {
+                s = side * 2 - 1
+                object VgrStrut(VgrAround(0.885, s * 61.5, 0.80), VgrAround(0.3, s * 4.6, 1.89), 0.013)
+                object VgrStrut(VgrAround(0.885, s * 61.5, 0.80), VgrAround(0.296, s * 120.5, 1.89), 0.013)
+            }
+            material VgrStrutGray
+        }
+        // the low-gain horn on top, and its cap
+        object VgrTaperY(1.932, 2.127, 0.06, 0.09) { material VgrGold }
+        object VgrRodY(2.127, 2.236, 0.037, 0, 0) { material VgrWhite }
+        object VgrRodY(2.203, 2.216, 0.083, 0, 0) { material VgrWhite }
+    }
+}
+
+// -- Below the bus ---------------------------------------------------------------------------------------------
+
+// The launch adapter's truss, eight tubes to four feet, and the shunt radiator, which the scan platform also
+// looked at to calibrate itself.
+primitive VgrUnderneath() -> group {
+    return group {
+        group {
+            for side in [0, 1] {
+                s = side * 2 - 1
+                object VgrStrut([0.53, -0.22, s * 0.43], [0.5, -1.0, 0], 0.013)
+                object VgrStrut([-0.53, -0.22, s * 0.43], [-0.5, -1.0, 0], 0.013)
+                object VgrStrut([s * 0.53, -0.22, 0.43], [0, -1.0, 0.5], 0.013)
+                object VgrStrut([s * 0.53, -0.22, -0.43], [0, -1.0, -0.5], 0.013)
+                object VgrRodY(-1.126, -0.99, 0.021, s * 0.5, 0)
+                object VgrRodY(-1.126, -0.99, 0.021, 0, s * 0.5)
+                object VgrStrut([0.565, -1.068, s * 0.05], [0.868, -0.838, s * 0.35], 0.009)
+            }
+            material VgrStrutGray
+        }
+        group {
+            cube { scale [0.004, 0.3635, 0.35]  translate X 0.004  material VgrWhite }
+            cube {
+                scale [0.004, 0.3635, 0.35]  translate X -0.004
+                material {
+                    pigment linear Y stripes { [0.04, 0.04, 0.045], [0.85, 0.85, 0.83]  scale 0.06 }
+                    specular 0.1  ambient 0.15
+                }
+            }
+            rotate Z 34.3
+            translate [0.735, -0.63, 0]
+        }
+    }
+}
+
+// -- The science boom ------------------------------------------------------------------------------------------
+
+// A box truss of graphite-epoxy 2.3 m long, seven bays of 27 cm, carrying the cosmic-ray and low-energy
+// particle instruments half way out, the plasma cups beyond them and the scan platform at its end.
+VgrBoomBay = 0.2715
+VgrBoomLow = 0.713
+VgrBoomHigh = 0.880
+VgrBoomSide = 0.085
+
+primitive VgrBoomTruss() -> group {
+    return group {
+        for side in [0, 1] {
+            s = side * 2 - 1
+            object VgrRodX(1.282, 3.19, 0.011, VgrBoomLow, s * VgrBoomSide)
+            object VgrRodX(1.282, 3.19, 0.011, VgrBoomHigh, s * VgrBoomSide)
+        }
+        for k in [0, 7] {
+            x = 1.284 + k * VgrBoomBay
+            object VgrRodZ(-VgrBoomSide, VgrBoomSide, 0.005, x, VgrBoomLow)
+            object VgrRodZ(-VgrBoomSide, VgrBoomSide, 0.005, x, VgrBoomHigh)
+            object VgrRodY(VgrBoomLow, VgrBoomHigh, 0.005, x, VgrBoomSide)
+            object VgrRodY(VgrBoomLow, VgrBoomHigh, 0.005, x, -VgrBoomSide)
+            object VgrStrut([x, VgrBoomLow, VgrBoomSide], [x, VgrBoomHigh, -VgrBoomSide], 0.005)
+        }
+        for k in [0, 6] {
+            x = 1.284 + k * VgrBoomBay
+            u = x + VgrBoomBay
+            object VgrStrut([u, VgrBoomHigh, -VgrBoomSide], [x, VgrBoomHigh, VgrBoomSide], 0.005)
+            object VgrStrut([u, VgrBoomLow, VgrBoomSide], [x, VgrBoomLow, -VgrBoomSide], 0.005)
+            object VgrStrut([x, VgrBoomLow, VgrBoomSide], [u, VgrBoomHigh, VgrBoomSide], 0.005)
+            object VgrStrut([u, VgrBoomLow, -VgrBoomSide], [x, VgrBoomHigh, -VgrBoomSide], 0.005)
+        }
+        material VgrGraphite
+    }
+}
+
+primitive VgrScienceBoom() -> group {
+    return group {
+        object VgrBoomTruss()
+        // its root: struts from the bus to the hinges, and the hinges to the truss
+        group {
+            for side in [0, 1] {
+                s = side * 2 - 1
+                object VgrStrut([0.567, 0.228, s * 0.416], [1.155, 0.797, s * 0.238], 0.015)
+                object VgrStrut([0.57, 0.232, -s * 0.399], [1.153, 0.786, s * 0.242], 0.013)
+                object VgrStrut([0.893, 0.218, 0], [1.151, 0.788, s * 0.241], 0.015)
+                object VgrStrut([1.149, 0.786, s * 0.22], [1.289, 0.717, s * 0.075], 0.010)
+                object VgrStrut([1.15, 0.781, s * 0.22], [1.29, 0.878, s * 0.075], 0.010)
+                object VgrRodZ(s * 0.19, s * 0.25, 0.018, 1.148, 0.785)
+            }
+            object VgrStrut([0.901, 0.242, 0], [1.849, 0.722, 0], 0.014)
+            material VgrStrutGray
+        }
+        // the low-energy charged particle instrument above the boom: a box, its stepping drum
+        group {
+            object VgrBox(2.147, 0.917, -0.067, 2.335, 0.982, 0.083) { material VgrBlanket }
+            object VgrBox(2.123, 0.978, -0.085, 2.375, 1.099, 0.100) { material VgrBlanket }
+            object VgrRodY(1.099, 1.15, 0.042, 2.254, 0.04) { material VgrAluminum }
+            object VgrRodZ(-0.10, 0.05, 0.02, 2.24, 1.13) { material VgrAluminum }
+            group {
+                object VgrStrut([2.103, 0.878, -0.077], [2.146, 1.038, 0.013], 0.006)
+                object VgrStrut([2.325, 1.038, 0.013], [2.368, 0.878, -0.077], 0.006)
+                object VgrStrut([2.104, 0.876, 0.092], [2.144, 1.033, -0.016], 0.006)
+                object VgrStrut([2.367, 0.876, 0.092], [2.327, 1.033, -0.016], 0.006)
+                material VgrStrutGray
+            }
+        }
+        // the cosmic ray system hung beneath it
+        group {
+            object VgrBox(2.097, 0.506, -0.184, 2.377, 0.716, 0.096) { material VgrBlanket }
+            object VgrBox(2.176, 0.296, -0.277, 2.352, 0.527, -0.034) { material VgrBlanket }
+            object VgrBox(2.309, 0.306, -0.271, 2.492, 0.475, -0.107) { material VgrBlanket }
+            object VgrBox(2.334, 0.376, -0.216, 2.524, 0.481, -0.128) { material VgrGold }
+            object VgrRodZ(-0.227, -0.187, 0.02, 2.487, 0.381) { material VgrAluminum }
+            group {
+                object VgrStrut([2.319, 0.503, -0.206], [2.377, 0.713, -0.072], 0.006)
+                object VgrStrut([2.34, 0.446, -0.074], [2.376, 0.714, -0.074], 0.006)
+                object VgrStrut([2.342, 0.449, -0.074], [2.379, 0.714, 0.093], 0.006)
+                object VgrStrut([2.32, 0.499, -0.207], [2.102, 0.706, -0.073], 0.006)
+                object VgrStrut([2.234, 0.511, -0.177], [2.103, 0.713, 0.093], 0.006)
+                material VgrStrutGray
+            }
+        }
+        // the plasma instrument: its main cluster of cups, which looks home with the dish, and its side cup
+        group {
+            for side in [0, 1] {
+                s = side * 2 - 1
+                group {
+                    object VgrRodY(-0.05, 0.05, 0.1, 0, 0)
+                    object VgrRodY(0.05, 0.06, 0.085, 0, 0) { material VgrGraphite }
+                    translate [2.723, 1.04, s * 0.12]
+                }
+                group {
+                    object VgrStrut([2.654, 0.876, s * 0.078], [2.59, 1.022, s * 0.108], 0.006)
+                    object VgrStrut([2.927, 0.877, s * 0.076], [2.789, 0.998, s * 0.23], 0.006)
+                    object VgrStrut([2.923, 0.878, s * 0.08], [2.982, 0.975, s * 0.127], 0.006)
+                    material VgrStrutGray
+                }
+            }
+            group {
+                object VgrRodY(-0.06, 0.06, 0.09, 0, 0)
+                object VgrRodY(0.06, 0.07, 0.075, 0, 0) { material VgrGraphite }
+                translate [2.9, 1.028, 0]
+            }
+            object VgrBox(2.661, 0.892, 0.01, 2.917, 0.98, 0.15) { material VgrBlanket }
+            material VgrAluminum
+        }
+    }
+}
+
+// -- The scan platform -----------------------------------------------------------------------------------------
+
+// A barrel looking out -Z from `from` back to `to`: a thin rim round a dark inside, a lens `deep` in.
+primitive VgrBarrel(radius, from, to, deep) -> group {
+    return group {
+        difference {
+            object VgrRodZ(from, to, radius, 0, 0)
+            object VgrRodZ(from - 0.01, to - 0.02, radius - 0.008, 0, 0)
+            material VgrBlanket
+        }
+        difference {
+            object VgrRodZ(from, from + 0.012, radius + 0.004, 0, 0)
+            object VgrRodZ(from - 0.01, from + 0.02, radius - 0.008, 0, 0)
+            material VgrGray
+        }
+        object VgrRodZ(from + deep, from + deep + 0.01, radius - 0.007, 0, 0) {
+            material { pigment [0.03, 0.035, 0.03]  specular 0.9  shininess 300  reflective 0.08  ambient 0.1 }
+        }
+    }
+}
+
+// At the boom's end, turned by its azimuth housing and the post beneath it: the blanketed body holding
+// the two cameras, the ultraviolet and photopolarimeter instruments, and the infrared interferometer with
+// its gold half-meter mirror in a drum, all looking out -Z.
+primitive VgrScanPlatform() -> group {
+    return group {
+        object VgrBox(3.19, 0.688, -0.103, 3.626, 0.905, 0.103) { material VgrBlanket }
+        object VgrRodY(0.905, 1.056, 0.04, 3.566, 0) { material VgrBlanket }
+        object VgrRodY(0.275, 0.894, 0.066, 3.533, 0) { material VgrGraphite }
+        object VgrBox(3.468, 0.131, -0.065, 3.598, 0.271, 0.065) { material VgrBlanket }
+        object VgrBox(3.39, 0.131, -0.055, 3.632, 0.241, 0.055) { material VgrGray }
+        // the body, its upper corner toward the boom cut away, and a step under it
+        difference {
+            object VgrBox(2.945, 0.037, -0.163, 3.434, 0.589, 0.366)
+            cube { scale [0.3, 0.1, 0.3]  translate Y 0.1  rotate Z 29.6  translate [3.1, 0.505, 0.1] }
+            material VgrBlanket
+        }
+        object VgrBox(3.17, -0.139, -0.163, 3.434, 0.04, 0.2) { material VgrBlanket }
+        object VgrBox(3.263, 0.305, -0.18, 3.381, 0.540, -0.163) { material VgrWhite }
+        // the cameras: the large barrel, the small one above it, and the lens set back beneath
+        object VgrBarrel(0.114, -0.36, 0.04, 0.2) { translate [3.073, 0.159, 0] }
+        object VgrBarrel(0.048, -0.215, -0.15, 0.05) { translate [3.069, 0.399, 0] }
+        object VgrBarrel(0.087, -0.08, 0.233, 0.03) { translate [3.096, -0.086, 0] }
+        // the infrared interferometer: a drum with its gold mirror sunk in its face, and the boxes over it
+        group {
+            difference {
+                object VgrRodZ(-0.29, 0.337, 0.25, 0, 0)
+                object VgrRodZ(-0.3, -0.15, 0.225, 0, 0)
+                material VgrBlanket
+            }
+            object VgrRodZ(-0.16, -0.15, 0.226, 0, 0) { material VgrGold }
+            object VgrRodZ(-0.30, -0.15, 0.027, 0, 0) { material VgrGray }
+            object VgrRodZ(-0.392, -0.292, 0.086, 0, 0) { material VgrGray }
+            translate [3.732, -0.139, 0]
+        }
+        object VgrBox(3.618, -0.123, -0.127, 3.925, 0.317, 0.191) { material VgrBlanket }
+        object VgrBox(3.925, -0.069, -0.128, 4.041, 0.185, 0.261) { material VgrBlanket }
+    }
+}
+
+// -- The RTGs and their boom -----------------------------------------------------------------------------------
+
+// One radioisotope thermoelectric generator, along X about its middle: 50.8 cm long and 40.6 cm across its
+// six fins (NASA), a flange at either end.
+primitive VgrRtg() -> group {
+    return group {
+        object VgrRodX(-0.234, 0.234, 0.15, 0, 0)
+        object VgrRodX(-0.254, -0.234, 0.2, 0, 0)
+        object VgrRodX(0.234, 0.254, 0.2, 0, 0)
+        for k in [0, 5] {
+            cube { scale [0.234, 0.027, 0.006]  translate Y 0.176  rotate X 30 + 60 * k }
+        }
+        material VgrRtg
+    }
+}
+
+primitive VgrPower() -> group {
+    return group {
+        // the three generators, in tandem along a line rising two degrees outward
+        group {
+            object VgrRtg() { translate X -0.274 }
+            object VgrRtg() { translate X -0.823 }
+            object VgrRtg() { translate X -1.374 }
+            rotate Z -1.98
+            translate [-2.589, -0.105, 0]
+        }
+        // the boom over them and its hangers, its outrigger back to the bus, and the struts and shield
+        // at its far end
+        group {
+            cube { scale [0.823, 0.006, 0.04]  rotate Z -3.34  translate [-2.852, 0.19, 0] }
+            object VgrStrut([-3.11, 0.2, 0], [-3.115, 0.061, 0], 0.009)
+            object VgrStrut([-3.664, 0.219, 0], [-3.668, 0.08, 0], 0.009)
+            material VgrSteel
+        }
+        group {
+            for side in [0, 1] {
+                s = side * 2 - 1
+                object VgrStrut([-1.544, 0.311, s * 0.233], [-2.073, 0.198, s * 0.205], 0.011)
+                object VgrStrut([-2.038, 0.074, 0], [-2.07, 0.196, s * 0.2], 0.009)
+                object VgrStrut([-1.552, 0.313, s * 0.222], [-0.913, -0.22, s * 0.029], 0.013)
+                object VgrStrut([-1.554, 0.312, s * 0.222], [-0.749, 0.209, s * 0.528], 0.013)
+                object VgrStrut([-1.554, 0.313, s * 0.222], [-0.751, -0.218, s * 0.528], 0.013)
+                object VgrStrut([-2.637, -0.227, s * 0.163], [-2.061, 0.206, s * 0.205], 0.013)
+                object VgrRodZ(s * 0.157, s * 0.252, 0.018, -1.55, 0.312)
+                object VgrBox(-2.094, 0.17, s * 0.2 - 0.02, -2.038, 0.222, s * 0.2 + 0.02)
+                object VgrStrut([-3.671, -0.124, s * 0.15], [-3.627, -0.513, s * 0.28], 0.006)
+                object VgrStrut([-3.666, -0.208, s * 0.178], [-3.328, -0.555, s * 0.29], 0.006)
+                object VgrStrut([-3.152, -0.153, s * 0.153], [-3.269, -0.543, s * 0.286], 0.007)
+                object VgrStrut([-3.619, -0.575, s * 0.299], [-3.629, -0.497, s * 0.275], 0.009)
+                object VgrBox(-3.35, -0.598, s * 0.287 - 0.018, -3.253, -0.518, s * 0.287 + 0.018) {
+                    material VgrStrutGray
+                }
+                object VgrStrut([-4.305, -0.128, s * 0.265], [-4.201, -0.127, s * 0.16], 0.006)
+                object VgrStrut([-4.192, 0.126, s * 0.013], [-4.292, 0.223, s * 0.06], 0.007)
+                object VgrStrut([-4.206, -0.155, s * 0.134], [-4.246, -0.337, s * 0.285], 0.007)
+            }
+            object VgrStrut([-1.553, 0.31, -0.227], [-2.067, 0.199, 0.202], 0.011)
+            object VgrStrut([-2.065, 0.202, 0.2], [-2.065, 0.202, -0.2], 0.008)
+            object VgrStrut([-2.039, 0.091, 0], [-0.912, -0.026, 0], 0.014)
+            object VgrBox(-2.053, 0.057, -0.027, -2.022, 0.139, 0.027)
+            material VgrAluminum
+        }
+        object VgrRodX(-4.318, -4.286, 0.298, -0.046, 0) { material VgrGray }
+    }
+}
+
+// -- The magnetometer and the radio astronomy antennas ---------------------------------------------------------
+
+// The magnetometer's mast is a 13 m triangular lattice of epoxy-glass that uncoiled out of its canister,
+// a sensor at its tip and another 6 m in (NASA).  It is built along X here and turned onto its line, 37
+// degrees above the boom side, from the canister on the RTG outrigger.
+VgrMastBay = 0.3611
+VgrMastStart = 0.6
+
+primitive VgrMastLattice() -> group {
+    return group {
+        object VgrRodX(VgrMastStart, 13.6, 0.007, 0.1, 0)
+        object VgrRodX(VgrMastStart, 13.6, 0.007, -0.05, 0.0866)
+        object VgrRodX(VgrMastStart, 13.6, 0.007, -0.05, -0.0866)
+        for k in [0, 36] {
+            x = VgrMastStart + k * VgrMastBay
+            object VgrStrut([x, 0.1, 0], [x, -0.05, 0.0866], 0.004)
+            object VgrStrut([x, -0.05, 0.0866], [x, -0.05, -0.0866], 0.004)
+            object VgrStrut([x, -0.05, -0.0866], [x, 0.1, 0], 0.004)
+        }
+        for k in [0, 35] {
+            x = VgrMastStart + k * VgrMastBay
+            u = x + VgrMastBay
+            object VgrStrut([x, 0.1, 0], [u, -0.05, 0.0866], 0.0025)
+            object VgrStrut([u, 0.1, 0], [x, -0.05, 0.0866], 0.0025)
+            object VgrStrut([x, -0.05, 0.0866], [u, -0.05, -0.0866], 0.0025)
+            object VgrStrut([u, -0.05, 0.0866], [x, -0.05, -0.0866], 0.0025)
+            object VgrStrut([x, -0.05, -0.0866], [u, 0.1, 0], 0.0025)
+            object VgrStrut([u, -0.05, -0.0866], [x, 0.1, 0], 0.0025)
+        }
+        material VgrMast
+    }
+}
+
+primitive VgrMagnetometer() -> group {
+    return group {
+        group {
+            object VgrMastLattice()
+            object VgrRodX(0, 0.66, 0.115, 0, 0) { material VgrBlanket }
+            object VgrRodX(0.3, 13.55, 0.008, 0.046, -0.107) { material VgrCopper }
+            object VgrRodX(0.3, 13.55, 0.008, -0.121, -0.009) { material VgrCopper }
+            object VgrBox(13.585, -0.065, -0.12, 13.755, 0.065, 0.12) { material VgrBlanket }
+            object VgrBox(7.59, -0.065, 0.11, 7.76, 0.065, 0.26) { material VgrBlanket }
+            rotate Z 143
+            translate [-1.185, 0.323, 0]
+        }
+        // a high-field sensor at its foot, and the canister's struts
+        object VgrBox(-1.674, 0.53, 0.171, -1.474, 0.66, 0.319) { material VgrBlanket }
+        group {
+            for side in [0, 1] {
+                s = side * 2 - 1
+                object VgrStrut([-1.549, 0.312, s * 0.23], [-1.361, 0.238, 0], 0.008)
+                object VgrStrut([-1.549, 0.311, s * 0.23], [-1.572, 0.399, 0], 0.009)
+                object VgrStrut([-1.55, 0.308, s * 0.23], [-1.433, 0.582, s * 0.133], 0.009)
+                object VgrStrut([-1.553, 0.309, s * 0.23], [-1.229, 0.427, s * 0.135], 0.009)
+                object VgrStrut([-1.23, 0.428, s * 0.138], [-1.151, 0.66, 0], 0.008)
+                object VgrStrut([-1.438, 0.578, s * 0.135], [-1.148, 0.657, 0], 0.008)
+                object VgrStrut([-1.16, 0.663, 0], [-0.763, 0.207, s * 0.535], 0.013)
+            }
+            object VgrBox(-1.198, 0.66, -0.078, -1.118, 0.753, 0.078)
+            material VgrAluminum
+        }
+    }
+}
+
+// The planetary radio astronomy and plasma wave antennas: two 10 m whips of beryllium copper at a right
+// angle, from a housing at the bus's edge, looking down between the RTG outrigger's members (NASA).
+primitive VgrWhips() -> group {
+    return group {
+        object VgrBox(-1.12, 0.109, -0.122, -0.733, 0.353, 0.122) { material VgrBlanket }
+        object VgrStrut([-1.047, 0.183, 0.073], [-5.257, -5.497, 7.143], 0.0065) { material VgrCopper }
+        object VgrStrut([-1.047, 0.183, -0.073], [-5.257, -5.497, -7.143], 0.0065) { material VgrCopper }
+    }
+}
+
+// -- The whole craft -------------------------------------------------------------------------------------------
+
+// Every part in the working frame.
+primitive VgrCraft() -> group {
+    return group {
+        object VgrBus()
+        object VgrDish()
+        object VgrUnderneath()
+        object VgrScienceBoom()
+        object VgrScanPlatform()
+        object VgrPower()
+        object VgrMagnetometer()
+        object VgrWhips()
+    }
+}
+
+// And turned so the dish faces +X, the science boom +Z and the generators -Z.
+primitive Voyager() -> group {
+    return group {
+        object VgrCraft()
+        rotate Z -90  rotate X -90
     }
 }

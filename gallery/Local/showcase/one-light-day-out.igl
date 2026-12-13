@@ -1,0 +1,189 @@
+// One light-day out: Voyager 1 in November 2026, when it passed one light-day from Earth (25.9 billion km,
+// 173 au), the first thing made by people ever to have gone so far.  Its dish is aimed home, at the Sun and the
+// Earth beside it, a third of a degree apart from out there and lost in one glare.
+//
+// The sky is the sky as it stands from where Voyager is.  It is heading for Ophiuchus, so home lies the other way:
+// the Sun stands four degrees under Rigel, at Orion's foot, with Sirius below and to the east and the faint outer
+// arc of the Milky Way -- Monoceros, Gemini, Auriga -- rising twenty-seven degrees to the east of it.  The stars
+// are so far off that a hundred and seventy-three au moves none of them by more than a minute of arc, so they
+// stand where they do from Earth, with north up.  The bright ones are written out by catalog (J2000), their
+// brightness by magnitude, a quarter compressed so that the faint ones still show; the rest are scattered, half of
+// them crowding the galaxy's plane.  The Sun is fourteen magnitudes brighter than Sirius from there: drawn so, no
+// other star could be seen, so it is not.
+//
+// The craft is the `spacecraft` library's, drawn from NASA's figures and the Jet Propulsion Laboratory's own
+// model.  Its roll about the line home is the one thing here not taken from a record -- Voyager holds it by a star
+// its tracker follows -- and it is turned to be seen in profile.
+
+import 'spacecraft' { Voyager }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    antialiasing depth 2
+    antialiasing threshold 0.15
+    angles are degrees
+    scale ambient by 0
+    info {
+        title 'One Light-Day Out'
+        author 'J. Stephen Kress'
+        description 'Voyager 1 one light-day from Earth, its dish aimed home, under Orion.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [-5.0, -2.203, -8.291]
+    look at [3.046, 0.245, -2.88]
+    field of view 80
+    blades 6
+    glare 0.025
+    exposure 0.5
+}
+
+// -- The sky ---------------------------------------------------------------------------------------------------
+
+// A place on the sky, right ascension in hours and declination in degrees, as a direction in the scene: the Sun,
+// seen from Voyager 1 (whose own place, from the Sun, is RA 17h 13.4m, Dec +12.1), along +X; north as nearly +Y
+// as it can be; east +Z, which a camera looking out along +X with +Y up shows to its left, as the sky is seen.
+function SkyX(ra, dec) -> number {
+    return cos(dec degrees) * (0.197446 * cos((15 * ra) degrees) + 0.95764 * sin((15 * ra) degrees))
+        - 0.209619 * sin(dec degrees)
+}
+function SkyY(ra, dec) -> number {
+    return cos(dec degrees) * (0.042329 * cos((15 * ra) degrees) + 0.2053 * sin((15 * ra) degrees))
+        + 0.977783 * sin(dec degrees)
+}
+function SkyZ(ra, dec) -> number {
+    return cos(dec degrees) * (-0.979399 * cos((15 * ra) degrees) + 0.201933 * sin((15 * ra) degrees))
+}
+
+StarDistance = 40000
+StarSize = 28         // 0.04 of a degree across, about a pixel and a half
+
+// A star by its catalog place, its magnitude and its color.
+primitive NamedStar(ra, dec, magnitude, red, green, blue) -> sphere {
+    return sphere {
+        scale StarSize
+        translate [StarDistance * SkyX(ra, dec), StarDistance * SkyY(ra, dec), StarDistance * SkyZ(ra, dec)]
+        material {
+            pigment [red, green, blue]
+            emission 1200 * pow(10, -0.3 * magnitude)
+            ambient 0  diffuse 0  specular 0
+        }
+    }
+}
+
+// Galactic axes in the scene: toward the center, toward longitude 90, and the north pole.
+function GalaxyX(l, b) -> number {
+    return cos(b degrees) * (-0.74585 * cos(l degrees) - 0.48501 * sin(l degrees)) - 0.45659 * sin(b degrees)
+}
+function GalaxyY(l, b) -> number {
+    return cos(b degrees) * (-0.65473 * cos(l degrees) + 0.65998 * sin(l degrees)) + 0.36846 * sin(b degrees)
+}
+function GalaxyZ(l, b) -> number {
+    return cos(b degrees) * (-0.12263 * cos(l degrees) - 0.57376 * sin(l degrees)) + 0.80979 * sin(b degrees)
+}
+
+// The stars too faint to name, scattered over the whole sky by `seed`, half of them crowding the galaxy's plane;
+// most faint, a few bright, a few colored.  Those in the plane lie within about six degrees of it.
+primitive StarField(count, seed) -> group {
+    return group {
+        for k in [1, count] {
+            spread = 12 * (random(seed, k, 6) + random(seed, k, 7) + random(seed, k, 8) - 1.5)
+            b = random(seed, k, 2) < 0.5 ? spread : asin(2 * random(seed, k, 1) - 1) * 180 / π
+            l = 360 * random(seed, k, 3)
+            hue = random(seed, k, 4)
+            glow = 0.05 * pow(10, 2.2 * pow(random(seed, k, 5), 4))
+            sphere {
+                scale StarSize
+                translate [StarDistance * GalaxyX(l, b), StarDistance * GalaxyY(l, b),
+                           StarDistance * GalaxyZ(l, b)]
+                material {
+                    pigment hue < 0.12 ? [1, 0.74, 0.52] : hue < 0.42 ? [1, 0.93, 0.82]
+                        : hue < 0.82 ? [0.96, 0.97, 1] : [0.8, 0.87, 1]
+                    emission glow
+                    ambient 0  diffuse 0  specular 0
+                }
+            }
+        }
+        no shadow
+    }
+}
+
+// The galaxy's own glow, read by direction: sin of galactic latitude, then how far toward the center; a band
+// about the plane, narrower and fainter away from the center, broken into clouds and lanes of dust.
+function MwB(x, y, z) -> number { return -0.45659 * x + 0.36846 * y + 0.80979 * z }
+function MwC(x, y, z) -> number { return -0.74585 * x - 0.65473 * y - 0.12263 * z }
+function MwBand(x, y, z) -> number {
+    return exp(-pow(MwB(x, y, z) / (0.09 + 0.07 * max(0, MwC(x, y, z))), 2))
+        * (0.3 + 0.7 * pow(0.5 + 0.5 * MwC(x, y, z), 3))
+}
+function MwClouds(x, y, z) -> number {
+    return clamp(0.2 + 1.3 * (noise(5 * x + 11, 5 * y, 5 * z) - 0.35)
+                 + 0.9 * (noise(23 * x, 23 * y + 7, 23 * z) - 0.5)
+                 + 0.7 * (noise(90 * x, 90 * y, 90 * z + 5) - 0.5), 0, 1.4)
+}
+function MwDust(x, y, z) -> number {
+    return 1 - 0.85 * exp(-pow((MwB(x, y, z) - 0.02) / 0.035, 2))
+        * clamp(2.5 * (noise(9 * x, 9 * y, 9 * z + 3) - 0.35), 0, 1)
+}
+function MwGlow(x, y, z) -> number { return min(0.98, MwBand(x, y, z) * MwClouds(x, y, z) * MwDust(x, y, z)) }
+
+background linear Y gradient {
+    warp { Y { MwGlow(x, y, z) } }
+    [0, [0, 0, 0], 0.2, [0.02, 0.019, 0.022], 0.5, [0.075, 0.07, 0.068], 1, [0.24, 0.22, 0.2]]
+}
+
+object StarField(24000, 1977)
+
+// Orion and his neighbors (RA in hours, Dec in degrees, J2000; magnitude; color).
+object NamedStar(5.2422, -8.200, 0.13, 0.80, 0.87, 1.00)      // Rigel
+object NamedStar(5.9194, 7.400, 0.50, 1.00, 0.66, 0.42)       // Betelgeuse
+object NamedStar(5.4189, 6.350, 1.64, 0.82, 0.88, 1.00)       // Bellatrix
+object NamedStar(5.7958, -9.667, 2.06, 0.82, 0.88, 1.00)      // Saiph
+object NamedStar(5.6794, -1.950, 1.77, 0.82, 0.88, 1.00)      // Alnitak
+object NamedStar(5.6036, -1.200, 1.69, 0.82, 0.88, 1.00)      // Alnilam
+object NamedStar(5.5333, -0.300, 2.23, 0.82, 0.88, 1.00)      // Mintaka
+object NamedStar(5.5856, 9.933, 3.39, 0.85, 0.90, 1.00)       // Meissa
+object NamedStar(5.5906, -5.917, 2.77, 0.85, 0.90, 1.00)      // Hatysa
+object NamedStar(5.1308, -5.083, 2.79, 0.90, 0.93, 1.00)      // Cursa
+object NamedStar(5.5456, -17.817, 2.58, 1.00, 0.95, 0.85)     // Arneb
+object NamedStar(5.4708, -20.767, 2.81, 1.00, 0.90, 0.70)     // Nihal
+object NamedStar(5.6608, -34.067, 2.65, 0.85, 0.90, 1.00)     // Phact
+object NamedStar(3.9672, -13.500, 2.95, 1.00, 0.75, 0.55)     // Zaurak
+object NamedStar(6.7525, -16.717, -1.46, 0.90, 0.94, 1.00)    // Sirius
+object NamedStar(6.3783, -17.950, 1.98, 0.85, 0.90, 1.00)     // Mirzam
+object NamedStar(6.9772, -28.967, 1.50, 0.85, 0.90, 1.00)     // Adhara
+object NamedStar(7.1397, -26.383, 1.84, 1.00, 0.93, 0.80)     // Wezen
+object NamedStar(6.3992, -52.700, -0.74, 1.00, 0.97, 0.90)    // Canopus
+object NamedStar(7.6550, 5.217, 0.34, 1.00, 0.97, 0.88)       // Procyon
+object NamedStar(6.6286, 16.400, 1.93, 0.90, 0.93, 1.00)      // Alhena
+object NamedStar(7.7553, 28.033, 1.14, 1.00, 0.78, 0.55)      // Pollux
+object NamedStar(7.5767, 31.883, 1.58, 0.90, 0.93, 1.00)      // Castor
+object NamedStar(4.5986, 16.517, 0.86, 1.00, 0.72, 0.48)      // Aldebaran
+object NamedStar(5.4383, 28.600, 1.65, 0.85, 0.90, 1.00)      // Elnath
+object NamedStar(5.6275, 21.150, 3.00, 0.85, 0.90, 1.00)      // Tianguan
+object NamedStar(4.9500, 33.167, 2.69, 1.00, 0.80, 0.60)      // Hassaleh
+object NamedStar(5.2781, 46.000, 0.08, 1.00, 0.93, 0.76)      // Capella
+object NamedStar(5.9922, 44.950, 1.90, 0.90, 0.93, 1.00)      // Menkalinan
+
+// -- The Sun ---------------------------------------------------------------------------------------------------
+
+// Eleven seconds of arc across from out there: drawn as a star, a little larger than the others, and given the
+// light it throws, a thirty-thousandth of the Earth's sunlight -- which a camera exposed for it takes as daylight.
+sphere {
+    scale 40  translate [StarDistance, 0, 0]
+    material { pigment [1, 0.97, 0.92]  emission 30000  ambient 0  diffuse 0  specular 0 }
+    no shadow
+}
+distant light { direction [-1, 0, 0]  color [2.2, 2.13, 2.02] }
+
+// And the faint light of everything else, the galaxy's and the stars', from every way at once.
+sky light { pigment [0.1, 0.105, 0.125]  samples 32 }
+
+// -- Voyager ---------------------------------------------------------------------------------------------------
+
+object Voyager() { rotate X -36.8 }

@@ -45,9 +45,12 @@ public class TubeResolver : SurfaceResolver<Tube>, IValidatable
     /// <param name="value">The value to update.</param>
     protected override void SetProperties(RenderContext context, Variables variables, Tube value)
     {
+        // A call's block on a primitive that gives back a tube is laid over the tube already made, and says no
+        // points of its own: until 2026-12-12 it read the start it did not have, and `{ material M }` after
+        // such a call fell over.
         if (SplineResolver is not null)
             Along(SplineResolver.Resolve(context, variables), SplineRadiusResolver.Resolve(context, variables), value);
-        else
+        else if (StartResolver is not null)
         {
             value.Start = StartResolver.Resolve(context, variables);
             value.Segments.AddRange(SegmentResolvers
