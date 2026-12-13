@@ -948,6 +948,21 @@ unlit belly, so it dives at 68 degrees, steeper than the sightline, to show its 
 `SmokyBlast`, 1.75x the library's size and a little sooty -- the library's space blast is smokeless on purpose
 (12 min at 1920x1080).
 
+The `spacecraft` library's `Voyager()` (2026-12-12) is Voyager 1 at its own size, in METERS: dish +X (the line home),
+science boom +Z, RTG boom -Z, origin the bus's middle; built in a frame of its own (boresight +Y, boom +X) by
+`VgrCraft` and turned by `rotate Z -90  rotate X -90`.  Sizes from NASA's 1977 press kit (77-136); every part laid
+beside JPL's own model (NASA 3D Resources, a Draco-compressed .glb decoded in scratch, cited and never committed)
+by renders of both from one camera side by side, and against the NASM mock-up's photographs.  The whips are the
+press kit's 10 m (JPL's are 4.5).  It is nearly all black blanket, and with the Sun in the picture it shows its
+dark side: its scene fills with a dim `sky light` and `scale ambient by 0` (a directional fill threw the bus's
+shadow hard across the dish).  A primitive giving back a `tube` fell over when its call's block set a material
+(`TubeResolver` read a start the block does not say) until 2026-12-12.
+`gallery/Local/showcase/one-light-day-out.igl` stands it under the sky as seen from where it is: the Sun 3.9
+degrees under Rigel, the Milky Way's outer arc 27 degrees east; named stars by RA/Dec (`SkyX/Y/Z`: the Sun +X,
+north as near +Y as may be, east +Z, which a camera looking out along +X shows to its left), 24000 more by
+`random`, half within about six degrees of the galaxy's plane (a cubed sine drew it as a hairline); the Sun an
+emissive ball whose glare through six blades makes its spikes (1 min at 1920x1080).
+
 A material's `subsurface { radius r  [thickness t] }` (`Core/Subsurface.cs`, `Core/Scene.Subsurface.cs`) is light
 that goes in, wanders and comes out elsewhere: wax, marble, skin, leaves.  `GetHitColor` shades such a hit with
 `Material.WithoutDiffuse()` (swapped onto `Intersection.Material` for the light loop) and adds the walk's light; the
