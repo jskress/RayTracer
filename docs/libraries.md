@@ -3208,6 +3208,81 @@ photographs or drawings is reproduced here.
 `gallery/Local/showcase/youre-all-clear-kid.igl` brings it down on Vader's wing in the trench, with Red Five
 running on ahead.
 
+#### Battlestar Galactica
+
+The Colonial Viper of the 1978 series, the fighter the Galactica launches from the tubes along its flanks, and the
+Cylon Raider it fights.
+
+```
+import 'battlestar-galactica' { Viper, CylonRaider }
+
+object Viper(1, 1) { translate Y ViperGround }
+object CylonRaider(1) { translate [0, 6, -20] }
+```
+
+| | |
+| --- | --- |
+| `Viper` | The Colonial Viper: the fuselage with its chisel nose and the intake in it, the canopy and the pilot under it, three engines, the fin, the wings with their cannons, the machinery between the engines, the keel and the landing skis. |
+| `ViperEngine`, `ViperWing`, `ViperFin`, `ViperCannon` | One engine, the starboard wing with its strake, the fin and the starboard cannon, each on its own, drawn in feet in the blueprints' frame (below). |
+| `ViperGround` | How far under its water line the ship stands on its skis: 2.4 ft, 0.7315. |
+| `CylonRaider` | The Cylon Raider: the oval body with the sloped window in its nose, the deck behind it with its domes and aerial, the louvers, the wings either side with their cannons in the slots between, and the engines under it. |
+
+**It is written in meters**, as the X-wing is -- 8.55 from the tip of its nose to the ends of its exhausts, 8.66 to its
+wings' trailing edges and 4.44 across its wingtips -- with **`+X` its nose, `+Y` up and `+Z` its port side**, and its
+origin the middle of its length on the blueprints' water line, the line they measure every height from, just under
+the fuselage's floor.  Its parts are drawn in feet in the blueprints' own frame, and the whole turned into meters at
+the end: there `x` is the station, feet aft of the tip of the nose, `y` the height over the water line and `z` feet to
+starboard, so every number in the library can be found on the blueprints as it is written.
+
+`Viper(gear, canopy, weathered, thrust)` takes four numbers, every one of them optional and running from 0 to 1, so
+that each may be turned part way in an animation:
+
+- **`gear`** lowers its skis: one under the nose and one under each lower engine, each on a leg folding aft into the
+  ship.  Down, they stand it on `y = -0.7315`, so `translate Y ViperGround` stands it on the ground.
+- **`canopy`** opens the canopy, swung up about its back to 35 degrees.
+- **`weathered`** is how long it has flown: grime gathered in its seams and round its fittings, the paint worn to the
+  metal on its edges, streaks of grime run back over the wings and the top of the fuselage, and soot darkening the
+  engines toward their exhausts.
+- **`thrust`** lights its engines: the glow in each exhaust, white-hot at its middle and orange to red toward its
+  rim, behind a ring of vanes.
+
+##### Built to the full-size mock-up's blueprints
+
+Universal drew five sheets of blueprints for building the full-size mock-up that stood on the hangar deck set: the
+fuselage from either side, from above and from below, its front and back and fifteen sections across it, the port
+wing from above, below and inboard, and the fin from either side, ahead, behind and above, every one on a grid of
+feet ([Battlestar Wiki](https://battlestarwiki.org) keeps them as *Classic Viper Blueprints* 1 to 5).  Each view was
+laid over an orthographic render of the model at the blueprints' scale.  Their hatching gives the colors: the orange
+on the fin, the L on each wing, the bands round the engines and the body between them, and the keel; black over the
+engines' faces.  The effects miniatures are longer for their size; the mock-up is followed.
+
+What the blueprints leave out comes from a filming miniature photographed by The Prop Gallery, frames from the
+series, and Moebius Models' licensed 1/32 kit, which builds the mock-up's version, as Cybermodeler photographed it
+built: the chisel nose's whole face is the open mouth of an intake with a grille deep inside, the engines' faces are
+open intakes, an orange stripe runs along either shoulder of the fuselage from the nose to the cockpit, and it stands
+on three skis.  None of these is reproduced here.
+
+##### The Cylon Raider
+
+`CylonRaider(thrust)` is **in meters too, `+X` its nose, `+Y` up and `+Z` its port side**: 15.4 across its wings and
+12.3 from the edge of its nose to the end of its tail, the full-size craft's 50.5 by 41 feet as *The Official
+Battlestar Galactica Blueprints* (1978) give them, and 3.2 from the bottom of its engines to the top of its window
+block.  Its origin is the middle of its length and span, a meter over the flat of its belly.  **`thrust`**, from 0 to
+1, lights the octagonal exhausts at the back of its engines.
+
+Its plan is one oval, widest a little ahead of its middle, and every surface that runs out to the rim is a cone
+stretched over that oval, so any two meet in an edge exactly on the rim: the body between the slots, a lens with a
+broad arch across its top, and the wings either side, drooping to the rim.  The plan, the sections and the heights
+were measured from a three-view drawing (Shipschematics, at the-blueprints.com), scaled to its span; the window, the
+deck, the louvers, the exhausts and the markings -- a black band inside the rim of each wing and an outlined green
+hexagon -- from photographs of Moebius Models' licensed 1/32 kit, which follows the studio miniature, built and
+painted for IPMS/USA's review.  None of these is reproduced here.
+
+Four scenes in `gallery/Local/showcase` show them.  `down-the-launch-tube.igl` and `out-of-the-launch-tube.igl` fire
+a Viper down one of the Galactica's launch tubes, seen from behind it and from ahead of it, the tube shared between
+them in `launch-tube/launch-tube.igl`; `vipers-and-raiders.igl` sets Vipers on Raiders high over a blue world; and
+`a-viper-on-the-pad.igl` stands one on its skis on a pad at the edge of a meadow, its canopy up.
+
 #### Hogwarts
 
 The castle of the films, on its crag over the lake, with the grounds round it and the mountains beyond.

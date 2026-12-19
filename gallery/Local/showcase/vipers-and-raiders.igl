@@ -1,0 +1,257 @@
+// Vipers and Raiders
+//
+// Colonial Vipers in a dogfight with Cylon Raiders high over a blue world: the nearest Viper rolling after the
+// Raider it has just hit, which turns away burning, while a second Raider comes at it firing and, far off,
+// another Viper chases another Raider.  The planet is the-enterprise-in-orbit's: an ocean with land and clouds
+// painted on, under one shell of air whose glow is its absorption's.
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    antialiasing depth 1
+    antialiasing threshold 0.25
+    angles are degrees
+    medium samples 80
+    gravity [0, 0, 0]
+}
+
+import 'battlestar-galactica' { Viper, CylonRaider }
+import 'explosions' { Explosion }
+
+// -- The planet ------------------------------------------------------------------------------------------------
+
+PlanetRadius = 6000000
+PlanetAltitude = 260000
+PlanetAirDepth = 8000
+PlanetAirTop = 9 * PlanetAirDepth
+
+PlanetOcean = material {
+    pigment bozo {
+        [0, [0.008, 0.03, 0.09], 1, [0.014, 0.05, 0.13]]
+        scale 0.004
+    }
+    specular 0.6  shininess 18  ambient 0
+}
+
+// How much a place on the unit sphere is land, by continents a few thousand kilometers across with coasts broken
+// finer: above nought is land.
+function PlanetLand(x, y, z) -> number {
+    return (noise(x * 1.8 + 17, y * 1.8, z * 1.8) - 0.46) * 2.2
+           + (noise(x * 9 + 2, y * 9, z * 9) - 0.5) * 0.6
+           + (noise(x * 60, y * 60 + 3, z * 60) - 0.5) * 0.25
+}
+function PlanetGreen(x, y, z) -> number {
+    return clamp(noise(x * 5 + 7, y * 5, z * 5) * 1.6 - 0.3 + (noise(x * 40, y * 40, z * 40 + 9) - 0.5) * 0.5,
+                 0, 0.999)
+}
+
+PlanetGround = material {
+    pigment linear X gradient {
+        warp { X { PlanetGreen(x, y, z) } }
+        [0, [0.46, 0.36, 0.22], 0.45, [0.30, 0.27, 0.15], 0.7, [0.12, 0.16, 0.07], 1, [0.08, 0.12, 0.05]]
+    }
+    diffuse 0.9  specular 0.05  ambient 0
+}
+
+// The sea and the land under the clouds, by `PlanetLand`.
+PlanetSurface = material blend linear X gradient {
+    warp { X { clamp(0.5 + 8 * PlanetLand(x, y, z), 0, 0.999) } }
+    [0, PlanetOcean, 0.45, PlanetOcean, 0.55, PlanetGround, 1, PlanetGround]
+}
+
+PlanetCloud = material {
+    pigment [0.95, 0.95, 0.97]  diffuse 1  specular 0  ambient 0.3
+    normal wrinkles { depth 0.9  scale 0.0012 }
+}
+PlanetThinCloud = material {
+    pigment [0.42, 0.46, 0.55]  diffuse 0.9  specular 0.2  shininess 18  ambient 0
+}
+
+function PlanetAirDensity(x, y, z) -> number {
+    return exp(-(sqrt(x * x + y * y + z * z) - 1) * PlanetRadius / PlanetAirDepth)
+}
+
+PlanetAirAbsorption = color [0.07, 0.11, 0.23] / PlanetAirDepth
+PlanetAirGlow = color [0.62, 0.76, 1.0] * 0.55
+
+function PlanetSwirl(x, y, z) -> number {
+    return noise(x * 6 + 3.1, y * 6, z * 6)
+}
+
+function PlanetClouds(x, y, z) -> number {
+    return clamp((noise(x * 2.6 + 11, y * 2.6, z * 2.6) - 0.5) * 2.4
+                 + (noise(x * 30 + PlanetSwirl(x, y, z) * 4, y * 30 + PlanetSwirl(z, x, y) * 4, z * 30) - 0.5) * 1.5
+                 + (noise(x * 260, y * 260, z * 260) - 0.5) * 1.3
+                 + (noise(x * 1100, y * 1100, z * 1100) - 0.5) * 0.8 - 0.18, 0, 0.999)
+}
+
+primitive Planet() -> group {
+    return group {
+        sphere {
+            material blend linear X gradient {
+                warp { X { PlanetClouds(x, y, z) } }
+                [0, PlanetSurface, 0.40, PlanetSurface, 0.5, PlanetThinCloud, 0.7, PlanetCloud, 1, PlanetCloud]
+            }
+            scale PlanetRadius
+        }
+        difference {
+            sphere { scale 1 + PlanetAirTop / PlanetRadius }
+            sphere { scale 1 + 10 / PlanetRadius }
+            material {
+                transparency 1
+                ambient 0  diffuse 0  specular 0
+                interior {
+                    ior 1
+                    medium {
+                        absorption PlanetAirAbsorption
+                        emission color PlanetAirGlow * PlanetAirAbsorption
+                        density function { PlanetAirDensity(x, y, z) }
+                    }
+                }
+            }
+            no shadow
+            scale PlanetRadius
+        }
+    }
+}
+
+// -- The stars -------------------------------------------------------------------------------------------------
+
+StarDistance = 100000000
+StarSize = 70000
+
+primitive StarField(count, seed) -> group {
+    return group {
+        for k in [1, count] {
+            b = asin(2 * random(seed, k, 1) - 1)
+            l = 2 * π * random(seed, k, 3)
+            hue = random(seed, k, 4)
+            glow = 0.08 * pow(10, 2.0 * pow(random(seed, k, 5), 4))
+            sphere {
+                scale StarSize
+                translate [StarDistance * cos(b) * cos(l), StarDistance * sin(b), StarDistance * cos(b) * sin(l)]
+                material {
+                    pigment hue < 0.12 ? [1, 0.74, 0.52] : hue < 0.42 ? [1, 0.93, 0.82]
+                        : hue < 0.82 ? [0.96, 0.97, 1] : [0.8, 0.87, 1]
+                    emission glow
+                    ambient 0  diffuse 0  specular 0
+                }
+            }
+        }
+        no shadow
+    }
+}
+
+// -- The fire --------------------------------------------------------------------------------------------------
+
+BoltShell = material { pigment White  ambient 0  diffuse 0  specular 0  transparency 1 }
+
+// A laser bolt `long` meters long, its middle at `at`, pointing along `way`: a thin core burning nearly white in a
+// glow of `hue`.
+primitive Bolt(at, yaw, pitch, hue, long = 6) -> group {
+    return group {
+        sphere {
+            material { pigment 0.3 * hue + color [0.7, 0.7, 0.7]  ambient 0  diffuse 0  specular 0  emission 3 }
+            scale [0.06, long / 2 - 0.2, 0.06]
+        }
+        sphere {
+            material BoltShell {
+                interior {
+                    ior 1.0
+                    medium {
+                        absorption 0.001
+                        density function { pow(max(0, 1 - x * x - y * y - z * z), 2) }
+                        emission 6 * hue
+                    }
+                }
+            }
+            no shadow
+            scale [0.3, long / 2, 0.3]
+        }
+        rotate Z -90
+        rotate Z pitch
+        rotate Y yaw
+        translate at
+    }
+}
+
+PlumeShell = material { pigment White  ambient 0  diffuse 0  specular 0  transparency 1 }
+
+primitive Plume(at) -> sphere {
+    return sphere {
+        material PlumeShell {
+            interior {
+                ior 1.0
+                medium {
+                    absorption 0.001
+                    density function { pow(max(0, 1 - x * x - y * y - z * z), 1.5) }
+                    emission color [1.0, 0.42, 0.14] * 2.2
+                }
+            }
+        }
+        no shadow
+        scale [2.4, 0.4, 0.4]
+        translate at
+    }
+}
+
+// A Viper in flight, its engines lit and burning, turned by `yaw` about the planet's up, then pitched by `pitch`
+// and rolled by `roll` about its own axes, its middle at `at`.
+primitive FlyingViper(at, yaw, pitch, roll, weathered) -> group {
+    return group {
+        object Viper(0, 0, weathered, 1)
+        object Plume([-4.25, 1.356, 0])
+        object Plume([-4.25, 0.533, 0.762])
+        object Plume([-4.25, 0.533, -0.762])
+        rotate X roll
+        rotate Z pitch
+        rotate Y yaw
+        translate at
+    }
+}
+
+primitive FlyingRaider(at, yaw, pitch, roll) -> group {
+    return group {
+        object CylonRaider(1)
+        rotate X roll
+        rotate Z pitch
+        rotate Y yaw
+        translate at
+    }
+}
+
+// -- The fight -------------------------------------------------------------------------------------------------
+//
+// The camera is at the origin, looking along +X and down; the planet's middle is straight down under it.
+
+camera { location [0, 0, 0]  look at [100, -25, 0]  field of view 55  exposure 0.25 }
+background Black
+distant light { direction [0.45, -0.6, -0.65]  color [1.3, 1.27, 1.2] }
+
+object Planet() { translate Y -(PlanetRadius + PlanetAltitude) }
+object StarField(3000, 1978)
+
+ViperRed = color [1.0, 0.18, 0.06]
+
+// The hero, 18 m off and 15 degrees left, after the Raider it has just hit, 61 m off and 19 degrees right: seen from
+// fifty degrees off its tail, rolling.
+object FlyingViper([17.4, -5.8, 4.66], 31.4, -9.2, -25, 0.25)
+// Its fire, on the way to the Raider.
+object Bolt([27.9, -7.7, -0.84], 31.4, -9.2, ViperRed)
+object Bolt([27.1, -7.7, -2.16], 31.4, -9.2, ViperRed)
+object Bolt([39.7, -9.9, -8.04], 31.4, -9.2, ViperRed)
+object Bolt([38.9, -9.9, -9.36], 31.4, -9.2, ViperRed)
+
+// The Raider it hit, turning away to the right, its far wing burning.
+object FlyingRaider([57.7, -13.4, -19.9], 60, -3, -40)
+object Explosion(3.5, -0.2, 'space', 2) { translate [61.0, -10.2, -18.0] }
+
+// A Raider coming at it, firing.
+object FlyingRaider([72, -12.7, -1], 193, -25, 15)
+object Bolt([47.3, -9.6, 1.55], 185.9, 7.2, ViperRed, 8)
+
+// Far off, another Viper after another Raider.
+object FlyingViper([75, -9, 21.5], 27, 2, -20, 0)
+object FlyingRaider([100, -8, 8.7], 37, 0, 30)
+object Bolt([83.9, -8.65, 16.9], 27, 2, ViperRed)

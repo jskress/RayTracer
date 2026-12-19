@@ -1,0 +1,1004 @@
+// Battlestar Galactica: the Colonial Viper of the 1978 series, built to the construction blueprints of its
+// full-size mock-up, and the Cylon Raider it fought.
+//
+//     import 'battlestar-galactica' { Viper, CylonRaider }
+//
+//     object Viper()              // in flight, its canopy shut
+//     object Viper(0, 0, 0, 1)    // its engines lit
+//     object Viper(1, 1)          // landed, on its skis, the canopy up
+//     object CylonRaider(1)       // a Raider, its engines lit
+//
+// | `Viper` | The Colonial Viper of 1978, at the full-size mock-up's size, in meters, a pilot in its cockpit. |
+// | `CylonRaider` | The Cylon Raider of 1978, at the full-size craft's size, in meters. |
+//
+// -- The Viper ------------------------------------------------------------------------------------------------
+//
+// **It is written in meters**: 8.55 from the tip of its nose to the ends of its exhausts, 8.66 to its wings'
+// trailing edges and 4.44 across its wingtips.  **+X is its nose, +Y up and +Z its port side**; the origin is the
+// middle of its length, on the blueprints' water line, the line they measure every height from, which runs just
+// under the fuselage's floor.
+//
+// Where the shape comes from: the five sheets of blueprints Universal drew for building the full-size mock-up --
+// the fuselage from either side, from above and from below, its front and back, fifteen sections across it, the
+// port wing from above, below and inboard and the fin from either side, ahead, behind and above, every one on a
+// grid of feet, as Battlestar Wiki keeps them -- and for what they leave out, a filming miniature photographed by
+// The Prop Gallery, frames from the series, and Moebius Models' licensed 1/32 kit, which builds the mock-up's
+// version, as Cybermodeler photographed it built: the open intake in the nose and the engines' faces, the stripe
+// along the fuselage's shoulders and the skis.  The effects miniatures are longer for their size; the mock-up is
+// followed.  None of these is reproduced here.
+//
+// **It is drawn in feet**, from the blueprints' own stations, and turned into meters at the end: in the frame it
+// is drawn in, x is the station, feet aft of the tip of the nose, y the height above the water line and z feet to
+// starboard, so that every number below can be found on the blueprints as it is written.
+
+ViperHull = material { pigment [0.74, 0.74, 0.72]  diffuse 0.85  specular 0.15  shininess 30 }
+ViperPanel = material { pigment [0.58, 0.59, 0.59]  diffuse 0.85  specular 0.15  shininess 30 }
+ViperGray = material { pigment [0.40, 0.41, 0.42]  diffuse 0.85  specular 0.2  shininess 35 }
+ViperDark = material { pigment [0.13, 0.13, 0.14]  diffuse 0.8  specular 0.2  shininess 35 }
+ViperHole = material { pigment [0.03, 0.03, 0.035]  diffuse 0.6  specular 0.05 }
+ViperMetal = material { pigment [0.36, 0.36, 0.37]  metallic 0.5  diffuse 0.6  specular 0.5  shininess 60 }
+ViperGlass = material {
+    pigment [0.08, 0.10, 0.11]
+    transparency 0.6
+    reflective 0.12
+    specular 0.8
+    shininess 200
+}
+ViperSuit = material { pigment [0.52, 0.40, 0.24]  diffuse 0.85  specular 0.05 }
+ViperHelmet = material { pigment [0.62, 0.50, 0.26]  diffuse 0.8  specular 0.4  shininess 60 }
+ViperVisor = material { pigment [0.05, 0.05, 0.06]  diffuse 0.4  specular 0.8  shininess 120  reflective 0.1 }
+ViperOrange = [0.80, 0.28, 0.05]
+ViperSeam = [0.42, 0.42, 0.42]
+
+// The orange stripe along either shoulder of the fuselage, from the nose to the cockpit, as the miniatures wear
+// it (the blueprints color only the fin, the wings, the engines' bands and the keel), seen from above: between
+// three fifths and four fifths of the fuselage's half width at each station.
+ViperShoulderStripe = path {
+    move to 0.45, 0.43  line to 1.2, 0.51  line to 2.2, 0.61  line to 4.3, 0.76  line to 6.3, 0.88
+    line to 8.3, 0.97  line to 10.3, 1.08  line to 12.4, 1.18  line to 12.4, 1.50  line to 10.3, 1.40
+    line to 8.3, 1.26  line to 6.3, 1.15  line to 4.3, 0.99  line to 2.2, 0.80  line to 1.2, 0.67
+    line to 0.45, 0.60  close
+}
+
+// -- The fuselage --
+//
+// One outline serves every station: a flat floor, its corners rounded up into upright sides that lean in a
+// little toward the top, which rounds over -- the shape of every section the blueprints draw from the nose to the
+// cockpit, half a foot across and a foot high, to be stretched to each station's width and height.
+ViperSection = path {
+    move to 0, 0  line to 0.5, 0  curve 0.82, 0, 1, 0.08 to 1, 0.25  line to 1, 0.5
+    curve 1, 0.85, 0.55, 1 to 0, 1  curve -0.55, 1, -1, 0.85 to -1, 0.5  line to -1, 0.25
+    curve -1, 0.08, -0.82, 0 to -0.5, 0  close
+}
+
+// The panel seams the blueprints draw along the fuselage, thin dark lines laid on as decals: from the side
+// (station, minus the height, the decal turned to lie upright), and from above (station, feet to starboard), each
+// set split so that no two of its lines cross (where two of one outline overlap, they leave a hole).  With them,
+// five vents down the side and three on the top either side of the cockpit.
+ViperSideSeamsAlong = path {
+     move to 1.882, -1.083  line to 5.518, -1.083  line to 5.518, -1.118  line to 1.882, -1.118  close
+     move to 3.982, -2.333  line to 5.518, -2.333  line to 5.518, -2.368  line to 3.982, -2.368  close
+     move to 5.482, -2.032  line to 15.217, -2.032  line to 15.217, -2.067  line to 5.482, -2.067  close
+     move to 5.482, -0.932  line to 15.217, -0.932  line to 15.217, -0.967  line to 5.482, -0.967  close
+     move to 11.432, -1.343  line to 15.467, -1.343  line to 15.467, -1.378  line to 11.432, -1.378  close
+     move to 11.432, -1.882  line to 15.467, -1.882  line to 15.467, -1.917  line to 11.432, -1.917  close
+}
+ViperSideSeamsUp = path {
+     move to 0.595, -2.501  line to 2.419, -0.535  line to 2.445, -0.559  line to 0.621, -2.525  close
+     move to 4.018, -1.083  line to 4.018, -2.368  line to 3.982, -2.368  line to 3.982, -1.083  close
+     move to 5.518, -0.932  line to 5.518, -2.868  line to 5.482, -2.868  line to 5.482, -0.932  close
+     move to 9.617, -0.932  line to 9.617, -2.067  line to 9.582, -2.067  line to 9.582, -0.932  close
+     move to 15.217, -0.932  line to 15.217, -2.968  line to 15.182, -2.968  line to 15.182, -0.932  close
+     move to 11.467, -1.343  line to 11.467, -1.917  line to 11.432, -1.917  line to 11.432, -1.343  close
+     move to 15.467, -1.343  line to 15.467, -1.917  line to 15.432, -1.917  line to 15.432, -1.343  close
+}
+ViperSideVents = path {
+     move to 9.750, -1.720  line to 9.950, -1.720  line to 9.950, -1.900  line to 9.750, -1.900  close
+     move to 10.000, -1.720  line to 10.200, -1.720  line to 10.200, -1.900  line to 10.000, -1.900  close
+     move to 10.250, -1.720  line to 10.450, -1.720  line to 10.450, -1.900  line to 10.250, -1.900  close
+     move to 10.500, -1.720  line to 10.700, -1.720  line to 10.700, -1.900  line to 10.500, -1.900  close
+     move to 10.750, -1.720  line to 10.950, -1.720  line to 10.950, -1.900  line to 10.750, -1.900  close
+}
+ViperTopSeamsAlong = path {
+     move to 0.783, 0.382  line to 10.318, 0.533  line to 10.317, 0.568  line to 0.782, 0.417  close
+     move to 3.983, 0.582  line to 5.518, 0.603  line to 5.517, 0.638  line to 3.982, 0.617  close
+     move to 5.482, 0.783  line to 10.318, 0.783  line to 10.318, 0.818  line to 5.482, 0.818  close
+     move to 5.483, 1.362  line to 10.318, 1.433  line to 10.317, 1.468  line to 5.482, 1.397  close
+     move to 10.283, 1.032  line to 15.018, 1.233  line to 15.017, 1.268  line to 10.282, 1.067  close
+     move to 0.782, -0.417  line to 10.317, -0.568  line to 10.318, -0.533  line to 0.783, -0.382  close
+     move to 3.982, -0.617  line to 5.517, -0.638  line to 5.518, -0.603  line to 3.983, -0.582  close
+     move to 5.482, -0.818  line to 10.318, -0.818  line to 10.318, -0.783  line to 5.482, -0.783  close
+     move to 5.482, -1.397  line to 10.317, -1.468  line to 10.318, -1.433  line to 5.483, -1.362  close
+     move to 10.282, -1.067  line to 15.017, -1.268  line to 15.018, -1.233  line to 10.283, -1.032  close
+}
+ViperTopSeamsAcross = path {
+     move to 4.018, 0.583  line to 4.018, 1.018  line to 3.982, 1.018  line to 3.982, 0.583  close
+     move to 5.518, 0.603  line to 5.518, 1.397  line to 5.482, 1.397  line to 5.482, 0.603  close
+     move to 10.318, 0.533  line to 10.318, 1.468  line to 10.283, 1.468  line to 10.283, 0.533  close
+     move to 3.982, -0.583  line to 3.982, -1.018  line to 4.018, -1.018  line to 4.018, -0.583  close
+     move to 5.482, -0.603  line to 5.482, -1.397  line to 5.518, -1.397  line to 5.518, -0.603  close
+     move to 10.283, -0.533  line to 10.283, -1.468  line to 10.318, -1.468  line to 10.318, -0.533  close
+     move to 1.063, -0.785  line to 0.993, -0.727  line to 0.930, -0.653  line to 0.874, -0.566
+     line to 0.826, -0.468  line to 0.788, -0.359  line to 0.760, -0.244  line to 0.743, -0.123
+     line to 0.737, 0.000  line to 0.743, 0.123  line to 0.760, 0.244  line to 0.788, 0.359  line to 0.826, 0.468
+     line to 0.874, 0.566  line to 0.930, 0.653  line to 0.993, 0.727  line to 1.063, 0.785  line to 1.028, 0.785
+     line to 0.958, 0.727  line to 0.895, 0.653  line to 0.839, 0.566  line to 0.791, 0.468  line to 0.753, 0.359
+     line to 0.725, 0.244  line to 0.708, 0.123  line to 0.703, 0.000  line to 0.708, -0.123  line to 0.725, -0.244
+     line to 0.753, -0.359  line to 0.791, -0.468  line to 0.839, -0.566  line to 0.895, -0.653
+     line to 0.958, -0.727  line to 1.028, -0.785  close
+}
+ViperTopVents = path {
+     move to 15.000, 1.620  line to 15.110, 1.620  line to 15.110, 1.720  line to 15.000, 1.720  close
+     move to 15.000, 1.750  line to 15.110, 1.750  line to 15.110, 1.850  line to 15.000, 1.850  close
+     move to 15.000, 1.880  line to 15.110, 1.880  line to 15.110, 1.980  line to 15.000, 1.980  close
+     move to 15.000, -1.720  line to 15.110, -1.720  line to 15.110, -1.620  line to 15.000, -1.620  close
+     move to 15.000, -1.850  line to 15.110, -1.850  line to 15.110, -1.750  line to 15.000, -1.750  close
+     move to 15.000, -1.980  line to 15.110, -1.980  line to 15.110, -1.880  line to 15.000, -1.880  close
+}
+
+// The nose's outline: the same, but square at its foot, its sides running straight down to a flat floor.  At
+// the nose the floor is the intake's face, which runs the nose's whole width; behind it the fuselage's floor
+// tucks in.  It has as many pieces as the fuselage's outline, piece for piece, so the loft runs from one into
+// the other.
+ViperNoseSection = path {
+    move to 0, 0  line to 0.85, 0  curve 0.96, 0, 1, 0.04 to 1, 0.15  line to 1, 0.4
+    curve 1, 0.8, 0.55, 1 to 0, 1  curve -0.55, 1, -1, 0.8 to -1, 0.4  line to -1, 0.15
+    curve -1, 0.04, -0.96, 0 to -0.85, 0  close
+}
+
+// Grime streaks along the top, as on the wings.
+ViperTopStreaks = path {
+     move to 5.650, 0.169  line to 8.279, 0.221  line to 8.279, 0.248  line to 5.650, 0.300  line to 4.993, 0.234
+     close  move to 4.996, 0.507  line to 8.584, 0.562  line to 8.584, 0.590  line to 4.996, 0.646
+     line to 4.098, 0.576  close  move to 6.784, 0.844  line to 9.834, 0.904  line to 9.834, 0.935
+     line to 6.784, 0.995  line to 6.021, 0.920  close  move to 5.006, 1.269  line to 8.966, 1.309
+     line to 8.966, 1.328  line to 5.006, 1.367  line to 4.016, 1.318  close  move to 7.876, -0.276
+     line to 10.180, -0.226  line to 10.180, -0.201  line to 7.876, -0.151  line to 7.300, -0.213  close
+     move to 7.560, -0.608  line to 11.089, -0.556  line to 11.089, -0.530  line to 7.560, -0.478
+     line to 6.678, -0.543  close  move to 5.044, -1.036  line to 8.434, -0.983  line to 8.434, -0.957
+     line to 5.044, -0.904  line to 4.196, -0.970  close  move to 6.113, -1.384  line to 9.793, -1.322
+     line to 9.793, -1.291  line to 6.113, -1.228  line to 5.193, -1.306  close
+}
+
+// A section at `station`, `wide` from the middle to either side, its floor at `floor` and its top at `top`.
+// The nose is the outline drawn ever smaller, its floor rising at 42 degrees to the tip: from above the tip is
+// round, from the side a chisel, and its sloping floor is the mouth of an intake.
+primitive ViperHull(weathered = 0) -> group {
+    return group {
+        loft {
+            section { path ViperNoseSection  scale [0.14, 0.23, 1]  translate [0, 2.20, 0.02] }
+            section { path ViperNoseSection  scale [0.53, 0.48, 1]  translate [0, 1.98, 0.2] }
+            section { path ViperNoseSection  scale [0.72, 0.78, 1]  translate [0, 1.72, 0.45] }
+            section { path ViperNoseSection  scale [0.80, 1.11, 1]  translate [0, 1.42, 0.75] }
+            section { path ViperNoseSection  scale [0.84, 1.58, 1]  translate [0, 0.99, 1.2] }
+            section { path ViperNoseSection  scale [0.92, 1.95, 1]  translate [0, 0.66, 1.7] }
+            section { path ViperSection  scale [0.99, 2.08, 1]  translate [0, 0.56, 2.3] }
+            section { path ViperSection  scale [1.14, 2.24, 1]  translate [0, 0.52, 3.5] }
+            section { path ViperSection  scale [1.37, 2.44, 1]  translate [0, 0.47, 5.5] }
+            section { path ViperSection  scale [1.56, 2.61, 1]  translate [0, 0.40, 8.0] }
+            section { path ViperSection  scale [1.76, 2.75, 1]  translate [0, 0.37, 10.5] }
+            section { path ViperSection  scale [1.92, 2.83, 1]  translate [0, 0.35, 12.5] }
+            section { path ViperSection  scale [2.06, 2.92, 1]  translate [0, 0.32, 14.0] }
+            section { path ViperSection  scale [2.18, 2.97, 1]  translate [0, 0.29, 15.3] }
+            section { path ViperSection  scale [2.18, 2.99, 1]  translate [0, 0.27, 15.9] }
+            section { path ViperSection  scale [1.95, 2.95, 1]  translate [0, 0.25, 16.5] }
+            section { path ViperSection  scale [1.50, 2.85, 1]  translate [0, 0.25, 17.0] }
+            section { path ViperSection  scale [1.45, 2.80, 1]  translate [0, 0.25, 17.6] }
+            section { path ViperSection  scale [1.30, 2.70, 1]  translate [0, 0.25, 22.3] }
+            rotate Y 90
+        }
+        material {
+            pigment [0.74, 0.74, 0.72]  diffuse 0.85  specular 0.15  shininess 30
+            decal { path ViperSideSeamsAlong  color ViperSeam  planar  min Y -3  max Y 3  rotate X 90 }
+            decal { path ViperSideSeamsUp  color ViperSeam  planar  min Y -3  max Y 3  rotate X 90 }
+            decal { path ViperSideVents  color [0.10, 0.10, 0.11]  planar  min Y -3  max Y 3  rotate X 90 }
+            decal { path ViperTopSeamsAlong  color ViperSeam  planar  min Y 1.5  max Y 4 }
+            decal { path ViperTopSeamsAcross  color ViperSeam  planar  min Y 1.5  max Y 4 }
+            decal { path ViperTopVents  color [0.10, 0.10, 0.11]  planar  min Y 1.5  max Y 4 }
+            decal { path ViperShoulderStripe  color ViperOrange  planar  min Y 1.5  max Y 4 }
+            decal { path ViperShoulderStripe  color ViperOrange  planar  min Y 1.5  max Y 4  scale [1, 1, -1] }
+            decal { path ViperTopStreaks  color [0.30, 0.29, 0.27, weathered * 0.3]  planar  min Y 1.5  max Y 4 }
+        }
+    }
+}
+
+// -- The nose's intake --
+//
+// The chisel's whole face is the mouth of an intake, as the blueprints draw it from ahead and the miniatures
+// have it: a rim a tenth of a foot round a mouth whose top is an arch and whose sides run nearly straight down,
+// cut straight back into the nose to a grille 2.45 aft of the tip.  The mouth, seen from ahead (feet to
+// starboard, height):
+ViperMouth = path {
+    move to 0, 0.78  line to 0.55, 0.78  quad 0.72, 0.78 to 0.72, 0.95  line to 0.66, 1.5
+    curve 0.62, 1.9, 0.45, 2.12 to 0, 2.14  curve -0.45, 2.12, -0.62, 1.9 to -0.66, 1.5  line to -0.72, 0.95
+    quad -0.72, 0.78 to -0.55, 0.78  close
+}
+
+// The mouth as a solid along the station axis, from `from` to `to`: the extrusion's path, (feet to starboard,
+// height), turned to stand across x and its depth to run along it.
+primitive ViperMouthSolid(from, to) -> extrusion {
+    return extrusion { path ViperMouth  min Y from  max Y to  rotate X 90  rotate Y -90  rotate Z 180 }
+}
+
+// The grille at the back of the intake: a dark plate crossed by bars.
+primitive ViperGrille() -> intersection {
+    return intersection {
+        group {
+            cube { material ViperHole  scale [0.04, 1.5, 1.0]  translate [2.47, 1.4, 0] }
+            for bar in [0, 7] {
+                cube { material ViperDark  scale [0.05, 0.025, 1.0]  translate [2.38, 0.92 + 0.16 * bar, 0] }
+            }
+            for bar in [0, 8] {
+                cube { material ViperDark  scale [0.05, 1.5, 0.025]  translate [2.38, 1.4, -0.64 + 0.16 * bar] }
+            }
+        }
+        object ViperMouthSolid(2.3, 2.52)
+    }
+}
+
+// The canopy's outline, a trapezoid whose top is three tenths as wide as its foot, a foot high and half a foot
+// across at its foot.
+ViperCanopyOutline = path { move to -1, 0  line to 1, 0  line to 0.3, 1  line to -0.3, 1  close }
+
+// The canopy: flat panes, from a point at 12.55 back to the top engine's face, its sides leaning in and its top
+// level from 15.3, the windscreen falling from there to the point.  `foot` is how far under its sill it reaches
+// and `narrow` shrinks it across, so that a smaller one cuts the cockpit out of the hull under it.
+primitive ViperCanopyShape(foot, narrow) -> loft {
+    return loft {
+        section { path ViperCanopyOutline  scale [0.03 * narrow, 3.16 - foot, 1]  translate [0, foot, 12.55] }
+        section { path ViperCanopyOutline  scale [0.80 * narrow, 3.60 - foot, 1]  translate [0, foot, 13.3] }
+        section { path ViperCanopyOutline  scale [1.05 * narrow, 4.18 - foot, 1]  translate [0, foot, 14.3] }
+        section { path ViperCanopyOutline  scale [1.22 * narrow, 4.75 - foot, 1]  translate [0, foot, 15.3] }
+        section { path ViperCanopyOutline  scale [1.20 * narrow, 4.75 - foot, 1]  translate [0, foot, 17.0] }
+        section { path ViperCanopyOutline  scale [1.15 * narrow, 4.70 - foot, 1]  translate [0, foot, 17.65] }
+        straight
+        rotate Y 90
+    }
+}
+
+// -- The engines --
+//
+// Three, alike, their axes along the length: one on the middle 4.45 up, two 2.5 to either side 1.75 up, each 3 ft
+// across.  Turned (radius, station) about its axis: the face at 17.6, its rim rounded back into the cowl, which
+// swells to 20.55; a step down, a collar from 21.95 to 22.3, the can to 25.95, a groove, and the exhaust ring,
+// a little larger, to the end at 28.05.
+ViperEngineOutline = path {
+    move to 0, 17.6  line to 0.85, 17.6  curve 1.15, 17.6, 1.30, 17.8 to 1.33, 18.15
+    curve 1.38, 18.6, 1.52, 19.6 to 1.55, 20.55  line to 1.47, 20.55  line to 1.47, 21.95  line to 1.62, 21.95
+    line to 1.62, 22.3  line to 1.50, 22.3  line to 1.50, 25.95  line to 1.44, 25.95  line to 1.44, 26.2
+    line to 1.60, 26.2  line to 1.60, 28.05  line to 0, 28.05  close
+}
+
+// The engine's paint, read along its axis: black over its face and round the lip into the cowl, to 18.3, and a
+// band of orange from 24.8 to 25.6, in line with the fin's; `weathered` sooting it from there to the exhaust.
+primitive ViperEngineHull(weathered) -> material {
+    soot = 1 - 0.6 * weathered
+    return material {
+        pigment linear Y gradient {
+            [0, [0.06, 0.06, 0.065], 0.415, [0.06, 0.06, 0.065], 0.415, [0.74, 0.74, 0.72],
+             0.74, [0.74, 0.74, 0.72], 0.74, color ViperOrange, 0.78, color ViperOrange, 0.78, [0.74, 0.74, 0.72],
+             0.80, [0.74, 0.74, 0.72], 0.90, [0.74 * soot, 0.74 * soot, 0.72 * soot],
+             1, [0.74 * soot, 0.74 * soot, 0.72 * soot]]
+            scale 20  translate Y 10
+        }
+        diffuse 0.85  specular 0.15  shininess 30
+    }
+}
+
+// The engine's intake, a rounded square cut into its face (x and z about its axis), dark inside.
+ViperEngineMouth = path {
+    move to 0, -0.95  line to 0.55, -0.95  quad 0.95, -0.95 to 0.95, -0.55  line to 0.95, 0.55
+    quad 0.95, 0.95 to 0.55, 0.95  line to -0.55, 0.95  quad -0.95, 0.95 to -0.95, 0.55  line to -0.95, -0.55
+    quad -0.95, -0.95 to -0.55, -0.95  close
+}
+
+// One engine about the station axis: its intake open, a hub at the back of it; its exhaust cut 0.75 deep into its
+// end, glowing as far as `thrust` says; a ring of boxes round the step behind the cowl, as the blueprints draw
+// from above; and forty-eight ribs along the exhaust ring.
+primitive ViperEngine(thrust = 0, weathered = 0) -> group {
+    soot = 1 - 0.55 * weathered
+    return group {
+        difference {
+            lathe { path ViperEngineOutline  material ViperEngineHull(weathered)  rotate Z -90 }
+            cylinder { min Y 27.3  max Y 28.2  material ViperDark  scale [1.30, 1, 1.30]  rotate Z -90 }
+            extrusion { path ViperEngineMouth  min Y 17.0  max Y 18.7  material ViperHole  rotate Z -90 }
+        }
+        sphere { material ViperDark  scale [0.3, 0.42, 0.42]  translate X 18.7 }
+        cylinder {
+            min Y 27.32  max Y 27.4
+            material {
+                pigment cylindrical gradient {
+                    [0, [0.10 + 0.90 * thrust, 0.08 + 0.80 * thrust, 0.08 + 0.52 * thrust],
+                     0.45, [0.10 + 0.90 * thrust, 0.08 + 0.40 * thrust, 0.08 + 0.10 * thrust],
+                     0.85, [0.10 + 0.60 * thrust, 0.08 + 0.08 * thrust, 0.08 - 0.03 * thrust],
+                     1, [0.10 + 0.40 * thrust, 0.08 - 0.04 * thrust, 0.08 - 0.05 * thrust]]
+                    scale 1.05
+                }
+                diffuse 0.7 - 0.5 * thrust
+                emission 1.6 * thrust
+            }
+            scale [1.20, 1, 1.20]
+            rotate Z -90
+        }
+        // The vanes across the exhaust, twelve, and the cone at their middle.
+        for vane in [0, 11] {
+            cube { material ViperDark  scale [0.05, 0.52, 0.02]  translate [27.46, 0.78, 0]  rotate X vane * 30 }
+        }
+        conic { min Y 0  max Y 1  material ViperDark  scale [0.2, 0.3, 0.2]  rotate Z 90  translate X 27.71 }
+        for box in [0, 11] {
+            cube { material ViperGray  scale [0.55, 0.09, 0.2]  translate [21.2, 1.52, 0]  rotate X box * 30 }
+            cube {
+                material ViperPanel  scale [0.35, 0.06, 0.1]  translate [21.0, 1.52, 0]  rotate X box * 30 + 15
+            }
+        }
+        for rib in [0, 47] {
+            cube {
+                material {
+                    pigment [0.58 * soot, 0.59 * soot, 0.59 * soot]  diffuse 0.85  specular 0.15  shininess 30
+                }
+                scale [0.92, 0.04, 0.03]
+                translate [27.12, 1.62, 0]
+                rotate X rib * 7.5
+            }
+        }
+    }
+}
+
+// -- The fin --
+//
+// Its side from the blueprints: the foot from 20.7 to 28.3 sunk into the top engine, the leading edge swept back
+// to the top at 23.26, 2.84 ft over the engine, the top running back to 28.08.  A little under half a foot thick,
+// its edges rounded.
+ViperFinOutline = path {
+    move to 20.7, 5.6  line to 23.26, 8.79  line to 28.08, 8.79  line to 28.3, 5.6  close
+}
+
+// Its orange, as the blueprints hatch it: a strip down its leading edge, a band under its top from the leading
+// edge to 25.7, and a band from 24.95 to 25.7 down to its foot.  The strip is an outline of its own, since it
+// crosses the band and two of one outline overlapping leave a hole.
+ViperFinEdge = path { move to 20.02, 5.0  line to 23.15, 8.9  line to 23.75, 8.9  line to 20.62, 5.0  close }
+ViperFinBands = path {
+    move to 21.5, 7.80  line to 25.7, 7.80  line to 25.7, 8.55  line to 21.5, 8.55  close
+    move to 24.95, 5.0  line to 25.7, 5.0  line to 25.7, 7.80  line to 24.95, 7.80  close
+}
+
+primitive ViperFin() -> extrusion {
+    return extrusion {
+        path ViperFinOutline
+        min Y -0.22  max Y 0.22
+        rounded 0.08
+        material {
+            pigment [0.74, 0.74, 0.72]  diffuse 0.85  specular 0.15  shininess 30
+            decal { path ViperFinEdge  color ViperOrange  planar  min Y -0.3  max Y 0.3 }
+            decal { path ViperFinBands  color ViperOrange  planar  min Y -0.3  max Y 0.3 }
+        }
+        rotate X -90
+    }
+}
+
+// -- The wings --
+//
+// The starboard wing, drawn in its own plane: x the station, z out along its span from its root on the lower
+// engine, y through its thickness.  The root runs from 15.4 to 28.4 and the tip, 3.95 out, from 19.1 to 27.4;
+// the leading edge bends 0.9 out, at 17.05.  Ahead of the engine a strake reaches 0.95 inboard to the cannon's
+// bracket.  It is 0.44 ft thick at the root and 0.16 at the tip, and its plane leans 26 degrees down from level,
+// its root on the engine 37 degrees below the engine's axis, outboard.  On top, the orange L the blueprints
+// hatch: a band 2.6 to 3.3 out from the leading edge back to the slanting band that runs in to the root at
+// 24.7 to 25.65.
+ViperWingRoot = path {
+    move to 15.4, 0  line to 16.6, 0.22  line to 27.9, 0.22  line to 28.4, 0  line to 27.9, -0.22
+    line to 16.6, -0.22  close
+}
+ViperWingBend = path {
+    move to 17.05, 0  line to 18.0, 0.2  line to 27.75, 0.2  line to 28.2, 0  line to 27.75, -0.2
+    line to 18.0, -0.2  close
+}
+ViperWingTip = path {
+    move to 19.1, 0  line to 19.7, 0.08  line to 27.0, 0.08  line to 27.4, 0  line to 27.0, -0.08
+    line to 19.7, -0.08  close
+}
+ViperWingL = path {
+    move to 17.0, 3.3  line to 24.45, 3.3  line to 25.65, -0.2  line to 24.7, -0.2  line to 23.8, 2.6
+    line to 17.0, 2.6  close
+}
+
+// Grime run back from the leading edge in streaks, laid on as `weathered` says; none of them touch.
+ViperWingStreaks = path {
+     move to 17.894, 0.229  line to 21.717, 0.272  line to 21.717, 0.293  line to 17.894, 0.336
+     line to 16.938, 0.282  close  move to 18.593, 0.648  line to 20.756, 0.709  line to 20.756, 0.739
+     line to 18.593, 0.799  line to 18.053, 0.724  close  move to 18.557, 1.039  line to 20.753, 1.083
+     line to 20.753, 1.105  line to 18.557, 1.148  line to 18.008, 1.094  close  move to 19.755, 1.491
+     line to 22.102, 1.540  line to 22.102, 1.565  line to 19.755, 1.614  line to 19.168, 1.552  close
+     move to 20.698, 1.923  line to 24.314, 1.979  line to 24.314, 2.007  line to 20.698, 2.063
+     line to 19.794, 1.993  close  move to 19.592, 2.383  line to 23.996, 2.435  line to 23.996, 2.461
+     line to 19.592, 2.512  line to 18.491, 2.448  close  move to 19.646, 2.694  line to 22.509, 2.766
+     line to 22.509, 2.803  line to 19.646, 2.875  line to 18.930, 2.784  close  move to 21.140, 3.139
+     line to 24.929, 3.194  line to 24.929, 3.222  line to 21.140, 3.277  line to 20.192, 3.208  close
+     move to 20.159, 3.604  line to 22.326, 3.653  line to 22.326, 3.677  line to 20.159, 3.725
+     line to 19.618, 3.665  close
+}
+
+primitive ViperWing(weathered = 0) -> group {
+    return group {
+        loft {
+            section { path ViperWingRoot  translate Z -0.4 }
+            section { path ViperWingBend  translate Z 0.9 }
+            section { path ViperWingTip  translate Z 3.95 }
+            straight
+        }
+        extrusion {
+            path {
+                move to 14.3, -0.6  line to 14.5, -0.95  line to 17.6, 0  line to 17.9, 0.3  line to 16.0, 0.3
+                close
+            }
+            min Y -0.18  max Y 0.18
+            rounded 0.06
+        }
+        cube { material ViperGray  scale [1.15, 0.2, 0.3]  translate [15.35, 0, -0.85] }
+        material {
+            pigment [0.74, 0.74, 0.72]  diffuse 0.85  specular 0.15  shininess 30
+            decal { path ViperWingL  color ViperOrange  planar  min Y 0  max Y 0.4 }
+            decal { path ViperWingStreaks  color [0.30, 0.29, 0.27, weathered * 0.3]  planar  min Y 0  max Y 0.4 }
+        }
+        rotate X 26
+        translate [0, 0.85, 3.70]
+    }
+}
+
+// The cannon on the starboard side, along the fuselage below the cockpit, its axis 1.42 up and 2.53 out: a
+// housing from 14.3 to 17, a collar, a barrel in three lengths and a muzzle at 11.2.
+primitive ViperCannon() -> group {
+    return group {
+        cylinder { min Y 14.6  max Y 17.0  material ViperPanel  scale [0.36, 1, 0.36]  rotate Z -90 }
+        conic { min Y 0  max Y 1  scale [0.36, 0.3, 0.36]  rotate Z -90  translate X 14.3  material ViperPanel }
+        cylinder { min Y 13.7  max Y 14.3  material ViperGray  scale [0.42, 1, 0.42]  rotate Z -90 }
+        cylinder { min Y 12.4  max Y 13.7  material ViperGray  scale [0.16, 1, 0.16]  rotate Z -90 }
+        cylinder { min Y 12.95  max Y 13.15  material ViperGray  scale [0.21, 1, 0.21]  rotate Z -90 }
+        cylinder { min Y 11.2  max Y 12.4  material ViperDark  scale [0.08, 1, 0.08]  rotate Z -90 }
+        translate [0, 1.42, 2.53]
+    }
+}
+
+// -- Between the engines --
+//
+// Behind the cockpit the fuselage runs on between the engines as a narrower body to 22.3.  Aft of it, as the
+// blueprints draw from behind: a bracket from each side of the top engine down to each lower engine, five
+// upright thrusters with pointed tops between the lower engines, and under them a box along the floor with four
+// small nozzles pointing down.  An orange band runs round the body at 24.8 to 25.6, as round the engines.
+primitive ViperAft() -> group {
+    return group {
+        // The brackets, a plate and a block on each side, 22.3 to 26.
+        cube { material ViperPanel  scale [1.85, 0.12, 0.55]  rotate X -42  translate [24.15, 3.05, 1.18] }
+        cube { material ViperPanel  scale [1.85, 0.12, 0.55]  rotate X 42  translate [24.15, 3.05, -1.18] }
+        cube { material ViperGray  scale [0.5, 0.22, 0.22]  translate [26.6, 3.2, 1.25] }
+        cube { material ViperGray  scale [0.5, 0.22, 0.22]  translate [26.6, 3.2, -1.25] }
+        // The body under the brackets, closing the gap between the lower engines.
+        cube {
+            material {
+                pigment linear X gradient {
+                    banded [0, [0.58, 0.59, 0.59], 0.74, color ViperOrange, 0.78, [0.58, 0.59, 0.59]]
+                    scale 20  translate X 10
+                }
+                diffuse 0.85  specular 0.15  shininess 30
+            }
+            scale [2.6, 0.75, 1.05]
+            translate [24.9, 1.0, 0]
+        }
+        // The box along the floor, and its nozzles.
+        cube { material ViperGray  scale [1.0, 0.18, 0.75]  translate [27.0, 0.33, 0] }
+        for k in [0, 3] {
+            conic {
+                min Y 1  max Y 2  material ViperDark  scale [0.07, 0.12, 0.07]  rotate X 180
+                translate [27.5, 0.27, -0.39 + 0.26 * k]
+            }
+        }
+        // The five thrusters, upright, their tips pointed.
+        for k in [0, 4] {
+            cylinder { min Y 1.07  max Y 2.45  material ViperGray  scale [0.1, 1, 0.1]
+                translate [27.2, 0, -0.44 + 0.22 * k] }
+            conic { min Y 0  max Y 1  material ViperDark  scale [0.1, 0.3, 0.1]  rotate X 180
+                translate [27.2, 2.75, -0.44 + 0.22 * k] }
+        }
+        // Machinery round the engines' steps.
+        cube { material ViperGray  scale [0.7, 0.35, 0.5]  translate [21.25, 3.25, 0.95] }
+        cube { material ViperGray  scale [0.7, 0.35, 0.5]  translate [21.25, 3.25, -0.95] }
+        cube { material ViperDark  scale [0.7, 0.6, 0.6]  translate [21.25, 2.3, 0] }
+    }
+}
+
+// The keel under the fuselage, from 8.5 to 16.3, hanging lower aft: hull color forward and orange from 10.8, as
+// the blueprints hatch it from below.
+ViperKeelOutline = path {
+    move to 8.5, 0.45  line to 9.0, 0.27  line to 15.0, 0.08  line to 15.8, 0.08  line to 16.3, 0.35
+    line to 16.3, 0.45  close
+}
+
+primitive ViperKeel() -> group {
+    return group {
+        intersection {
+            extrusion { path ViperKeelOutline  min Y -0.37  max Y 0.37  rounded 0.06  rotate X -90 }
+            cube { scale [1.15, 1, 1]  translate [9.65, 0.5, 0] }
+            material ViperHull
+        }
+        intersection {
+            extrusion { path ViperKeelOutline  min Y -0.37  max Y 0.37  rounded 0.06  rotate X -90 }
+            cube { scale [2.75, 1, 1]  translate [13.55, 0.5, 0] }
+            material { pigment color ViperOrange  diffuse 0.85  specular 0.15  shininess 30 }
+        }
+    }
+}
+
+// -- The cockpit --
+primitive ViperPilot() -> group {
+    return group {
+        sphere { material ViperHelmet  scale [0.46, 0.48, 0.42]  translate [16.15, 4.05, 0] }
+        sphere { material ViperVisor  scale [0.2, 0.17, 0.33]  translate [15.8, 4.0, 0] }
+        cube { material ViperSuit  scale [0.45, 0.75, 0.68]  translate [16.3, 2.85, 0] }
+        sphere { material ViperSuit  scale [0.42, 0.3, 0.85]  translate [16.3, 3.55, 0] }
+        cube { material ViperDark  scale [0.12, 1.1, 0.85]  translate [16.95, 2.95, 0] }
+        cube { material ViperDark  scale [0.25, 0.32, 0.85]  translate [13.9, 2.95, 0] }
+    }
+}
+
+// The canopy's frame: a bar along each of its corners, a bow where the windscreen meets the top and another
+// over the pilot's back.
+primitive ViperCanopyFrame() -> group {
+    return group {
+        tube { radius 0.07 at [12.55, 3.16, 0]  radius 0.07 at [15.3, 4.75, 0.37] }
+        tube { radius 0.07 at [12.55, 3.16, 0]  radius 0.07 at [15.3, 4.75, -0.37] }
+        tube { radius 0.06 at [12.55, 3.16, 0]  radius 0.06 at [15.3, 4.75, 0] }
+        tube { radius 0.07 at [15.3, 4.75, 0.37]  radius 0.07 at [17.65, 4.70, 0.35] }
+        tube { radius 0.07 at [15.3, 4.75, -0.37]  radius 0.07 at [17.65, 4.70, -0.35] }
+        tube {
+            discontinuous
+            radius 0.08 at [15.3, 3.15, 1.15]  radius 0.08 at [15.3, 4.75, 0.37]
+            radius 0.08 at [15.3, 4.75, -0.37]  radius 0.08 at [15.3, 3.15, -1.15]
+        }
+        tube {
+            discontinuous
+            radius 0.08 at [16.65, 3.15, 1.14]  radius 0.08 at [16.65, 4.75, 0.36]
+            radius 0.08 at [16.65, 4.75, -0.36]  radius 0.08 at [16.65, 3.15, -1.14]
+        }
+        material ViperGray
+    }
+}
+
+primitive ViperCanopy() -> group {
+    return group {
+        object ViperCanopyShape(3.1, 1) { material ViperGlass }
+        object ViperCanopyFrame()
+    }
+}
+
+// -- The landing gear --
+//
+// Skis, as the series showed them and the kits build them: a ski under the nose, on a leg from the fuselage's
+// floor at 8, and one under each lower engine, on a leg from its underside at 24, 2.5 out.  Each ski has its toe
+// turned up and a block on top holding a wheel either side; each leg is an oleo, its piston, and a brace.  Up,
+// they fold aft into the ship: the rear ones into the engines, since a wing is only a few inches thick.
+//
+// A ski `long`, its foot at y = 0, along x, its toe forward (toward -x).
+ViperSkiProfile = path {
+    move to 0.5, 0.02  line to -0.38, 0  quad -0.5, 0 to -0.53, 0.07  line to -0.47, 0.1
+    quad -0.45, 0.06 to -0.36, 0.06  line to 0.5, 0.06  close
+}
+
+primitive ViperSki(long) -> group {
+    return group {
+        extrusion {
+            path ViperSkiProfile  min Y -0.35 / long  max Y 0.35 / long  rotate X -90  scale [long, long, long]
+        }
+        cube { scale [0.45, 0.14, 0.18]  translate [0, 0.3, 0] }
+        cylinder { min Y 0.18  max Y 0.27  scale [0.2, 1, 0.2]  rotate X 90  translate [-0.22, 0.22, 0] }
+        cylinder { min Y 0.18  max Y 0.27  scale [0.2, 1, 0.2]  rotate X 90  translate [0.22, 0.22, 0] }
+        cylinder { min Y 0.18  max Y 0.27  scale [0.2, 1, 0.2]  rotate X -90  translate [-0.22, 0.22, 0] }
+        cylinder { min Y 0.18  max Y 0.27  scale [0.2, 1, 0.2]  rotate X -90  translate [0.22, 0.22, 0] }
+    }
+}
+
+// A leg `length` long hanging from its pivot at the origin, its ski `long`, swung up aft by `folded` degrees.
+primitive ViperLeg(length, long, folded) -> group {
+    return group {
+        cylinder { min Y -0.55 * length  max Y 0.05  material ViperMetal  scale [0.2, 1, 0.2] }
+        cylinder { min Y -length  max Y -0.5 * length  material ViperMetal  scale [0.13, 1, 0.13] }
+        tube { radius 0.08 at [0.6, 0, 0]  radius 0.08 at [0.1, -0.6 * length, 0] }
+        cube { scale [0.25, 0.1, 0.22]  translate [0, -0.6 * length, 0] }
+        object ViperSki(long) { translate Y -length - 0.42 }
+        material ViperGray
+        rotate Z folded
+    }
+}
+
+// The ground the skis stand on, in feet under the water line.
+ViperGroundFeet = 2.4
+
+// -- The fighter --
+//
+// `gear` is how far its skis are down, nought to one; down, it stands on y = -ViperGround.  `canopy` is how far
+// its canopy is open, swung up about its back to thirty-five degrees.  `weathered` is how long it has flown, from
+// nought, factory clean, to one.  `thrust` lights its engines, nought to one.
+ViperGround = ViperGroundFeet * 0.3048
+
+primitive Viper(gear = 0, canopy = 0, weathered = 0, thrust = 0) -> group {
+    return group {
+        group {
+            difference {
+                object ViperHull(weathered)
+                object ViperCanopyShape(1.3, 0.85) { material ViperDark }
+                object ViperMouthSolid(-0.5, 2.5) { material ViperPanel }
+            }
+            object ViperGrille()
+            object ViperPilot()
+            object ViperCanopy() {
+                translate [-17.3, -4.75, 0]
+                rotate Z -35 * canopy
+                translate [17.3, 4.75, 0]
+            }
+            object ViperEngine(thrust, weathered) { translate Y 4.45 }
+            object ViperEngine(thrust, weathered) { translate [0, 1.75, 2.5] }
+            object ViperEngine(thrust, weathered) { translate [0, 1.75, -2.5] }
+            object ViperFin()
+            object ViperWing(weathered)
+            object ViperWing(weathered) { scale [1, 1, -1] }
+            object ViperCannon()
+            object ViperCannon() { scale [1, 1, -1] }
+            object ViperAft()
+            object ViperKeel()
+            if (gear > 0) {
+                // Each leg runs down from where it hangs to 0.42 over the ground, the ski's height.
+                folded = (1 - gear) * 90
+                object ViperLeg(0.40 + ViperGroundFeet - 0.42, 3.4, folded) { translate [8.0, 0.40, 0] }
+                object ViperLeg(0.30 + ViperGroundFeet - 0.42, 2.8, folded) { translate [24.0, 0.30, 2.5] }
+                object ViperLeg(0.30 + ViperGroundFeet - 0.42, 2.8, folded) { translate [24.0, 0.30, -2.5] }
+            }
+            weather {
+                grime weathered  color [0.20, 0.19, 0.18]
+                wear weathered * 0.35 to ViperMetal
+                radius 0.6
+            }
+        }
+        translate X -14
+        rotate Y 180
+        scale 0.3048
+    }
+}
+
+// -- The Cylon Raider -----------------------------------------------------------------------------------------
+//
+// **It is written in meters**: 15.4 across its wings and 12.3 from the edge of its nose to the end of its tail,
+// the full-size craft's 50.5 by 41 feet (Battlestar Wiki, after The Official Battlestar Galactica Blueprints of
+// 1978), and 3.2 from the bottom of its engines to the top of its window block.  **+X is its nose, +Y up and +Z
+// its port side**; the origin is the middle of its length and of its span, a meter over the flat of its belly.
+// It is drawn with that belly at y = 0, and lowered by RaiderMiddle at the end.
+//
+// Where the shape comes from: a three-view drawing (Shipschematics, at the-blueprints.com) measured for the plan,
+// the sections and the heights, scaled to the 50.5 feet of its span, and photographs of Moebius Models' licensed
+// 1/32 kit, which follows the studio miniature, built and painted (IPMS/USA's review): the window, the deck behind
+// it, the louvers, the engines' octagonal exhausts and the markings.  None of these is reproduced here.
+//
+// **Its plan is one oval**: half-ellipses about x = 1.45, where it is widest, 7.70 out either side, reaching 4.72
+// forward and 9.15 aft, cut off square at x = -4.6.  Every surface that runs out to that rim is a cone over it.
+// Call rho how far out a place is, one on the rim, along the line from the middle; a surface is y = apex - slope
+// rho, a conic stretched to the oval, so that any two of them meet exactly on the rim, an edge, wherever it runs.
+// The fore half takes cones stretched 4.72 forward and the aft half cones stretched 9.15 aft, and they meet where
+// both are 7.70 across.
+
+RaiderX0 = 1.45
+RaiderHalfSpan = 7.70
+RaiderFore = 4.72
+RaiderAft = 9.15
+RaiderMiddle = 1.0
+
+// Silver gray, in panels 1.6 by 1.1 as seen from above, their seams darker.
+RaiderHull = material {
+    pigment brick {
+        brick size [1.6, 40, 1.1]  mortar size 0.022
+        [0.47, 0.48, 0.49], [0.62, 0.63, 0.64]
+    }
+    diffuse 0.75  specular 0.45  shininess 70
+}
+RaiderPanel = material { pigment [0.50, 0.51, 0.52]  diffuse 0.75  specular 0.35  shininess 50 }
+RaiderDark = material { pigment [0.05, 0.05, 0.055]  diffuse 0.6  specular 0.2  shininess 30 }
+
+// Its markings: on top of each wing a black band following the rim a little inside it, from 0.85 to 0.93 of the
+// way out, and an outlined hexagon in green; under each wing a black band along its root.
+RaiderWingBand = path {
+    move to 1.45, -7.161  curve 3.874, -7.161, 5.84, -3.955 to 5.84, 0
+    curve 5.84, 3.955, 3.874, 7.161 to 1.45, 7.161
+    curve -3.25, 7.161, -7.06, 3.955 to -7.06, 0  curve -7.06, -3.955, -3.25, -7.161 to 1.45, -7.161  close
+    move to 1.45, -6.545  curve 3.666, -6.545, 5.462, -3.615 to 5.462, 0
+    curve 5.462, 3.615, 3.666, 6.545 to 1.45, 6.545
+    curve -2.846, 6.545, -6.327, 3.615 to -6.327, 0  curve -6.327, -3.615, -2.846, -6.545 to 1.45, -6.545  close
+}
+RaiderEmblems = path {
+    move to 0.09, 5.99  line to -0.145, 6.397  line to -0.615, 6.397  line to -0.85, 5.99
+    line to -0.615, 5.583  line to -0.145, 5.583  close
+    move to 0, 5.99  line to -0.19, 6.319  line to -0.57, 6.319  line to -0.76, 5.99
+    line to -0.57, 5.661  line to -0.19, 5.661  close
+    move to 0.09, -5.99  line to -0.145, -5.583  line to -0.615, -5.583  line to -0.85, -5.99
+    line to -0.615, -6.397  line to -0.145, -6.397  close
+    move to 0, -5.99  line to -0.19, -5.661  line to -0.57, -5.661  line to -0.76, -5.99
+    line to -0.57, -6.319  line to -0.19, -6.319  close
+}
+RaiderUnderBands = path {
+    move to 4.9, 4.75  line to -4.6, 4.75  line to -4.6, 5.2  line to 4.9, 5.2  close
+    move to 4.9, -4.75  line to -4.6, -4.75  line to -4.6, -5.2  line to 4.9, -5.2  close
+}
+
+// A wing's top and its underside are different cones, so each wears its own markings: a decal from above would
+// paint both.
+RaiderWingTop = material {
+    pigment brick {
+        brick size [1.6, 40, 1.1]  mortar size 0.022
+        [0.47, 0.48, 0.49], [0.62, 0.63, 0.64]
+    }
+    diffuse 0.75  specular 0.45  shininess 70
+    decal { path RaiderWingBand  color [0.09, 0.09, 0.10]  planar  min Y -2  max Y 4 }
+    decal { path RaiderEmblems  color [0.30, 0.85, 0.45]  planar  min Y -2  max Y 4 }
+}
+RaiderWingUnder = material {
+    pigment brick {
+        brick size [1.6, 40, 1.1]  mortar size 0.022
+        [0.47, 0.48, 0.49], [0.62, 0.63, 0.64]
+    }
+    diffuse 0.75  specular 0.45  shininess 70
+    decal { path RaiderUnderBands  color [0.09, 0.09, 0.10]  planar  min Y -2  max Y 4 }
+}
+
+// A cone over the rim, its semi-axis forward or aft `along`: what lies under y = apex - slope rho (`way` -1), or
+// what lies over y = apex + slope rho (`way` 1), down or up to `reach` from its apex.
+primitive RaiderCone(along, apex, slope, way, reach) -> conic {
+    return conic {
+        min Y 0  max Y reach
+        scale [along / slope, way, RaiderHalfSpan / slope]
+        translate [RaiderX0, apex, 0]
+    }
+}
+
+// What lies from `from` to `to` along x.
+primitive RaiderSpan(from, to) -> cube {
+    return cube { scale [(to - from) / 2, 6, 9]  translate [(to + from) / 2, 0, 0] }
+}
+
+// The body between the slots, 4.29 out either side: under y = 2.8 - 2.5 rho and over y = 1.5 rho - 1.2 and the
+// flat of the belly, so that its nose is an edge 0.3 up on the rim, with a broad arch across its top, 1.95 at the
+// middle and 1.6 at its sides.
+primitive RaiderBody() -> intersection {
+    return intersection {
+        union {
+            intersection {
+                object RaiderCone(RaiderFore, 2.8, 2.5, -1, 3.5)
+                object RaiderCone(RaiderFore, -1.2, 1.5, 1, 5.5)
+                object RaiderSpan(RaiderX0, 10)
+            }
+            intersection {
+                object RaiderCone(RaiderAft, 2.8, 2.5, -1, 3.5)
+                object RaiderCone(RaiderAft, -1.2, 1.5, 1, 5.5)
+                object RaiderSpan(-13, RaiderX0)
+            }
+        }
+        cylinder { min Y -7  max Y 7  scale [1.5, 1, 6.855]  rotate Z -90  translate Y 0.45 }
+        cube { scale [6, 2, 4.29]  translate [1.4, 2, 0] }
+        material RaiderHull
+    }
+}
+
+// The wings beyond the slots, from 4.70 out, drooping: under y = 2.56 - 2.97 rho and over y = 0.77 - 1.18 rho,
+// 0.7 thick at their roots and an edge on the rim, 0.41 under the belly.
+primitive RaiderWingHalf(along, from, to) -> intersection {
+    return intersection {
+        difference {
+            group { object RaiderCone(along, 2.56, 2.97, -1, 3.8)  material RaiderWingTop }
+            group { object RaiderCone(along, 0.77, 1.18, -1, 2.2)  material RaiderWingUnder }
+        }
+        object RaiderSpan(from, to)
+    }
+}
+
+primitive RaiderWings() -> intersection {
+    return intersection {
+        union {
+            object RaiderWingHalf(RaiderFore, RaiderX0, 10)
+            object RaiderWingHalf(RaiderAft, -13, RaiderX0)
+        }
+        union {
+            cube { scale [6, 3, 1.6]  translate [1.4, 1, 6.3] }
+            cube { scale [6, 3, 1.6]  translate [1.4, 1, -6.3] }
+        }
+    }
+}
+
+// The window block on the middle of its nose, its side and its front intersected, 2.43 high and 3 across its top.
+// The window is sunk into its slope, 33 degrees up from the nose: 1.72 across at its foot, 0.71 up, and 2.68 at
+// its top, 2.23 up, dark, with five bars running up it, fanned as its sides are.
+RaiderBlockSide = path {
+    move to 6.2, 0.3  line to 3.03, 2.43  line to -0.3, 2.43  line to -1.5, 1.7  line to -1.5, 0.3  close
+}
+RaiderBlockFront = path {
+    move to 2.72, 0.3  line to 1.49, 2.43  line to -1.49, 2.43  line to -2.72, 0.3  close
+}
+RaiderWindow = path {
+    move to 0.86, 0.71  line to 1.34, 2.23  line to -1.34, 2.23  line to -0.86, 0.71  close
+}
+
+primitive RaiderWindowPrism() -> extrusion {
+    return extrusion { path RaiderWindow  min Y 0  max Y 7  rotate X -90  rotate Y -90 }
+}
+
+primitive RaiderBlock() -> group {
+    return group {
+        difference {
+            intersection {
+                extrusion { path RaiderBlockSide  min Y -3  max Y 3  rotate X -90 }
+                extrusion { path RaiderBlockFront  min Y -2  max Y 7  rotate X -90  rotate Y -90 }
+                material RaiderHull
+            }
+            // A slab a third of a meter deep under the slope, in its frame: x down it, y out of it.
+            intersection {
+                object RaiderWindowPrism()
+                cube { scale [2.5, 0.4, 3]  translate Y 0.1  rotate Z -33.45  translate [4.48, 1.47, 0] }
+                material RaiderDark
+            }
+        }
+        intersection {
+            group {
+                for k in [0, 4] {
+                    cube {
+                        scale [1.45, 0.1, 0.045]  translate Y -0.18  shear [0, 0, 0, 0, -0.0731 * (k - 2), 0]
+                        translate Z 0.462 * (k - 2)
+                    }
+                }
+                rotate Z -33.45
+                translate [4.48, 1.47, 0]
+            }
+            object RaiderWindowPrism()
+            material RaiderPanel
+        }
+        // Its shoulders, either side of the window, and fittings on its top.
+        cube { material RaiderPanel  scale [0.75, 0.8, 0.38]  translate [3.15, 1.3, 1.98] }
+        cube { material RaiderPanel  scale [0.75, 0.8, 0.38]  translate [3.15, 1.3, -1.98] }
+        cube { material RaiderPanel  scale [0.6, 0.08, 0.5]  translate [1.6, 2.48, 0] }
+        cube { material RaiderPanel  scale [0.25, 0.12, 0.25]  translate [0.6, 2.5, 0.8] }
+        cube { material RaiderPanel  scale [0.25, 0.12, 0.25]  translate [0.6, 2.5, -0.8] }
+    }
+}
+
+// The deck behind the block, widening aft from 3.6 to 6.6 across, its edges bevelled, a spine down its middle, a
+// dome either side, the aerial across it; and beside it the louvers stepping down to the engines, five of them, a
+// dark slot under each.
+RaiderDeckPlan = path {
+    move to 0.2, 1.8  line to -2.5, 3.0  line to -4.6, 3.3  line to -4.6, -3.3  line to -2.5, -3.0
+    line to 0.2, -1.8  close
+}
+RaiderDeckRoof = path {
+    move to 3.6, 0.4  line to 3.6, 1.25  line to 1.7, 2.05  line to -1.7, 2.05  line to -3.6, 1.25
+    line to -3.6, 0.4  close
+}
+
+primitive RaiderLouvers() -> group {
+    return group {
+        for k in [0, 4] {
+            cube {
+                material RaiderHull
+                scale [0.28, (1.35 - 0.17 * k) / 2, 0.78]
+                translate [-2.06 - 0.56 * k, (2.35 - 0.17 * k) / 2, 3.37]
+            }
+            cube {
+                material RaiderDark  scale [0.03, 0.06, 0.76]  translate [-2.36 - 0.56 * k, 1.71 - 0.17 * k, 3.37]
+            }
+        }
+    }
+}
+
+primitive RaiderDeck() -> group {
+    return group {
+        intersection {
+            extrusion { path RaiderDeckPlan  min Y 0.4  max Y 2.2 }
+            extrusion { path RaiderDeckRoof  min Y -5  max Y 1  rotate X -90  rotate Y -90 }
+            material RaiderPanel
+        }
+        cube { material RaiderHull  scale [2.05, 0.1, 0.32]  translate [-2.35, 2.25, 0] }
+        for k in [0, 9] {
+            cube { material RaiderDark  scale [0.05, 0.03, 0.26]  translate [-0.6 - 0.4 * k, 2.36, 0] }
+        }
+        group {
+            sphere { scale 0.45 }
+            cylinder { min Y -0.1  max Y 0.08  scale [0.52, 1, 0.52] }
+            material RaiderHull
+            translate [-1.0, 2.05, 1.2]
+        }
+        group {
+            sphere { scale 0.45 }
+            cylinder { min Y -0.1  max Y 0.08  scale [0.52, 1, 0.52] }
+            material RaiderHull
+            translate [-1.0, 2.05, -1.2]
+        }
+        group {
+            cylinder { min Y 2.35  max Y 2.8  scale [0.05, 1, 0.05] }
+            cylinder { min Y -1.3  max Y 1.3  scale [0.045, 1, 0.045]  rotate X 90  translate Y 2.8 }
+            sphere { scale 0.1  translate [0, 2.8, 1.3] }
+            sphere { scale 0.1  translate [0, 2.8, -1.3] }
+            material RaiderPanel
+            translate X -3.4
+        }
+        object RaiderLouvers()
+        group { object RaiderLouvers()  scale [1, 1, -1] }
+    }
+}
+
+// The engines: a nacelle under either side of the body, 2 across and from 3.6 back to -4.4, an intake in its
+// front, and the housing it ends in, its exhaust an octagon 1.44 across sunk 0.35 into it and lit by `thrust`;
+// the tail between them, and a pod under the middle.
+RaiderOctagon = path {
+    move to 2.965, 0.445  line to 2.575, 0.835  line to 2.025, 0.835  line to 1.635, 0.445  line to 1.635, -0.105
+    line to 2.025, -0.495  line to 2.575, -0.495  line to 2.965, -0.105  close
+}
+
+primitive RaiderEngine(thrust) -> group {
+    return group {
+        cube { material RaiderPanel  scale [4.0, 0.51, 1.0]  translate [-0.4, -0.26, 2.3] }
+        cylinder {
+            min Y 3.5  max Y 3.62  material RaiderDark  scale [0.28, 1, 0.28]
+            rotate Z -90  translate [0, -0.35, 2.3]
+        }
+        difference {
+            cube { material RaiderHull  scale [0.7, 0.94, 0.85]  translate [-4.9, 0.17, 2.3] }
+            extrusion {
+                path RaiderOctagon  min Y -5.95  max Y -5.25  material RaiderDark  rotate X -90  rotate Y -90
+            }
+        }
+        extrusion {
+            path RaiderOctagon  min Y -5.27  max Y -5.25
+            material {
+                pigment [0.10 + 0.90 * thrust, 0.08 + 0.50 * thrust, 0.08 + 0.12 * thrust]
+                diffuse 0.7 - 0.5 * thrust
+                emission 1.4 * thrust
+            }
+            rotate X -90  rotate Y -90
+        }
+    }
+}
+
+primitive RaiderTail() -> group {
+    return group {
+        cylinder { min Y -6.05  max Y -3.8  material RaiderHull  scale [0.42, 1, 0.42] }
+        cylinder { min Y -6.1  max Y -6.0  material RaiderDark  scale [0.3, 1, 0.3] }
+        rotate Z -90
+        translate Y 0.75
+    }
+}
+
+// A laser cannon in the port slot, 0.65 up: its housing, and a barrel ringed three times to its muzzle at 5.0.
+primitive RaiderGun() -> group {
+    return group {
+        cylinder { min Y 0.6  max Y 3.4  scale [0.22, 1, 0.22] }
+        cylinder { min Y 3.4  max Y 4.95  scale [0.08, 1, 0.08] }
+        for k in [0, 2] {
+            cylinder { min Y 3.75 + 0.45 * k  max Y 3.85 + 0.45 * k  scale [0.14, 1, 0.14] }
+        }
+        cylinder { min Y 4.9  max Y 5.0  scale [0.11, 1, 0.11] }
+        material RaiderPanel
+        rotate Z -90
+        translate [0, 0.65, 4.5]
+    }
+}
+
+// -- The fighter --
+//
+// `thrust` lights its engines, nought to one.  Its cannons' muzzles are at [5.0, -0.35, +-4.5].
+primitive CylonRaider(thrust = 0) -> group {
+    return group {
+        object RaiderBody()
+        object RaiderWings()
+        object RaiderBlock()
+        object RaiderDeck()
+        object RaiderEngine(thrust)
+        group { object RaiderEngine(thrust)  scale [1, 1, -1] }
+        object RaiderTail()
+        cube { material RaiderPanel  scale [3.1, 0.32, 0.45]  translate [0.1, -0.27, 0] }
+        sphere { material RaiderPanel  scale [0.5, 0.32, 0.45]  translate [3.2, -0.27, 0] }
+        object RaiderGun()
+        group { object RaiderGun()  scale [1, 1, -1] }
+        translate Y -RaiderMiddle
+    }
+}

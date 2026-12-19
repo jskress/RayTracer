@@ -1,0 +1,1100 @@
+// The launch tube the Viper flies down, shared by down-the-launch-tube.igl and out-of-the-launch-tube.igl, after
+// the launch sequence of the original series: a cylinder walled off every TubeSpacing meters by bulkheads with a
+// stylized cutout of the Viper's outline as seen from ahead, a hand's breadth larger all round; a deck at the
+// cutout's foot with the launch rails; few pipes and little machinery, but boxes, a duct, a rack and a tank in
+// each section, as the screenshots of the sequence show; cool lamps between the bulkheads and red ones on their
+// launch sides; haze in the exhaust behind the Viper.
+//
+// Meters, the tube along +X, the Viper's middle at the origin passing through the bulkhead at TubeFirst.  A scene
+// including this sets which sections are lit (LitFrom to LitTo, counted from the Viper's bulkhead; the one
+// before them at Dim) and which bulkheads are lit red (RedFrom to RedTo): lighting only the sections in view keeps
+// a render to its time.
+
+import 'battlestar-galactica' { Viper }
+
+Speed = 1.5               // meters the Viper goes while the shutter is open
+
+background Black
+
+TubeRadius = 3.2
+TubeMiddle = 1.33
+TubeSpacing = 15
+TubeFirst = -1.0    // where the bulkhead the Viper is passing through stands
+DeckTop = -0.45
+
+TubeWall = material {
+    pigment planks {
+        plank size [2.4, 1.0, 1.0]
+        seam size 0.025
+        warp { X { y }  Y { atan2(z, x) * 3.2 }  Z { 0 } }
+        [0, [0.06, 0.06, 0.064], 0.5, [0.40, 0.40, 0.41], 1, [0.52, 0.52, 0.51]]
+    }
+    normal planks {
+        plank size [2.4, 1.0, 1.0]  seam size 0.025
+        warp { X { y }  Y { atan2(z, x) * 3.2 }  Z { 0 } }
+        depth 0.05
+    }
+    diffuse 0.8  specular 0.2  shininess 40
+}
+TubeSteel = material {
+    pigment bozo {
+        [0, [0.36, 0.365, 0.38], 0.5, [0.42, 0.425, 0.44], 1, [0.47, 0.47, 0.48]]
+        scale [0.6, 0.6, 0.6]
+    }
+    diffuse 0.8  specular 0.12  shininess 15
+}
+TubeCollar = material { pigment [0.50, 0.50, 0.51]  diffuse 0.8  specular 0.15  shininess 20 }
+TubeDeck = material {
+    pigment planks {
+        plank size [3.0, 1.0, 1.2]
+        seam size 0.02
+        [0, [0.05, 0.05, 0.055], 0.5, [0.26, 0.26, 0.27], 1, [0.32, 0.32, 0.33]]
+    }
+    diffuse 0.8  specular 0.2  shininess 30
+}
+TubeRail = material { pigment [0.62, 0.63, 0.65]  diffuse 0.6  specular 0.6  shininess 120 }
+TubeRoller = material { pigment [0.70, 0.70, 0.69]  diffuse 0.8  specular 0.25  shininess 30 }
+TubePipe = material { pigment [0.30, 0.30, 0.31]  diffuse 0.7  specular 0.5  shininess 80 }
+TubeLamp = material { pigment [0.80, 0.95, 1.0]  emission 6  diffuse 0.2 }
+TubeRedLamp = material { pigment [1.0, 0.15, 0.08]  emission 6  diffuse 0.2 }
+TubeDark = material { pigment [0.03, 0.03, 0.035]  diffuse 0.6 }
+TubeWhite = material { pigment [0.70, 0.70, 0.68]  diffuse 0.8  specular 0.2  shininess 30 }
+TubePanel = material { pigment [0.58, 0.58, 0.57]  diffuse 0.8  specular 0.15  shininess 20 }
+TubeRed = material { pigment [0.60, 0.06, 0.04]  diffuse 0.7  specular 0.5  shininess 60 }
+
+// A bulkhead: a plate a foot thick filling the tube, its cutout the original launch sequence's -- a tall wedge
+// narrowing to a slot for the fin, short shoulders, a notch, upright sides, lower sides out to the deck --
+// rimmed by a slim collar; cut into squares half a meter across so that a ray asks only the few it passes near.
+// The squares were cut from the outline by a script, so their numbers are not to be edited by hand.
+primitive TubeBulkhead() -> group {
+    return group {
+        group {
+            material TubeSteel
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.501, -0.671  line to -2.999, -0.671  line to -2.999, -0.169  line to -3.501, -0.169  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.501, -0.171  line to -2.999, -0.171  line to -2.999, 0.331  line to -3.501, 0.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.501, 0.329  line to -2.999, 0.329  line to -2.999, 0.831  line to -3.501, 0.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.501, 0.829  line to -2.999, 0.829  line to -2.999, 1.331  line to -3.501, 1.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.501, 1.329  line to -2.999, 1.329  line to -2.999, 1.831  line to -3.501, 1.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.501, 1.829  line to -2.999, 1.829  line to -2.999, 2.331  line to -3.501, 2.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.501, 2.329  line to -2.999, 2.329  line to -2.999, 2.831  line to -3.501, 2.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.501, 2.829  line to -2.999, 2.829  line to -2.999, 3.331  line to -3.501, 3.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.001, -1.171  line to -2.499, -1.171  line to -2.499, -0.669  line to -3.001, -0.669  close } }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -2.5025, -0.6710  line to -2.9975, -0.6710  line to -3.0010, -0.6675
+                    line to -3.0010, -0.1725  line to -2.9975, -0.1690  line to -2.5025, -0.1690
+                    line to -2.4990, -0.1725  line to -2.4991, -0.2725  line to -2.6275, -0.4421
+                    line to -2.6328, -0.4525  line to -2.6359, -0.4675  line to -2.6344, -0.4825
+                    line to -2.6278, -0.4975  line to -2.6175, -0.5088  line to -2.6025, -0.5172
+                    line to -2.5875, -0.5200  line to -2.5025, -0.5200  line to -2.4994, -0.5225
+                    line to -2.4990, -0.6675  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -2.5025, -0.5200  line to -2.5875, -0.5200  line to -2.6025, -0.5172
+                    line to -2.6175, -0.5088  line to -2.6275, -0.4979  line to -2.6328, -0.4875
+                    line to -2.6359, -0.4725  line to -2.6344, -0.4575  line to -2.6278, -0.4425
+                    line to -2.5025, -0.2780  line to -2.4990, -0.2875  line to -2.5002, -0.3575
+                    line to -2.5841, -0.4675  line to -2.5775, -0.4700  line to -2.5025, -0.4700
+                    line to -2.4994, -0.4725  line to -2.4990, -0.4775  line to -2.4994, -0.5175  close
+                }
+            }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.001, -0.171  line to -2.499, -0.171  line to -2.499, 0.331  line to -3.001, 0.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.001, 0.329  line to -2.499, 0.329  line to -2.499, 0.831  line to -3.001, 0.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.001, 0.829  line to -2.499, 0.829  line to -2.499, 1.331  line to -3.001, 1.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.001, 1.329  line to -2.499, 1.329  line to -2.499, 1.831  line to -3.001, 1.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.001, 1.829  line to -2.499, 1.829  line to -2.499, 2.331  line to -3.001, 2.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.001, 2.329  line to -2.499, 2.329  line to -2.499, 2.831  line to -3.001, 2.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.001, 2.829  line to -2.499, 2.829  line to -2.499, 3.331  line to -3.001, 3.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -3.001, 3.329  line to -2.499, 3.329  line to -2.499, 3.831  line to -3.001, 3.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.501, -1.671  line to -1.999, -1.671  line to -1.999, -1.169  line to -2.501, -1.169  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.501, -1.171  line to -1.999, -1.171  line to -1.999, -0.669  line to -2.501, -0.669  close } }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -2.4975, -0.2714  line to -2.5010, -0.2625  line to -2.5010, -0.1725
+                    line to -2.4975, -0.1690  line to -2.4275, -0.1690  line to -2.4225, -0.1716  close
+                    move to -2.0025, -0.6710  line to -2.4975, -0.6710  line to -2.5010, -0.6675
+                    line to -2.5006, -0.5225  line to -2.4975, -0.5200  line to -2.0025, -0.5200
+                    line to -1.9994, -0.5225  line to -1.9990, -0.5275  line to -1.9990, -0.6675  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -2.4975, -0.3539  line to -2.5010, -0.3475  line to -2.5010, -0.2775
+                    line to -2.4983, -0.2725  line to -2.4175, -0.1690  line to -2.3625, -0.1693
+                    line to -2.3592, -0.1725  close
+                    move to -2.0025, -0.5200  line to -2.4975, -0.5200  line to -2.5006, -0.5175
+                    line to -2.5010, -0.5125  line to -2.5006, -0.4725  line to -2.4975, -0.4700
+                    line to -2.0025, -0.4700  line to -1.9994, -0.4725  line to -1.9990, -0.4775
+                    line to -1.9994, -0.5175  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -2.4225, -0.1710  line to -2.4975, -0.1710  line to -2.5010, -0.1675
+                    line to -2.5010, 0.3275  line to -2.4975, 0.3310  line to -2.0425, 0.3298
+                    line to -2.0410, 0.3275  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -2.3575, -0.1701  line to -2.4125, -0.1710  line to -2.4183, -0.1675
+                    line to -2.0410, 0.3275  line to -2.0375, 0.3307  line to -2.0025, 0.3310
+                    line to -1.9990, 0.3275  line to -1.9990, 0.3025  line to -2.0009, 0.2975  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -2.0375, 0.3320  line to -2.0425, 0.3290  line to -2.4975, 0.3290
+                    line to -2.5010, 0.3325  line to -2.5010, 0.8275  line to -2.4975, 0.8310
+                    line to -2.0025, 0.8310  line to -1.9990, 0.8275  line to -1.9993, 0.3825  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -2.0025, 0.3290  line to -2.0325, 0.3290  line to -2.0371, 0.3325
+                    line to -2.0025, 0.3779  line to -1.9991, 0.3725  line to -1.9990, 0.3675
+                    line to -1.9990, 0.3325  close
+                }
+            }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.501, 0.829  line to -1.999, 0.829  line to -1.999, 1.331  line to -2.501, 1.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.501, 1.329  line to -1.999, 1.329  line to -1.999, 1.831  line to -2.501, 1.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.501, 1.829  line to -1.999, 1.829  line to -1.999, 2.331  line to -2.501, 2.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.501, 2.329  line to -1.999, 2.329  line to -1.999, 2.831  line to -2.501, 2.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.501, 2.829  line to -1.999, 2.829  line to -1.999, 3.331  line to -2.501, 3.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.501, 3.329  line to -1.999, 3.329  line to -1.999, 3.831  line to -2.501, 3.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.501, 3.829  line to -1.999, 3.829  line to -1.999, 4.331  line to -2.501, 4.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.001, -2.171  line to -1.499, -2.171  line to -1.499, -1.669  line to -2.001, -1.669  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.001, -1.671  line to -1.499, -1.671  line to -1.499, -1.169  line to -2.001, -1.169  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.001, -1.171  line to -1.499, -1.171  line to -1.499, -0.669  line to -2.001, -0.669  close } }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -1.5025, -0.6710  line to -1.9975, -0.6710  line to -2.0010, -0.6675
+                    line to -2.0006, -0.5225  line to -1.9975, -0.5200  line to -1.5025, -0.5200
+                    line to -1.4994, -0.5225  line to -1.4990, -0.5275  line to -1.4990, -0.6675  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -1.5025, -0.5200  line to -1.9975, -0.5200  line to -2.0006, -0.5175
+                    line to -2.0010, -0.5125  line to -2.0006, -0.4725  line to -1.9975, -0.4700
+                    line to -1.5025, -0.4700  line to -1.4994, -0.4725  line to -1.4990, -0.4775
+                    line to -1.4994, -0.5175  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -1.9975, 0.3020  line to -2.0009, 0.3075  line to -2.0010, 0.3275
+                    line to -1.9975, 0.3310  line to -1.9825, 0.3310  line to -1.9781, 0.3275  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -1.9975, 0.3845  line to -2.0010, 0.3925  line to -2.0010, 0.8275
+                    line to -1.9975, 0.8310  line to -1.6625, 0.8304  line to -1.6598, 0.8275  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -1.9775, 0.3293  line to -1.9975, 0.3290  line to -2.0010, 0.3325
+                    line to -2.0010, 0.3775  line to -1.9990, 0.3825  line to -1.6575, 0.8303
+                    line to -1.6025, 0.8310  line to -1.5975, 0.8286  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -1.6575, 0.8305  line to -1.6625, 0.8290  line to -1.9975, 0.8290
+                    line to -2.0010, 0.8325  line to -2.0010, 1.3275  line to -1.9975, 1.3310
+                    line to -1.5025, 1.3310  line to -1.4990, 1.3275  line to -1.4997, 1.0375  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -1.5975, 0.8290  line to -1.6525, 0.8293  line to -1.6560, 0.8325
+                    line to -1.5025, 1.0339  line to -1.4990, 1.0275  line to -1.4990, 0.9575  close
+                }
+            }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.001, 1.329  line to -1.499, 1.329  line to -1.499, 1.831  line to -2.001, 1.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.001, 1.829  line to -1.499, 1.829  line to -1.499, 2.331  line to -2.001, 2.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.001, 2.329  line to -1.499, 2.329  line to -1.499, 2.831  line to -2.001, 2.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.001, 2.829  line to -1.499, 2.829  line to -1.499, 3.331  line to -2.001, 3.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.001, 3.329  line to -1.499, 3.329  line to -1.499, 3.831  line to -2.001, 3.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.001, 3.829  line to -1.499, 3.829  line to -1.499, 4.331  line to -2.001, 4.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -2.001, 4.329  line to -1.499, 4.329  line to -1.499, 4.831  line to -2.001, 4.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -1.501, -2.171  line to -0.999, -2.171  line to -0.999, -1.669  line to -1.501, -1.669  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -1.501, -1.671  line to -0.999, -1.671  line to -0.999, -1.169  line to -1.501, -1.169  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -1.501, -1.171  line to -0.999, -1.171  line to -0.999, -0.669  line to -1.501, -0.669  close } }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -1.0025, -0.6710  line to -1.4975, -0.6710  line to -1.5010, -0.6675
+                    line to -1.5006, -0.5225  line to -1.4975, -0.5200  line to -1.0025, -0.5200
+                    line to -0.9994, -0.5225  line to -0.9990, -0.5275  line to -0.9990, -0.6675  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -1.0025, -0.5200  line to -1.4975, -0.5200  line to -1.5006, -0.5175
+                    line to -1.5010, -0.5125  line to -1.5006, -0.4725  line to -1.4975, -0.4700
+                    line to -1.0025, -0.4700  line to -0.9994, -0.4725  line to -0.9990, -0.4775
+                    line to -0.9994, -0.5175  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -1.4975, 1.0404  line to -1.5010, 1.0475  line to -1.5010, 1.3275
+                    line to -1.4975, 1.3310  line to -1.3825, 1.3310  line to -1.3790, 1.3275
+                    line to -1.3790, 1.1975  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -1.4975, 0.9580  line to -1.5010, 0.9675  line to -1.4997, 1.0375
+                    line to -1.3790, 1.1975  line to -1.3790, 1.3275  line to -1.3725, 1.3310
+                    line to -1.3325, 1.3310  line to -1.3290, 1.3275  line to -1.3301, 1.1775  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -1.3825, 1.3290  line to -1.4975, 1.3290  line to -1.5010, 1.3325
+                    line to -1.5010, 1.8275  line to -1.4975, 1.8310  line to -1.3625, 1.8310
+                    line to -1.3577, 1.8275  line to -1.3726, 1.8075  line to -1.3788, 1.7875
+                    line to -1.3790, 1.3325  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -1.3325, 1.3290  line to -1.3725, 1.3290  line to -1.3790, 1.3325
+                    line to -1.3788, 1.7875  line to -1.3725, 1.8076  line to -1.3575, 1.8278
+                    line to -1.3525, 1.8310  line to -1.3025, 1.8310  line to -1.2975, 1.8306
+                    line to -1.2943, 1.8275  line to -1.3290, 1.7825  line to -1.3290, 1.3325  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -1.3575, 1.8292  line to -1.4975, 1.8290  line to -1.5010, 1.8325
+                    line to -1.5010, 2.3275  line to -1.4975, 2.3310  line to -1.0025, 2.3310
+                    line to -0.9990, 2.3275  line to -0.9990, 2.0375  line to -1.0032, 2.0325
+                    line to -1.2625, 1.9440  line to -1.2758, 1.9325  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -1.2925, 1.8299  line to -1.3475, 1.8290  line to -1.3538, 1.8325
+                    line to -1.2758, 1.9325  line to -1.2648, 1.9425  line to -1.2525, 1.9485
+                    line to -1.0018, 2.0325  line to -0.9990, 2.0275  line to -0.9990, 1.9875
+                    line to -0.9994, 1.9825  line to -1.0025, 1.9800  line to -1.2375, 1.9001  close
+                }
+            }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -1.501, 2.329  line to -0.999, 2.329  line to -0.999, 2.831  line to -1.501, 2.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -1.501, 2.829  line to -0.999, 2.829  line to -0.999, 3.331  line to -1.501, 3.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -1.501, 3.329  line to -0.999, 3.329  line to -0.999, 3.831  line to -1.501, 3.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -1.501, 3.829  line to -0.999, 3.829  line to -0.999, 4.331  line to -1.501, 4.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -1.501, 4.329  line to -0.999, 4.329  line to -0.999, 4.831  line to -1.501, 4.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -1.001, -2.171  line to -0.499, -2.171  line to -0.499, -1.669  line to -1.001, -1.669  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -1.001, -1.671  line to -0.499, -1.671  line to -0.499, -1.169  line to -1.001, -1.169  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -1.001, -1.171  line to -0.499, -1.171  line to -0.499, -0.669  line to -1.001, -0.669  close } }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -0.5025, -0.6710  line to -0.9975, -0.6710  line to -1.0010, -0.6675
+                    line to -1.0006, -0.5225  line to -0.9975, -0.5200  line to -0.5025, -0.5200
+                    line to -0.4994, -0.5225  line to -0.4990, -0.5275  line to -0.4990, -0.6675  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -0.5025, -0.5200  line to -0.9975, -0.5200  line to -1.0006, -0.5175
+                    line to -1.0010, -0.5125  line to -1.0006, -0.4725  line to -0.9975, -0.4700
+                    line to -0.5025, -0.4700  line to -0.4994, -0.4725  line to -0.4990, -0.4775
+                    line to -0.4994, -0.5175  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -0.9925, 2.0361  line to -0.9975, 2.0344  line to -1.0008, 2.0375
+                    line to -1.0010, 2.0425  line to -1.0010, 2.3275  line to -0.9975, 2.3310
+                    line to -0.7925, 2.3310  line to -0.7886, 2.3275  line to -0.8908, 2.0725
+                    line to -0.8975, 2.0681  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -0.9975, 1.9817  line to -1.0010, 1.9875  line to -1.0002, 2.0325
+                    line to -0.8975, 2.0681  line to -0.8908, 2.0725  line to -0.7875, 2.3295
+                    line to -0.7375, 2.3307  line to -0.7347, 2.3275  line to -0.8531, 2.0325
+                    line to -0.8575, 2.0288  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -0.7875, 2.3307  line to -0.7925, 2.3290  line to -0.9975, 2.3290
+                    line to -1.0010, 2.3325  line to -1.0010, 2.8275  line to -0.9975, 2.8310
+                    line to -0.5925, 2.8310  line to -0.5881, 2.8275  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -0.7375, 2.3290  line to -0.7825, 2.3290  line to -0.7865, 2.3325
+                    line to -0.5875, 2.8288  line to -0.5825, 2.8310  line to -0.5375, 2.8309
+                    line to -0.5342, 2.8275  line to -0.7325, 2.3330  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -0.5875, 2.8301  line to -0.9975, 2.8290  line to -1.0010, 2.8325
+                    line to -1.0010, 3.3275  line to -0.9975, 3.3310  line to -0.5025, 3.3310
+                    line to -0.4990, 3.3275  line to -0.4998, 3.0475  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -0.5325, 2.8317  line to -0.5375, 2.8290  line to -0.5825, 2.8291
+                    line to -0.5861, 2.8325  line to -0.5025, 3.0409  line to -0.4991, 3.0325
+                    line to -0.4990, 2.9175  close
+                }
+            }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -1.001, 3.329  line to -0.499, 3.329  line to -0.499, 3.831  line to -1.001, 3.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -1.001, 3.829  line to -0.499, 3.829  line to -0.499, 4.331  line to -1.001, 4.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -1.001, 4.329  line to -0.499, 4.329  line to -0.499, 4.831  line to -1.001, 4.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -0.501, -2.171  line to 0.001, -2.171  line to 0.001, -1.669  line to -0.501, -1.669  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -0.501, -1.671  line to 0.001, -1.671  line to 0.001, -1.169  line to -0.501, -1.169  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -0.501, -1.171  line to 0.001, -1.171  line to 0.001, -0.669  line to -0.501, -0.669  close } }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -0.0025, -0.6710  line to -0.4975, -0.6710  line to -0.5010, -0.6675
+                    line to -0.5006, -0.5225  line to -0.4975, -0.5200  line to -0.0025, -0.5200
+                    line to 0.0006, -0.5225  line to 0.0010, -0.5275  line to 0.0010, -0.6675  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -0.0025, -0.5200  line to -0.4975, -0.5200  line to -0.5006, -0.5175
+                    line to -0.5010, -0.5125  line to -0.5006, -0.4725  line to -0.4975, -0.4700
+                    line to -0.0025, -0.4700  line to 0.0006, -0.4725  line to 0.0010, -0.4775
+                    line to 0.0006, -0.5175  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -0.4975, 3.0533  line to -0.5010, 3.0625  line to -0.5010, 3.3275
+                    line to -0.4975, 3.3310  line to -0.3925, 3.3310  line to -0.3876, 3.3275  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -0.4975, 2.9190  line to -0.5010, 2.9325  line to -0.4998, 3.0475
+                    line to -0.3875, 3.3276  line to -0.3825, 3.3310  line to -0.3375, 3.3310
+                    line to -0.3337, 3.3275  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -0.3875, 3.3298  line to -0.4975, 3.3290  line to -0.5010, 3.3325
+                    line to -0.5010, 3.8275  line to -0.4975, 3.8310  line to -0.2725, 3.8306
+                    line to -0.2700, 3.8275  line to -0.2700, 3.6225  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -0.3325, 3.3308  line to -0.3375, 3.3290  line to -0.3775, 3.3290
+                    line to -0.3825, 3.3292  line to -0.3856, 3.3325  line to -0.2700, 3.6225
+                    line to -0.2700, 3.8275  line to -0.2675, 3.8306  line to -0.2625, 3.8310
+                    line to -0.2225, 3.8306  line to -0.2200, 3.8275  line to -0.2200, 3.6125  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to -0.2725, 3.8294  line to -0.4975, 3.8290  line to -0.5010, 3.8325
+                    line to -0.5010, 4.3275  line to -0.4975, 4.3310  line to -0.0025, 4.3310
+                    line to 0.0010, 4.3275  line to 0.0006, 4.0525  line to -0.0025, 4.0500
+                    line to -0.2225, 4.0499  line to -0.2375, 4.0468  line to -0.2525, 4.0380
+                    line to -0.2646, 4.0225  line to -0.2699, 4.0025  line to -0.2700, 3.8325  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to -0.2225, 3.8294  line to -0.2625, 3.8290  line to -0.2675, 3.8294
+                    line to -0.2700, 3.8325  line to -0.2699, 4.0025  line to -0.2646, 4.0225
+                    line to -0.2531, 4.0375  line to -0.2375, 4.0468  line to -0.2225, 4.0499
+                    line to -0.0025, 4.0500  line to 0.0006, 4.0475  line to 0.0010, 4.0075
+                    line to 0.0006, 4.0025  line to -0.0025, 4.0000  line to -0.2175, 4.0000
+                    line to -0.2200, 3.9975  line to -0.2200, 3.8325  close
+                }
+            }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -0.501, 4.329  line to 0.001, 4.329  line to 0.001, 4.831  line to -0.501, 4.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -0.001, -2.171  line to 0.501, -2.171  line to 0.501, -1.669  line to -0.001, -1.669  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -0.001, -1.671  line to 0.501, -1.671  line to 0.501, -1.169  line to -0.001, -1.169  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -0.001, -1.171  line to 0.501, -1.171  line to 0.501, -0.669  line to -0.001, -0.669  close } }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 0.4975, -0.6710  line to 0.0025, -0.6710  line to -0.0010, -0.6675
+                    line to -0.0006, -0.5225  line to 0.0025, -0.5200  line to 0.4975, -0.5200
+                    line to 0.5006, -0.5225  line to 0.5010, -0.5275  line to 0.5010, -0.6675  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 0.4975, -0.5200  line to 0.0025, -0.5200  line to -0.0006, -0.5175
+                    line to -0.0010, -0.5125  line to -0.0006, -0.4725  line to 0.0025, -0.4700
+                    line to 0.4975, -0.4700  line to 0.5006, -0.4725  line to 0.5010, -0.4775
+                    line to 0.5006, -0.5175  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 0.4975, 3.0533  line to 0.3876, 3.3275  line to 0.3925, 3.3310
+                    line to 0.4975, 3.3310  line to 0.5010, 3.3275  line to 0.5010, 3.0625  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 0.4975, 2.9190  line to 0.3337, 3.3275  line to 0.3375, 3.3310
+                    line to 0.3825, 3.3310  line to 0.3875, 3.3276  line to 0.4998, 3.0475
+                    line to 0.5010, 2.9325  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 0.4975, 3.3290  line to 0.3925, 3.3290  line to 0.3875, 3.3298
+                    line to 0.3856, 3.3325  line to 0.2700, 3.6225  line to 0.2700, 3.8275
+                    line to 0.2725, 3.8306  line to 0.4975, 3.8310  line to 0.5010, 3.8275
+                    line to 0.5010, 3.3325  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 0.3825, 3.3292  line to 0.3375, 3.3290  line to 0.3325, 3.3308
+                    line to 0.2214, 3.6075  line to 0.2200, 3.8275  line to 0.2225, 3.8306
+                    line to 0.2625, 3.8310  line to 0.2675, 3.8306  line to 0.2700, 3.8275
+                    line to 0.2700, 3.6225  line to 0.3856, 3.3325  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 0.4975, 3.8290  line to 0.2725, 3.8294  line to 0.2700, 3.8325
+                    line to 0.2694, 4.0075  line to 0.2617, 4.0275  line to 0.2531, 4.0375
+                    line to 0.2425, 4.0446  line to 0.2225, 4.0499  line to 0.0025, 4.0500
+                    line to -0.0006, 4.0525  line to -0.0010, 4.3275  line to 0.0025, 4.3310
+                    line to 0.4975, 4.3310  line to 0.5010, 4.3275  line to 0.5010, 3.8325  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 0.2675, 3.8294  line to 0.2275, 3.8290  line to 0.2225, 3.8294
+                    line to 0.2200, 3.8325  line to 0.2200, 3.9975  line to 0.2175, 4.0000
+                    line to 0.0025, 4.0000  line to -0.0006, 4.0025  line to -0.0010, 4.0075
+                    line to -0.0006, 4.0475  line to 0.0025, 4.0500  line to 0.2225, 4.0499
+                    line to 0.2375, 4.0468  line to 0.2525, 4.0380  line to 0.2646, 4.0225
+                    line to 0.2699, 4.0025  line to 0.2700, 3.8325  close
+                }
+            }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to -0.001, 4.329  line to 0.501, 4.329  line to 0.501, 4.831  line to -0.001, 4.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 0.499, -2.171  line to 1.001, -2.171  line to 1.001, -1.669  line to 0.499, -1.669  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 0.499, -1.671  line to 1.001, -1.671  line to 1.001, -1.169  line to 0.499, -1.169  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 0.499, -1.171  line to 1.001, -1.171  line to 1.001, -0.669  line to 0.499, -0.669  close } }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 0.9975, -0.6710  line to 0.5025, -0.6710  line to 0.4990, -0.6675
+                    line to 0.4994, -0.5225  line to 0.5025, -0.5200  line to 0.9975, -0.5200
+                    line to 1.0006, -0.5225  line to 1.0010, -0.5275  line to 1.0010, -0.6675  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 0.9975, -0.5200  line to 0.5025, -0.5200  line to 0.4994, -0.5175
+                    line to 0.4990, -0.5125  line to 0.4994, -0.4725  line to 0.5025, -0.4700
+                    line to 0.9975, -0.4700  line to 1.0006, -0.4725  line to 1.0010, -0.4775
+                    line to 1.0006, -0.5175  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 0.9975, 2.0344  line to 0.8975, 2.0681  line to 0.8908, 2.0725
+                    line to 0.7886, 2.3275  line to 0.7925, 2.3310  line to 0.9975, 2.3310
+                    line to 1.0010, 2.3275  line to 1.0010, 2.0425  line to 1.0008, 2.0375  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 0.9975, 1.9817  line to 0.8575, 2.0288  line to 0.8531, 2.0325
+                    line to 0.7347, 2.3275  line to 0.7375, 2.3307  line to 0.7875, 2.3295
+                    line to 0.8908, 2.0725  line to 0.8975, 2.0681  line to 1.0002, 2.0325
+                    line to 1.0010, 1.9875  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 0.9975, 2.3290  line to 0.7925, 2.3290  line to 0.7875, 2.3307
+                    line to 0.5881, 2.8275  line to 0.5925, 2.8310  line to 0.9975, 2.8310
+                    line to 1.0010, 2.8275  line to 1.0010, 2.3325  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 0.7825, 2.3290  line to 0.7375, 2.3290  line to 0.7325, 2.3330
+                    line to 0.5342, 2.8275  line to 0.5375, 2.8309  line to 0.5825, 2.8310
+                    line to 0.5875, 2.8288  line to 0.7846, 2.3375  line to 0.7865, 2.3325  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 0.9975, 2.8290  line to 0.5875, 2.8301  line to 0.4998, 3.0475
+                    line to 0.4990, 3.3275  line to 0.5025, 3.3310  line to 0.9975, 3.3310
+                    line to 1.0010, 3.3275  line to 1.0010, 2.8325  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 0.5825, 2.8291  line to 0.5375, 2.8290  line to 0.5325, 2.8317
+                    line to 0.5001, 2.9125  line to 0.4990, 3.0275  line to 0.5025, 3.0409
+                    line to 0.5861, 2.8325  close
+                }
+            }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 0.499, 3.329  line to 1.001, 3.329  line to 1.001, 3.831  line to 0.499, 3.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 0.499, 3.829  line to 1.001, 3.829  line to 1.001, 4.331  line to 0.499, 4.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 0.499, 4.329  line to 1.001, 4.329  line to 1.001, 4.831  line to 0.499, 4.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 0.999, -2.171  line to 1.501, -2.171  line to 1.501, -1.669  line to 0.999, -1.669  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 0.999, -1.671  line to 1.501, -1.671  line to 1.501, -1.169  line to 0.999, -1.169  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 0.999, -1.171  line to 1.501, -1.171  line to 1.501, -0.669  line to 0.999, -0.669  close } }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 1.4975, -0.6710  line to 1.0025, -0.6710  line to 0.9990, -0.6675
+                    line to 0.9994, -0.5225  line to 1.0025, -0.5200  line to 1.4975, -0.5200
+                    line to 1.5006, -0.5225  line to 1.5010, -0.5275  line to 1.5010, -0.6675  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 1.4975, -0.5200  line to 1.0025, -0.5200  line to 0.9994, -0.5175
+                    line to 0.9990, -0.5125  line to 0.9994, -0.4725  line to 1.0025, -0.4700
+                    line to 1.4975, -0.4700  line to 1.5006, -0.4725  line to 1.5010, -0.4775
+                    line to 1.5006, -0.5175  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 1.4975, 1.0404  line to 1.3790, 1.1975  line to 1.3790, 1.3275
+                    line to 1.3825, 1.3310  line to 1.4975, 1.3310  line to 1.5010, 1.3275
+                    line to 1.5010, 1.0475  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 1.4975, 0.9580  line to 1.3301, 1.1775  line to 1.3290, 1.3275
+                    line to 1.3325, 1.3310  line to 1.3725, 1.3310  line to 1.3790, 1.3275
+                    line to 1.3790, 1.1975  line to 1.4997, 1.0375  line to 1.5010, 0.9675  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 1.4975, 1.3290  line to 1.3825, 1.3290  line to 1.3790, 1.3325
+                    line to 1.3790, 1.7825  line to 1.3750, 1.8025  line to 1.3577, 1.8275
+                    line to 1.3625, 1.8310  line to 1.4975, 1.8310  line to 1.5010, 1.8275
+                    line to 1.5010, 1.3325  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 1.3775, 1.3300  line to 1.3325, 1.3290  line to 1.3290, 1.3325
+                    line to 1.3290, 1.7825  line to 1.2943, 1.8275  line to 1.2975, 1.8306
+                    line to 1.3525, 1.8310  line to 1.3575, 1.8278  line to 1.3693, 1.8125
+                    line to 1.3781, 1.7925  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 1.4975, 1.8290  line to 1.3575, 1.8292  line to 1.2758, 1.9325
+                    line to 1.2625, 1.9440  line to 1.0025, 2.0328  line to 0.9990, 2.0375
+                    line to 0.9990, 2.3275  line to 1.0025, 2.3310  line to 1.4975, 2.3310
+                    line to 1.5010, 2.3275  line to 1.5010, 1.8325  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 1.3525, 1.8305  line to 1.2925, 1.8299  line to 1.2375, 1.9001
+                    line to 1.0025, 1.9800  line to 0.9994, 1.9825  line to 0.9990, 1.9875
+                    line to 0.9990, 2.0275  line to 1.0025, 2.0327  line to 1.2625, 1.9440
+                    line to 1.2775, 1.9304  line to 1.3538, 1.8325  close
+                }
+            }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 0.999, 2.329  line to 1.501, 2.329  line to 1.501, 2.831  line to 0.999, 2.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 0.999, 2.829  line to 1.501, 2.829  line to 1.501, 3.331  line to 0.999, 3.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 0.999, 3.329  line to 1.501, 3.329  line to 1.501, 3.831  line to 0.999, 3.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 0.999, 3.829  line to 1.501, 3.829  line to 1.501, 4.331  line to 0.999, 4.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 0.999, 4.329  line to 1.501, 4.329  line to 1.501, 4.831  line to 0.999, 4.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.499, -2.171  line to 2.001, -2.171  line to 2.001, -1.669  line to 1.499, -1.669  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.499, -1.671  line to 2.001, -1.671  line to 2.001, -1.169  line to 1.499, -1.169  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.499, -1.171  line to 2.001, -1.171  line to 2.001, -0.669  line to 1.499, -0.669  close } }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 1.9975, -0.6710  line to 1.5025, -0.6710  line to 1.4990, -0.6675
+                    line to 1.4994, -0.5225  line to 1.5025, -0.5200  line to 1.9975, -0.5200
+                    line to 2.0006, -0.5225  line to 2.0010, -0.5275  line to 2.0010, -0.6675  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 1.9975, -0.5200  line to 1.5025, -0.5200  line to 1.4994, -0.5175
+                    line to 1.4990, -0.5125  line to 1.4994, -0.4725  line to 1.5025, -0.4700
+                    line to 1.9975, -0.4700  line to 2.0006, -0.4725  line to 2.0010, -0.4775
+                    line to 2.0006, -0.5175  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 1.9975, 0.3020  line to 1.9781, 0.3275  line to 1.9825, 0.3310
+                    line to 1.9975, 0.3310  line to 2.0010, 0.3275  line to 2.0009, 0.3075  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 1.9975, 0.3845  line to 1.6598, 0.8275  line to 1.6625, 0.8304
+                    line to 1.9975, 0.8310  line to 2.0010, 0.8275  line to 2.0010, 0.3925  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 1.9975, 0.3290  line to 1.9775, 0.3293  line to 1.9743, 0.3325
+                    line to 1.5975, 0.8286  line to 1.6025, 0.8310  line to 1.6525, 0.8310
+                    line to 1.6598, 0.8275  line to 1.9990, 0.3825  line to 2.0010, 0.3775
+                    line to 2.0010, 0.3325  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 1.9975, 0.8290  line to 1.6625, 0.8290  line to 1.6575, 0.8305
+                    line to 1.4997, 1.0375  line to 1.4990, 1.3275  line to 1.5025, 1.3310
+                    line to 1.9975, 1.3310  line to 2.0010, 1.3275  line to 2.0010, 0.8325  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 1.6525, 0.8293  line to 1.5975, 0.8290  line to 1.5931, 0.8325
+                    line to 1.5017, 0.9525  line to 1.4990, 0.9575  line to 1.4990, 1.0275
+                    line to 1.5025, 1.0339  line to 1.6560, 0.8325  close
+                }
+            }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.499, 1.329  line to 2.001, 1.329  line to 2.001, 1.831  line to 1.499, 1.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.499, 1.829  line to 2.001, 1.829  line to 2.001, 2.331  line to 1.499, 2.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.499, 2.329  line to 2.001, 2.329  line to 2.001, 2.831  line to 1.499, 2.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.499, 2.829  line to 2.001, 2.829  line to 2.001, 3.331  line to 1.499, 3.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.499, 3.329  line to 2.001, 3.329  line to 2.001, 3.831  line to 1.499, 3.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.499, 3.829  line to 2.001, 3.829  line to 2.001, 4.331  line to 1.499, 4.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.499, 4.329  line to 2.001, 4.329  line to 2.001, 4.831  line to 1.499, 4.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.999, -1.671  line to 2.501, -1.671  line to 2.501, -1.169  line to 1.999, -1.169  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.999, -1.171  line to 2.501, -1.171  line to 2.501, -0.669  line to 1.999, -0.669  close } }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 2.4975, -0.2714  line to 2.4225, -0.1716  line to 2.4275, -0.1690
+                    line to 2.4975, -0.1690  line to 2.5010, -0.1725  line to 2.5010, -0.2625  close
+                    move to 2.4975, -0.6710  line to 2.0025, -0.6710  line to 1.9990, -0.6675
+                    line to 1.9994, -0.5225  line to 2.0025, -0.5200  line to 2.4975, -0.5200
+                    line to 2.5006, -0.5225  line to 2.5010, -0.5275  line to 2.5010, -0.6675  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 2.4975, -0.3539  line to 2.3592, -0.1725  line to 2.3625, -0.1693
+                    line to 2.4175, -0.1690  line to 2.4983, -0.2725  line to 2.5010, -0.2775
+                    line to 2.5010, -0.3475  close
+                    move to 2.4975, -0.5200  line to 2.0025, -0.5200  line to 1.9994, -0.5175
+                    line to 1.9990, -0.5125  line to 1.9994, -0.4725  line to 2.0025, -0.4700
+                    line to 2.4975, -0.4700  line to 2.5006, -0.4725  line to 2.5010, -0.4775
+                    line to 2.5006, -0.5175  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 2.4975, -0.1710  line to 2.4225, -0.1710  line to 2.4183, -0.1675
+                    line to 2.0410, 0.3275  line to 2.0425, 0.3298  line to 2.4975, 0.3310
+                    line to 2.5010, 0.3275  line to 2.5010, -0.1675  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 2.4175, -0.1690  line to 2.4125, -0.1710  line to 2.3575, -0.1701
+                    line to 2.0009, 0.2975  line to 1.9990, 0.3025  line to 1.9990, 0.3275
+                    line to 2.0025, 0.3310  line to 2.0375, 0.3307  line to 2.0410, 0.3275
+                    line to 2.4183, -0.1675  close
+                }
+            }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 2.4975, 0.3290  line to 2.0425, 0.3290  line to 2.0375, 0.3320
+                    line to 1.9993, 0.3825  line to 1.9990, 0.8275  line to 2.0025, 0.8310
+                    line to 2.4975, 0.8310  line to 2.5010, 0.8275  line to 2.5010, 0.3325  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 2.0325, 0.3290  line to 2.0025, 0.3290  line to 1.9990, 0.3325
+                    line to 1.9991, 0.3725  line to 2.0017, 0.3775  line to 2.0371, 0.3325  close
+                }
+            }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.999, 0.829  line to 2.501, 0.829  line to 2.501, 1.331  line to 1.999, 1.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.999, 1.329  line to 2.501, 1.329  line to 2.501, 1.831  line to 1.999, 1.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.999, 1.829  line to 2.501, 1.829  line to 2.501, 2.331  line to 1.999, 2.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.999, 2.329  line to 2.501, 2.329  line to 2.501, 2.831  line to 1.999, 2.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.999, 2.829  line to 2.501, 2.829  line to 2.501, 3.331  line to 1.999, 3.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.999, 3.329  line to 2.501, 3.329  line to 2.501, 3.831  line to 1.999, 3.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 1.999, 3.829  line to 2.501, 3.829  line to 2.501, 4.331  line to 1.999, 4.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.499, -1.171  line to 3.001, -1.171  line to 3.001, -0.669  line to 2.499, -0.669  close } }
+            extrusion {  material TubeSteel  min Y -0.150  max Y 0.150
+                path {
+                    move to 2.9975, -0.6710  line to 2.5025, -0.6710  line to 2.4990, -0.6675
+                    line to 2.4994, -0.5225  line to 2.5025, -0.5200  line to 2.5875, -0.5200
+                    line to 2.6025, -0.5172  line to 2.6175, -0.5088  line to 2.6275, -0.4979
+                    line to 2.6328, -0.4875  line to 2.6359, -0.4725  line to 2.6344, -0.4575
+                    line to 2.6278, -0.4425  line to 2.4991, -0.2725  line to 2.4990, -0.1725
+                    line to 2.5025, -0.1690  line to 2.9975, -0.1690  line to 3.0010, -0.1725
+                    line to 3.0010, -0.6675  close
+                }
+            }
+            extrusion {  material TubeCollar  min Y -0.162  max Y 0.162
+                path {
+                    move to 2.5975, -0.5187  line to 2.5025, -0.5200  line to 2.4994, -0.5175
+                    line to 2.4990, -0.4775  line to 2.4994, -0.4725  line to 2.5025, -0.4700
+                    line to 2.5775, -0.4700  line to 2.5841, -0.4675  line to 2.5002, -0.3575
+                    line to 2.4990, -0.2875  line to 2.5025, -0.2780  line to 2.6241, -0.4375
+                    line to 2.6328, -0.4525  line to 2.6359, -0.4725  line to 2.6306, -0.4925
+                    line to 2.6175, -0.5088  close
+                }
+            }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.499, -0.171  line to 3.001, -0.171  line to 3.001, 0.331  line to 2.499, 0.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.499, 0.329  line to 3.001, 0.329  line to 3.001, 0.831  line to 2.499, 0.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.499, 0.829  line to 3.001, 0.829  line to 3.001, 1.331  line to 2.499, 1.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.499, 1.329  line to 3.001, 1.329  line to 3.001, 1.831  line to 2.499, 1.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.499, 1.829  line to 3.001, 1.829  line to 3.001, 2.331  line to 2.499, 2.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.499, 2.329  line to 3.001, 2.329  line to 3.001, 2.831  line to 2.499, 2.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.499, 2.829  line to 3.001, 2.829  line to 3.001, 3.331  line to 2.499, 3.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.499, 3.329  line to 3.001, 3.329  line to 3.001, 3.831  line to 2.499, 3.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.999, -0.671  line to 3.501, -0.671  line to 3.501, -0.169  line to 2.999, -0.169  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.999, -0.171  line to 3.501, -0.171  line to 3.501, 0.331  line to 2.999, 0.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.999, 0.329  line to 3.501, 0.329  line to 3.501, 0.831  line to 2.999, 0.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.999, 0.829  line to 3.501, 0.829  line to 3.501, 1.331  line to 2.999, 1.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.999, 1.329  line to 3.501, 1.329  line to 3.501, 1.831  line to 2.999, 1.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.999, 1.829  line to 3.501, 1.829  line to 3.501, 2.331  line to 2.999, 2.331  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.999, 2.329  line to 3.501, 2.329  line to 3.501, 2.831  line to 2.999, 2.831  close } }
+            extrusion { min Y -0.15  max Y 0.15
+                path { move to 2.999, 2.829  line to 3.501, 2.829  line to 3.501, 3.331  line to 2.999, 3.331  close } }
+        }
+        rotate X -90
+        rotate Y -90
+    }
+}
+
+// A lamp on the wall `angle` round from the top, and the light it gives.
+primitive TubeLamp(angle, lit) -> group {
+    return group {
+        cube { material TubeDark  scale [0.35, 0.03, 0.16] }
+        cube { material TubeLamp  scale [0.28, 0.045, 0.09] }
+        if (lit > 0) {
+            point light { location [0, -0.3, 0]  color [0.80 * lit, 0.95 * lit, 1.0 * lit]  fade distance 3.0 }
+        }
+        translate Y TubeRadius - 0.04
+        rotate X angle
+        translate Y TubeMiddle
+    }
+}
+
+// A red lamp low on the wall `angle` round from the top, aimed back at the bulkhead it stands before.
+primitive TubeRedLamp(angle, lit) -> group {
+    return group {
+        cube { material TubeDark  scale [0.16, 0.03, 0.16] }
+        cube { material TubeRedLamp  scale [0.10, 0.045, 0.10] }
+        if (lit > 0) {
+            spot light {
+                location [0, -0.3, 0]  point at [-1.6, -2.6, 0]  radius 45  falloff 75
+                color [1.0 * lit, 0.15 * lit, 0.08 * lit]  fade distance 2.5
+            }
+        }
+        translate Y TubeRadius - 0.04
+        rotate X angle
+        translate Y TubeMiddle
+    }
+}
+
+// What stands outside a cutout's lower side, built along it: X down the tube, Y out from the edge, Z down the
+// edge from its upper end, which is turned onto the starboard edge; `side` -1 mirrors it to port.
+primitive TubeLowerSide(side) -> group {
+    return group {
+        // A deep flange standing out of the bulkhead's launch face along the edge, cut with oval holes.
+        difference {
+            cube { material TubeWhite  scale [0.225, 0.1, 1.05]  translate [0.385, 0.15, 0.95] }
+            cylinder { min Y -1  max Y 1  material TubeWhite  scale [0.13, 1, 0.26]  translate [0.385, 0, 0.35] }
+            cylinder { min Y -1  max Y 1  material TubeWhite  scale [0.13, 1, 0.26]  translate [0.385, 0, 0.95] }
+            cylinder { min Y -1  max Y 1  material TubeWhite  scale [0.13, 1, 0.26]  translate [0.385, 0, 1.55] }
+        }
+        // A ribbed panel along the slope.
+        cube { material TubePanel  scale [3.5, 0.09, 0.6]  translate [5.5, 0.21, 0.75] }
+        for k in [0, 27] {
+            cube { material TubeWhite  scale [0.02, 0.04, 0.6]  translate [2.125 + 0.25 * k, 0.09, 0.75] }
+        }
+        // A tank lying along the tube.
+        cylinder { min Y 9.6  max Y 13.4  material TubeWhite  scale [0.32, 1, 0.32]  rotate Z -90
+                   translate [0, 0.75, 0.55] }
+        sphere { material TubeWhite  scale [0.22, 0.32, 0.32]  translate [9.6, 0.75, 0.55] }
+        sphere { material TubeWhite  scale [0.22, 0.32, 0.32]  translate [13.4, 0.75, 0.55] }
+        cube { material TubePanel  scale [0.08, 0.2, 0.3]  translate [10.4, 0.5, 0.55] }
+        cube { material TubePanel  scale [0.08, 0.2, 0.3]  translate [12.6, 0.5, 0.55] }
+        rotate X 52.7
+        translate [0, 1.179, 1.329]
+        scale [1, 1, side]
+    }
+}
+
+// A box on the wall `angle` round from the top, `along` the section.
+primitive TubeBox(angle, along, long, deep, wide) -> cube {
+    return cube {
+        material TubePanel
+        scale [long, deep, wide]
+        translate Y TubeRadius - deep
+        rotate X angle
+        translate [along, TubeMiddle, 0]
+    }
+}
+
+// The fittings of one section, from its bulkhead to the next.
+primitive TubeFittings() -> group {
+    return group {
+        object TubeLowerSide(1)
+        object TubeLowerSide(-1)
+        // A bellows duct along the starboard wall, on brackets.
+        group {
+            cylinder { min Y 0.45  max Y 14.55  material TubePanel  scale [0.24, 1, 0.24] }
+            for k in [0, 115] {
+                cylinder { min Y 0  max Y 0.05  material TubeWhite  scale [0.3, 1, 0.3]  translate Y 0.6 + 0.12 * k }
+            }
+            cylinder { min Y 0.35  max Y 0.55  material TubeWhite  scale [0.36, 1, 0.36] }
+            cylinder { min Y 14.45  max Y 14.65  material TubeWhite  scale [0.36, 1, 0.36] }
+            rotate Z -90
+            translate [0, 2.3, 2.55]
+        }
+        cube { material TubeDark  scale [0.05, 0.05, 0.3]  translate [3.5, 2.3, 2.85] }
+        cube { material TubeDark  scale [0.05, 0.05, 0.3]  translate [11.0, 2.3, 2.85] }
+        // A rack on the port wall.
+        group {
+            cube { scale [0.03, 1.1, 0.03]  translate [4.0, 1.5, -2.45] }
+            cube { scale [0.03, 1.1, 0.03]  translate [4.0, 1.5, -2.85] }
+            cube { scale [0.03, 1.1, 0.03]  translate [7.0, 1.5, -2.45] }
+            cube { scale [0.03, 1.1, 0.03]  translate [7.0, 1.5, -2.85] }
+            for k in [0, 3] {
+                cube { scale [1.53, 0.02, 0.22]  translate [5.5, 0.6 + 0.6 * k, -2.65] }
+            }
+            material TubeWhite
+        }
+        cube { material TubePanel  scale [0.35, 0.2, 0.18]  translate [4.6, 0.82, -2.66] }
+        cube { material TubeDark  scale [0.5, 0.15, 0.18]  translate [6.2, 1.37, -2.66] }
+        cube { material TubePanel  scale [0.25, 0.25, 0.18]  translate [5.0, 2.07, -2.66] }
+        // Boxes on the walls.
+        object TubeBox(25, 2.5, 0.45, 0.18, 0.3)
+        object TubeBox(25, 10.5, 0.3, 0.12, 0.25)
+        object TubeBox(-25, 5.5, 0.6, 0.2, 0.35)
+        object TubeBox(-25, 12.0, 0.3, 0.15, 0.3)
+        object TubeBox(-82, 11.2, 0.7, 0.25, 0.3)
+        object TubeBox(100, 9.0, 0.5, 0.2, 0.3)
+    }
+}
+
+primitive TubeSection(lit, red) -> group {
+    return group {
+        object TubeBulkhead()
+        object TubeFittings()
+        object TubeLamp(45, lit) { translate X TubeSpacing / 2 }
+        object TubeLamp(-45, lit) { translate X TubeSpacing / 2 }
+        object TubeLamp(110, lit) { translate X TubeSpacing / 2 }
+        object TubeLamp(-110, lit) { translate X TubeSpacing / 2 }
+        object TubeRedLamp(105, red) { translate X 1.6 }
+        object TubeRedLamp(-105, red) { translate X 1.6 }
+    }
+}
+
+group {
+    cylinder { min Y -70  max Y 120  open  material TubeWall  scale [TubeRadius, 1, TubeRadius]  rotate Z -90
+               translate Y TubeMiddle }
+    // Two pipes along the upper walls.
+    cylinder { min Y -70  max Y 120  material TubePipe  scale [0.07, 1, 0.07]  rotate Z -90
+               translate [0, TubeMiddle + 2.95 * 0.574, 2.95 * 0.819] }
+    cylinder { min Y -70  max Y 120  material TubePipe  scale [0.07, 1, 0.07]  rotate Z -90
+               translate [0, TubeMiddle + 2.95 * 0.574, -2.95 * 0.819] }
+    // The deck at the cutouts' foot, the launch rails down its middle and a long roller either side of them.
+    cube { material TubeDeck  scale [95, 0.08, 2.7]  translate [25, DeckTop - 0.08, 0] }
+    cube { material TubeDark  scale [95, 0.01, 0.25]  translate [25, DeckTop, 0] }
+    // Two girders the Viper rides on, and a rod low in each corner of the cutouts.
+    cube { material TubeRail  scale [95, 0.15, 0.03]  translate [25, DeckTop + 0.15, 0.28] }
+    cube { material TubeRail  scale [95, 0.02, 0.09]  translate [25, DeckTop + 0.29, 0.28] }
+    cube { material TubeRail  scale [95, 0.15, 0.03]  translate [25, DeckTop + 0.15, -0.28] }
+    cube { material TubeRail  scale [95, 0.02, 0.09]  translate [25, DeckTop + 0.29, -0.28] }
+    cylinder { min Y -70  max Y 120  material TubeRed  scale [0.035, 1, 0.035]  rotate Z -90
+               translate [0, -0.38, 2.45] }
+    cylinder { min Y -70  max Y 120  material TubeRed  scale [0.035, 1, 0.035]  rotate Z -90
+               translate [0, -0.38, -2.45] }
+    cylinder { min Y -70  max Y 120  material TubeRoller  scale [0.15, 1, 0.15]  rotate Z -90
+               translate [0, DeckTop + 0.15, 1.25] }
+    cylinder { min Y -70  max Y 120  material TubeRoller  scale [0.15, 1, 0.15]  rotate Z -90
+               translate [0, DeckTop + 0.15, -1.25] }
+    for i in [-4, 6] {
+        object TubeSection(i >= LitFrom && i <= LitTo ? 1 : (i == LitFrom - 1 ? Dim : 0),
+                           i >= RedFrom && i <= RedTo ? 1 : 0) { translate X TubeFirst + i * TubeSpacing }
+    }
+}
+
+// Haze in the exhaust behind the Viper, thickest at its engines and thinning toward the bulkhead behind.
+cylinder {
+    min Y -12  max Y -4.3
+    material {
+        transparency 1
+        interior {
+            ior 1.0
+            medium {
+                scattering 0.035  absorption 0.004  anisotropy 0.3  samples 8
+                density function { exp((y + 4.3) / 2.5) }
+            }
+        }
+    }
+    no shadow
+    scale [3.1, 1, 3.1]
+    rotate Z -90
+    translate Y TubeMiddle
+}
+
+PlumeShell = material { pigment White  ambient 0  diffuse 0  specular 0  transparency 1 }
+
+// The fire out of an engine whose exhaust is at `at`: a glow as wide as the exhaust where it leaves and fading to
+// nothing 2.4 m behind it.
+primitive Plume(at) -> sphere {
+    return sphere {
+        material PlumeShell {
+            interior {
+                ior 1.0
+                medium {
+                    absorption 0.001
+                    density function { pow(max(0, 1 - x * x - y * y - z * z), 1.5) }
+                    emission color [1.0, 0.42, 0.14] * 2.2
+                }
+            }
+        }
+        no shadow
+        scale [2.4, 0.4, 0.4]
+        translate at
+    }
+}
+
+group {
+    object Viper(0, 0, 0.3, 1)
+    object Plume([-4.25, 1.356, 0])
+    object Plume([-4.25, 0.533, 0.762])
+    object Plume([-4.25, 0.533, -0.762])
+    point light { location [-4.6, 1.356, 0]  color [1.0, 0.72, 0.50]  fade distance 2.4 }
+    point light { location [-4.6, 0.533, 0.762]  color [1.0, 0.72, 0.50]  fade distance 2.4 }
+    point light { location [-4.6, 0.533, -0.762]  color [1.0, 0.72, 0.50]  fade distance 2.4 }
+    translate X -Speed / 2
+    motion { translate X Speed }
+}

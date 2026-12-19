@@ -963,6 +963,30 @@ north as near +Y as may be, east +Z, which a camera looking out along +X shows t
 `random`, half within about six degrees of the galaxy's plane (a cubed sine drew it as a hairline); the Sun an
 emissive ball whose glare through six blades makes its spikes (1 min at 1920x1080).
 
+The `battlestar-galactica` library's `Viper(gear, canopy, weathered, thrust)` (2026-12-13..18) is the 1978 Colonial
+Viper at the size of its full-size mock-up, whose construction blueprints it follows (the effects miniatures are
+longer for their size): meters, +X nose, +Y up, +Z port, origin mid-length on the blueprints' water line.  It is
+drawn in FEET in the blueprints' own frame (x the station aft of the nose tip, y over the water line, z to starboard)
+and turned into meters at the end, so every number in it can be found on a sheet.  Its nose's whole face is an open
+intake, a grille deep inside (the licensed kit's build photos; the sheets do not say).  Its gear is three skis, the
+rear two under the lower ENGINES, folding aft into them (the user's call, 2026-12-18: under the wingtips they could
+not have retracted, a wing being a few inches thick); down, `translate Y ViperGround` stands it on the ground.
+`weather { dust }` mottled it as camouflage, as it did the X-wing: grime, wear and streak decals instead.
+`CylonRaider(thrust)` is the 1978 Raider at the full-size craft's 50.5 ft span: its plan ONE oval, and every surface
+running out to it a cone over it (y = apex - slope rho, rho the share of the way out), so any two meet exactly on the
+rim.  The launch tube (`gallery/Local/showcase/launch-tube/launch-tube.igl`, the user's corrections, 2026-12-13..16)
+is a CYLINDER walled off every 15 m by bulkheads whose cutout is a STYLIZED Viper seen from ahead, at least six
+inches clear all round, a subtle collar, few pipes, boxes and a rack in each section as the series' stills show.  A
+bulkhead spanning the bore is tested by every camera and shadow ray down the tube: cut into 0.5 m tiles, each its own
+small extrusion (from a distance field, by a script: the numbers are not for editing by hand), it ran 3x faster; a
+CSG ring's box spans the bore as well.  Lamps must hang MIDWAY between plates (on the camera's side a plate is lit
+flat, on its far side the next is dark), and a scene lights only the sections it sees (`LitFrom`..`LitTo`).
+`down-the-launch-tube.igl` (47 min at 1920x1080) and `out-of-the-launch-tube.igl` (28 min) see it from behind and
+from ahead; `vipers-and-raiders.igl` (17 min) fights over the-enterprise-in-orbit's planet; `a-viper-on-the-pad.igl`
+(15 min) stands one on concrete before a meadow, its wisps of cloud a `background layer` of stretched, bent noise
+over a physical sky (a layer's suns are those of the topmost of its pigments that has any, so the clouds leave the
+sky's sun its light).
+
 A material's `subsurface { radius r  [thickness t] }` (`Core/Subsurface.cs`, `Core/Scene.Subsurface.cs`) is light
 that goes in, wanders and comes out elsewhere: wax, marble, skin, leaves.  `GetHitColor` shades such a hit with
 `Material.WithoutDiffuse()` (swapped onto `Intersection.Material` for the light loop) and adds the walk's light; the

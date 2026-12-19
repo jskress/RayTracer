@@ -4906,7 +4906,7 @@ public class TestShippedLibraries
                 count++;
             }
 
-            return sum / count;
+            return sum * (1.0 / count);
         }
 
         Assert.IsTrue(Red(0, -230, 0) > 0.12, $"astern of her was {Red(0, -230, 0):F3}");
@@ -5303,5 +5303,174 @@ public class TestShippedLibraries
 
         Assert.IsTrue(row >= 0, "the ramp lowered should show");
         Assert.AreEqual(-4.1, -3.6 + (100 / 2.0 - row - 1) * Size, 0.05, "the ramp's foot");
+    }
+
+    /// <summary>
+    /// Renders Colonial Vipers, or what else is named, from the battlestar-galactica library through
+    /// <see cref="OrthographicView"/>, lit from above.
+    /// </summary>
+    private Canvas ViperView(IEnumerable<string> things, (double X, double Y, double Z) at,
+        (double X, double Y, double Z) back, string up, double size, int wide, int high, string name = "Viper")
+    {
+        File.Copy(
+            Shipped.First(path => Path.GetFileName(path) == "battlestar-galactica.igl"),
+            Path.Combine(_directory, "battlestar-galactica.igl"), true);
+
+        return OrthographicView($"import 'battlestar-galactica' {{ {name} }}", things, at, back, up, size, wide, high,
+            "[0.3, -1, 0.2]");
+    }
+
+    [TestMethod]
+    public void TestAViperIsTheMockUpsSize()
+    {
+        // The full-size mock-up's blueprints, in feet: from the tip of its nose to its wings' trailing edges at their
+        // roots, 28.4 (8.66 m); across its wingtips, 14.57 (4.44 m); its fin's top 8.79 over the water line (2.68 m).
+        // A centimeter to a pixel.
+        const double Size = 0.01;
+        Canvas above = ViperView(["object Viper()"], (0, 0, 0), (0, 1, 0), "[1, 0, 0]", Size, 500, 1000);
+        (double left, double right, double bottom, double top) = ReachIn(above, 0, above.Width, Size);
+
+        Assert.AreEqual(8.66, top - bottom, 0.03, "from its nose to its wings' trailing edges");
+        Assert.AreEqual(4.44, right - left, 0.03, "across its wingtips");
+
+        Canvas side = ViperView(["object Viper()"], (0, 0.5, 0), (0, 0, 1), "[0, 1, 0]", Size, 1000, 500);
+        (_, _, _, double fin) = ReachIn(side, 0, side.Width, Size);
+
+        Assert.AreEqual(2.68, 0.5 + fin, 0.02, "its fin's top");
+    }
+
+    [TestMethod]
+    public void TestAViperOnItsGearStandsOnItsSkis()
+    {
+        // From port: with its gear up its lowest points are its wingtips, 0.29 under its water line; down, its three
+        // skis stand it on y = -ViperGround, 2.4 ft (0.73 m) under.  A centimeter to a pixel.
+        const double Size = 0.01;
+
+        double Lowest(string gear)
+        {
+            Canvas side = ViperView([$"object Viper({gear})"], (0, 0, 0), (0, 0, 1), "[0, 1, 0]", Size, 1000, 400);
+            (_, _, double bottom, _) = ReachIn(side, 0, side.Width, Size);
+
+            return bottom;
+        }
+
+        Assert.AreEqual(-0.7315, Lowest("1"), 0.015, "the gear down");
+        Assert.AreEqual(-0.29, Lowest("0"), 0.02, "the gear up");
+    }
+
+    [TestMethod]
+    public void TestAViperCanopyOpensUpward()
+    {
+        // From port, over the canopy's front, from the middle of the ship's length to 0.42 ahead of it: shut, the glass
+        // reaches 1.24 over the water line; open, swung 35 degrees up about its back, 1.90.  A centimeter to a pixel.
+        const double Size = 0.01;
+
+        double Top(string canopy)
+        {
+            Canvas side = ViperView([$"object Viper(0, {canopy})"], (0, 0, 0), (0, 0, 1), "[0, 1, 0]", Size, 1000,
+                400);
+            (int from, int to) = ColumnsOf(side.Width, Size, 0, 0.42);
+            (_, _, _, double top) = ReachIn(side, from, to, Size);
+
+            return top;
+        }
+
+        Assert.AreEqual(1.24, Top("0"), 0.02, "the canopy shut");
+        Assert.AreEqual(1.90, Top("1"), 0.02, "the canopy open");
+    }
+
+    [TestMethod]
+    public void TestAViperLightsItsEngines()
+    {
+        // From astern, a ring round the middle of its top exhaust, between its hub and its rim: cold, nearly black;
+        // lit, glowing orange, red over green over blue.  A centimeter to a pixel.
+        const double Size = 0.01;
+
+        Color Ring(string thrust)
+        {
+            Canvas astern = ViperView([$"object Viper(0, 0, 0, {thrust})"], (0, 1.356, 0), (-1, 0, 0), "[0, 1, 0]",
+                Size, 100, 100);
+            Color sum = Colors.Black;
+            int count = 0;
+
+            for (int y = 0; y < astern.Height; y++)
+            for (int x = 0; x < astern.Width; x++)
+            {
+                double r = Math.Sqrt(Math.Pow(x + 0.5 - 50, 2) + Math.Pow(y + 0.5 - 50, 2)) * Size;
+
+                if (r is > 0.12 and < 0.32)
+                {
+                    sum += astern.GetPixel(x, y);
+                    count++;
+                }
+            }
+
+            return sum * (1.0 / count);
+        }
+
+        Color cold = Ring("0");
+        Color lit = Ring("1");
+
+        Assert.IsTrue(cold.Red < 0.05 && cold.Green < 0.05 && cold.Blue < 0.05, $"cold, the exhaust was {cold}");
+        Assert.IsTrue(lit.Red > 0.6 && lit.Red > lit.Green && lit.Green > lit.Blue, $"lit, the exhaust was {lit}");
+    }
+
+    [TestMethod]
+    public void TestACylonRaiderIsTheFullSizeCraftsSize()
+    {
+        // The full-size craft, 50.5 feet across its wings (15.39 m) and 41 long, here 12.30 from the edge of its nose
+        // to the end of its tail; 3.20 from the bottom of its engines, 1.77 under its origin, to the top of its
+        // window block.  Two centimeters to a pixel.
+        const double Size = 0.02;
+        Canvas above = ViperView(["object CylonRaider()"], (0, 0, 0), (0, 1, 0), "[1, 0, 0]", Size, 900, 700,
+            "CylonRaider");
+        (double left, double right, double bottom, double top) = ReachIn(above, 0, above.Width, Size);
+
+        Assert.AreEqual(15.40, right - left, 0.05, "across its wings");
+        Assert.AreEqual(12.30, top - bottom, 0.05, "from its nose to its tail");
+
+        Canvas side = ViperView(["object CylonRaider()"], (0, 0, 0), (0, 0, 1), "[0, 1, 0]", Size, 700, 300,
+            "CylonRaider");
+        (int from, int to) = ColumnsOf(side.Width, Size, 2.3, 2.9);
+        (_, _, double under, double block) = ReachIn(side, from, to, Size);
+
+        Assert.AreEqual(-1.77, under, 0.03, "the bottom of its engines");
+        Assert.AreEqual(1.43, block, 0.03, "the top of its window block");
+    }
+
+    [TestMethod]
+    public void TestACylonRaiderLightsItsEngines()
+    {
+        // From astern, the middle of its port exhaust, an octagon 1.44 across: cold, nearly black; lit, glowing
+        // orange, red over green over blue.  A centimeter to a pixel.
+        const double Size = 0.01;
+
+        Color Face(string thrust)
+        {
+            Canvas astern = ViperView([$"object CylonRaider({thrust})"], (0, -0.83, 2.3), (-1, 0, 0), "[0, 1, 0]",
+                Size, 100, 100, "CylonRaider");
+            Color sum = Colors.Black;
+            int count = 0;
+
+            for (int y = 0; y < astern.Height; y++)
+            for (int x = 0; x < astern.Width; x++)
+            {
+                double r = Math.Sqrt(Math.Pow(x + 0.5 - 50, 2) + Math.Pow(y + 0.5 - 50, 2)) * Size;
+
+                if (r < 0.4)
+                {
+                    sum += astern.GetPixel(x, y);
+                    count++;
+                }
+            }
+
+            return sum * (1.0 / count);
+        }
+
+        Color cold = Face("0");
+        Color lit = Face("1");
+
+        Assert.IsTrue(cold.Red < 0.05 && cold.Green < 0.05 && cold.Blue < 0.05, $"cold, the exhaust was {cold}");
+        Assert.IsTrue(lit.Red > 0.6 && lit.Red > lit.Green && lit.Green > lit.Blue, $"lit, the exhaust was {lit}");
     }
 }

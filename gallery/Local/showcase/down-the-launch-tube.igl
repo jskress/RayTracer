@@ -1,0 +1,28 @@
+// Down the Launch Tube
+//
+// A Colonial Viper launched down one of the Galactica's tubes, seen from behind as it goes through a bulkhead's
+// cutout, its engines lit and the next bulkheads' cutouts lining up ahead of it.
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    antialiasing depth 1
+    antialiasing threshold 0.25
+    angles are degrees
+    scale ambient by 0
+}
+
+camera {
+    location [-30.5, 1.8, 0]  look at [0, 0.9, 0]  field of view 27
+    shutter 1
+    blur samples 12
+}
+
+LitFrom = -1
+LitTo = 2
+Dim = 0.12
+RedFrom = 1
+RedTo = 0
+
+include 'launch-tube/launch-tube.igl'

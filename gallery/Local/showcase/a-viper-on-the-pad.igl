@@ -1,0 +1,277 @@
+// A Viper on the Pad
+//
+// A Colonial Viper landed on a pad of concrete slabs at the edge of a summer meadow, late in the afternoon of a
+// world with a pale moon in its sky: its canopy up, weathered by a long patrol, the grass and the trees beyond.
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    antialiasing depth 1
+    antialiasing threshold 0.25
+    angles are degrees
+}
+
+import 'battlestar-galactica' { Viper }
+import 'trees'       { Oak, Beech, Elm }
+import 'undergrowth' { Grass, Wildflower }
+import 'daylight'    { LateAfternoonFrom }
+
+Season = 'summer'
+
+PadEdge = -6.5
+PadDepth = 0.15
+PadSlab = 5
+
+// The ground under the grass, 15 cm under the pad's top, dark enough that the gaps between tufts read as shadow.
+plane {
+    material {
+        pigment bozo {
+            turbulence 0.35
+            [0, color [0.20, 0.23, 0.12], 1, color [0.30, 0.31, 0.18]]
+            scale 2.5
+        }
+        specular 0.02
+    }
+    translate Y -PadDepth
+}
+
+// -- The pad ---------------------------------------------------------------------------------------------------
+//
+// Concrete in slabs five meters square, the Viper on them; its far edge runs along x = PadEdge, a meter and a half
+// behind the Viper's starboard wingtip, and the meadow begins there.
+
+// One slab, the i-th from the edge and the j-th across: the same concrete a shade lighter or darker than its
+// neighbors, stained here and there, standing a centimeter back from each joint.
+primitive PadSlabAt(i, j) -> cube {
+    tone = 1.1 + 0.25 * random(i, j, 5)
+    return cube {
+        material {
+            pigment layer {
+                bozo {
+                    turbulence 0.6
+                    [0, color [0.09, 0.085, 0.08, 0.5], 0.22, color [0.11, 0.10, 0.09, 0.15],
+                     0.34, color [0.11, 0.10, 0.09, 0], 1, color [0.11, 0.10, 0.09, 0]]
+                    scale 1.3
+                    translate [37 * random(i, j, 6), 0, 37 * random(i, j, 7)]
+                },
+                granite with seed 29 {
+                    [0.06, tone * color [0.34, 0.335, 0.32],
+                     0.16, tone * color [0.38, 0.375, 0.36],
+                     0.22, tone * color [0.41, 0.405, 0.385],
+                     0.30, tone * color [0.44, 0.435, 0.415],
+                     0.41, tone * color [0.48, 0.475, 0.455]]
+                    scale 0.09
+                }
+            }
+            specular 0.05  shininess 12  brilliance 1.3
+        }
+        scale [PadSlab / 2 - 0.01, PadDepth, PadSlab / 2 - 0.01]
+        translate [PadEdge + PadSlab * (i + 0.5), -PadDepth, -40 + PadSlab * (j + 0.5)]
+    }
+}
+
+group {
+    for i in [0, 9] {
+        for j in [0, 15] {
+            object PadSlabAt(i, j)
+        }
+    }
+    // The sealant in the joints, dark, a little under the slabs' tops.
+    cube {
+        material { pigment [0.05, 0.05, 0.048]  specular 0.1  shininess 20 }
+        scale [PadSlab * 5, PadDepth / 2, 40]
+        translate [PadEdge + PadSlab * 5, -PadDepth / 2 - 0.012, 0]
+    }
+}
+
+// -- Its markings ---------------------------------------------------------------------------------------------
+//
+// Painted in the Viper's own frame, x along its nose and z to port, and turned with it: a box round the stand, a
+// line leading in to it along its middle, a bar across where the nose ski stops, and the bay's number beside it
+// to port.  The paint is worn through to the concrete here and there.
+PaintThick = 0.003
+
+PadYellow = material {
+    pigment bozo {
+        turbulence 0.5
+        [0, [0.40, 0.39, 0.37], 0.2, [0.44, 0.42, 0.38], 0.3, [0.74, 0.57, 0.13], 1, [0.80, 0.62, 0.15]]
+        scale 0.22
+    }
+    diffuse 0.8  specular 0.1  shininess 20
+}
+PadWhite = material {
+    pigment bozo {
+        turbulence 0.5
+        [0, [0.40, 0.39, 0.37], 0.2, [0.45, 0.44, 0.42], 0.3, [0.76, 0.76, 0.74], 1, [0.82, 0.82, 0.80]]
+        scale 0.22
+        translate [11, 0, 5]
+    }
+    diffuse 0.8  specular 0.1  shininess 20
+}
+
+// The bay's number in block figures two meters tall, their tops toward the Viper, reading toward its tail.
+PadNumber = path {
+    move to 5.6, 6  line to 4.4, 6  line to 4.4, 4  line to 5.6, 4  close
+    move to 5.3, 5.7  line to 4.7, 5.7  line to 4.7, 4.3  line to 5.3, 4.3  close
+    move to 4, 4.3  line to 4, 4  line to 2.8, 4  line to 2.8, 4.25  line to 3.45, 6  line to 3.77, 6
+    line to 3.15, 4.3  close
+}
+
+// A painted stripe from (u1, w1) to (u2, w2), `wide` across, lying on the pad.
+primitive Stripe(u1, w1, u2, w2, wide) -> cube {
+    return cube {
+        scale [abs(u2 - u1) / 2 + wide / 2, PaintThick / 2, abs(w2 - w1) / 2 + wide / 2]
+        translate [(u1 + u2) / 2, PaintThick / 2, (w1 + w2) / 2]
+    }
+}
+
+group {
+    group {
+        object Stripe(-5.0, -3.4, 5.9, -3.4, 0.15)
+        object Stripe(-5.0, 3.4, 5.9, 3.4, 0.15)
+        object Stripe(-5.0, -3.4, -5.0, 3.4, 0.15)
+        object Stripe(5.9, -3.4, 5.9, 3.4, 0.15)
+        object Stripe(5.9, 0, 36, 0, 0.15)
+        material PadYellow
+    }
+    group {
+        object Stripe(2.55, -1.0, 2.55, 1.0, 0.3)
+        extrusion { path PadNumber  min Y 0  max Y PaintThick }
+        material PadWhite
+    }
+    rotate Y 17
+}
+
+// The meadow beyond the pad, and thinner grass beyond that as far as the trees.
+Near = path {
+    move to -30, -34  line to PadEdge, -34  line to PadEdge, 34  line to -30, 34  close
+}
+Far = path {
+    move to -90, -90  line to PadEdge, -90  line to PadEdge, 90  line to -90, 90  close
+    move to -30, -34  line to PadEdge, -34  line to PadEdge, 34  line to -30, 34  close
+}
+Farther = path {
+    move to -205, -205  line to 60, -205  line to 60, 90  line to -205, 90  close
+    move to -90, -90  line to 60, -90  line to 60, 90  line to -90, 90  close
+}
+
+// The Viper, landed, its canopy up, weathered by a long patrol.
+object Viper(1, 1, 1, 0) { translate Y ViperGround  rotate Y 17 }
+
+camera { location [12, 1.25, 4]  look at [0, 1.3, 0]  field of view 48 }
+// Wisps of high cloud drawn out across the sky, thin enough to see the blue through, none in front of the moon:
+// noise stretched long across the view and short up and down, bent by a broader noise so the streaks curl.
+function SkyBand(y) -> number { return clamp((y - 0.012) * 30, 0, 1) * clamp((0.5 - y) * 3, 0, 1) }
+function SkyMoonGap(x, y, z) -> number {
+    return clamp((1 - (-0.8283 * x + 0.1822 * y - 0.53 * z)) * 150 - 0.1, 0, 1)
+}
+function SkyBend(x, y, z) -> number { return noise(x * 3 + 9, y * 8, z * 3) - 0.5 }
+function SkyClouds(x, y, z) -> number {
+    return clamp((noise(x * 10 + 2.5 * SkyBend(x, y, z), y * 60, z * 1.6 + 1.5 * SkyBend(z, y, x))
+                  + 0.45 * noise(x * 30, y * 150 + 4, z * 5) - 0.86) * 2.6
+                 * SkyBand(y) * SkyMoonGap(x, y, z), 0, 0.999)
+}
+
+background layer {
+    linear X gradient {
+        warp { X { SkyClouds(x, y, z) } }
+        [0, color [1, 1, 1, 0], 0.05, color [1, 1, 1, 0], 0.3, color [0.92, 0.92, 0.94, 0.3],
+         0.65, color [0.97, 0.96, 0.95, 0.6], 1, color [1.0, 0.98, 0.95, 0.72]]
+    },
+    LateAfternoonFrom(148)
+}
+sky light { samples 32 }
+
+object Grass(Near, Season, 1, 0.35, 0.9) { translate Y -PadDepth }
+object Grass(Far, Season, 2, 0.3, 0.45) { translate Y -PadDepth }
+object Grass(Farther, Season, 3, 0.3, 0.22) { translate Y -PadDepth }
+
+// The tree line, two rows deep.
+object Beech(21.5, Season, 3) { translate [-92.4, 0, 45.4] }
+object Oak(16.3, Season, 4) { translate [-103.1, 0, 33.5] }
+object Beech(16.3, Season, 5) { translate [-100.7, 0, 17.8] }
+object Elm(20.7, Season, 6) { translate [-90.0, 0, 5.0] }
+object Beech(17.8, Season, 7) { translate [-99.9, 0, -12.5] }
+object Oak(16.1, Season, 8) { translate [-97.3, 0, -26.8] }
+object Beech(15.2, Season, 9) { translate [-80.7, 0, -37.1] }
+object Oak(17.3, Season, 10) { translate [-89.4, 0, -54.6] }
+object Beech(19.5, Season, 11) { translate [-75.2, 0, -65.4] }
+object Beech(19.6, Season, 12) { translate [-64.2, 0, -63.6] }
+object Elm(20.9, Season, 13) { translate [-59.9, 0, -94.4] }
+object Oak(18.6, Season, 14) { translate [-50.9, 0, -94.3] }
+object Elm(19.6, Season, 15) { translate [-129.5, 0, 77.8] }
+object Oak(23.6, Season, 16) { translate [-144.8, 0, 60.0] }
+object Beech(16.5, Season, 17) { translate [-148.3, 0, 44.7] }
+object Elm(16.7, Season, 18) { translate [-133.9, 0, 14.5] }
+object Elm(19.0, Season, 19) { translate [-144.2, 0, 8.8] }
+object Oak(22.8, Season, 20) { translate [-154.0, 0, -11.1] }
+object Beech(16.1, Season, 21) { translate [-142.8, 0, -24.7] }
+object Beech(21.0, Season, 22) { translate [-118.0, 0, -43.6] }
+object Beech(22.9, Season, 23) { translate [-139.8, 0, -66.6] }
+object Beech(19.8, Season, 24) { translate [-103.6, 0, -68.0] }
+object Oak(24.8, Season, 25) { translate [-121.7, 0, -89.5] }
+object Beech(17.9, Season, 26) { translate [-108.3, 0, -107.3] }
+object Oak(21.2, Season, 27) { translate [-81.5, 0, -118.0] }
+object Oak(18.3, Season, 28) { translate [-60.4, 0, -115.4] }
+object Oak(16.7, Season, 29) { translate [-55.5, 0, -121.7] }
+
+// And a third, farther off, so that no sky shows under the leaves.
+object Oak(22.1, Season, 40) { translate [-177.5, 0, 101.0] }
+object Elm(18.0, Season, 41) { translate [-156.2, 0, 86.3] }
+object Beech(18.6, Season, 42) { translate [-157.4, 0, 72.4] }
+object Elm(15.8, Season, 43) { translate [-190.1, 0, 64.8] }
+object Beech(20.0, Season, 44) { translate [-159.0, 0, 44.6] }
+object Oak(21.3, Season, 45) { translate [-162.6, 0, 34.8] }
+object Elm(16.7, Season, 46) { translate [-168.8, 0, 23.7] }
+object Oak(17.9, Season, 47) { translate [-193.2, 0, 12.9] }
+object Beech(19.6, Season, 48) { translate [-202.0, 0, 0.1] }
+object Elm(21.3, Season, 49) { translate [-181.7, 0, -11.2] }
+object Elm(16.4, Season, 50) { translate [-167.7, 0, -26.5] }
+object Oak(19.7, Season, 51) { translate [-178.4, 0, -41.7] }
+object Oak(17.2, Season, 52) { translate [-158.1, 0, -43.3] }
+object Elm(15.9, Season, 53) { translate [-174.8, 0, -63.4] }
+object Beech(18.6, Season, 54) { translate [-180.0, 0, -83.0] }
+object Elm(21.3, Season, 55) { translate [-147.3, 0, -78.2] }
+object Beech(17.6, Season, 56) { translate [-151.9, 0, -101.1] }
+object Beech(22.6, Season, 57) { translate [-147.1, 0, -115.0] }
+object Beech(20.0, Season, 58) { translate [-124.8, 0, -107.3] }
+object Beech(20.5, Season, 59) { translate [-143.0, 0, -133.8] }
+object Beech(19.3, Season, 60) { translate [-131.2, 0, -153.6] }
+object Beech(22.8, Season, 61) { translate [-106.0, 0, -143.4] }
+object Oak(17.1, Season, 62) { translate [-91.0, 0, -139.3] }
+object Beech(22.6, Season, 63) { translate [-103.1, 0, -174.5] }
+object Elm(20.2, Season, 64) { translate [-84.7, 0, -167.9] }
+object Beech(17.0, Season, 65) { translate [-73.2, 0, -185.2] }
+
+// A moon in the afternoon sky, pale with the blue in front of it.
+sphere {
+    material {
+        pigment granite {
+            [0, [0.70, 0.70, 0.70], 0.5, [0.92, 0.92, 0.91], 1, [0.96, 0.96, 0.95]]
+            scale 0.9
+        }
+        diffuse 0.75  ambient 0  specular 0  transparency 0.62  interior { ior 1 }
+    }
+    scale 384000
+    translate [-8283000, 1822000, -5300000]
+}
+
+// Flowers through the meadow.
+primitive Bloom(n) -> group {
+    return group {
+        pick = random(n, 75, 3)
+        object Wildflower(0.32 + random(n, 71, 3) * 0.22,
+                          pick < 0.35 ? [0.95, 0.85, 0.25] : pick < 0.6 ? [0.95, 0.95, 0.92]
+                              : pick < 0.8 ? [0.55, 0.40, 0.85] : [0.95, 0.45, 0.55], n)
+    }
+}
+
+field {
+    of Bloom(1), Bloom(2), Bloom(3), Bloom(4), Bloom(5), Bloom(6), Bloom(7), Bloom(8)
+    within Near
+    spacing 1.3
+    jitter 0.9
+    turned 360
+    translate Y -PadDepth
+}
