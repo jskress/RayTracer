@@ -1,0 +1,191 @@
+// Eagle Meets Columbia
+//
+// Eagle's ascent stage coming back up to Columbia on 21 July 1969, Armstrong and Aldrin aboard, as Collins
+// photographed it from Columbia (AS11-44-6642): 110 km over the far side of the Moon, just past its eastern limb,
+// looking west toward Smyth's Sea, the Earth risen three degrees over the horizon.
+//
+// The ascent stage is the `apollo` library's.  The Moon and the Earth are the scene's own: the Moon a ball 1737.4
+// km round, its craters drawn from lattices of cells in seven sizes, the Earth an ocean with clouds painted on it.
+
+import 'apollo' { ApolloLMAscent }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    diffuse bounces 1  diffuse samples 32  diffuse cache
+    antialiasing depth 1
+    antialiasing threshold 0.25
+    info {
+        title 'Eagle Meets Columbia'
+        author 'J. Stephen Kress'
+        description "Eagle's ascent stage meeting Columbia over the Moon, the Earth beyond, as Collins saw it."
+        copyright true
+        software __software__
+    }
+}
+
+// Where Collins stood for AS11-44-6642, 21 July 1969, about 127:50 after liftoff: Columbia 110 km over the far
+// side just past the Moon's eastern limb, looking west toward Smyth's Sea and the Earth 3.1 degrees over the
+// horizon, his Hasselblad's 80 mm lens 37.5 degrees across.  Fitted to the photograph's horizon and the size of
+// the Earth in it; the frame is the photograph's, cut to 16:9 a little below its middle.
+camera { location [-23.137, 13.173, -1.293]  look at [67.932, -28.137, -1.293]  up [0.41229, 0.90889, 0.06279]
+         field of view 37.5 }
+
+background color Black
+
+// The Sun 73.6 degrees up, over Smyth's Sea ahead: the place under it 90 degrees east, the Moon a day short of its
+// first quarter as the Earth saw it.
+distant light { direction [-0.282, -0.9593, -0.0132]  color [1, 1, 1] }
+
+// -- The Moon ----------------------------------------------------------------------------------------------------
+//
+// Read in kilometers on a ball 1737.4 km round, Columbia over its +Y pole.  Craters in seven sizes, each size a
+// lattice of cells with at most one crater in the middle of each, its place, size and age drawn from the cell;
+// three-dimensional cells cut through by the ball, so each crater is the ball's slice of one round a crater's
+// middle, and smaller the further its middle lies off the ground.
+
+function MoonHash(i, j, l, k) -> number {
+    return mod(sin(i * 127.1 + j * 311.7 + l * 74.7 + k * 19.19) * 43758.5453, 1)
+}
+
+function MoonLength(a, b, c) -> number { return sqrt(a * a + b * b + c * c) }
+
+// A crater's height in its own radii at t radii from its middle: a bowl `deep` under the plain and a rim 0.08 over
+// it, falling away to nothing by 1.6 radii.
+function MoonRimFall(t) -> number { return max(0, 1 - max(0, t - 1) / 0.6) }
+function MoonBowl(t, deep) -> number {
+    return 0.08 * MoonRimFall(t) * MoonRimFall(t) - (deep + 0.08) * max(0, 1 - t * t)
+}
+
+function MoonRadiusIn(s, i, j, l, k) -> number { return s * (0.06 + 0.12 * MoonHash(i, j, l, k + 4)) }
+function MoonOffIn(x, y, z, s, i, j, l, k) -> number {
+    return MoonLength(x - s * (i + 0.3 + 0.4 * MoonHash(i, j, l, k + 1)),
+                      y - s * (j + 0.3 + 0.4 * MoonHash(i, j, l, k + 2)),
+                      z - s * (l + 0.3 + 0.4 * MoonHash(i, j, l, k + 3)))
+}
+function MoonThereIn(i, j, l, k, chance) -> number { return clamp((chance - MoonHash(i, j, l, k)) * 1000, 0, 1) }
+
+function MoonCraterIn(x, y, z, s, i, j, l, k, chance, deep) -> number {
+    return MoonThereIn(i, j, l, k, chance) * MoonRadiusIn(s, i, j, l, k)
+           * MoonBowl(MoonOffIn(x, y, z, s, i, j, l, k) / MoonRadiusIn(s, i, j, l, k), deep)
+}
+function MoonCraters(x, y, z, s, k, chance, deep) -> number {
+    return MoonCraterIn(x + 7.3 * k, y + 14.6 * k, z + 21.9 * k, s, floor((x + 7.3 * k) / s),
+                        floor((y + 14.6 * k) / s), floor((z + 21.9 * k) / s), k * 10, chance, deep)
+}
+
+// How a crater lightens the ground at t radii from its middle: its rim a little, by how fresh it is, and a young
+// one's walls and splash out to 1.4 radii (most craters are old and show none).
+function MoonMarkAt(t, fresh, young) -> number {
+    return 0.35 * fresh * max(0, 1 - abs(t - 1) / 0.3) + young * max(0, 1 - max(0, t - 0.6) / 0.8)
+}
+function MoonHaloIn(x, y, z, s, i, j, l, k, chance) -> number {
+    return MoonThereIn(i, j, l, k, chance)
+           * MoonMarkAt(MoonOffIn(x, y, z, s, i, j, l, k) / MoonRadiusIn(s, i, j, l, k), MoonHash(i, j, l, k + 6),
+                        pow(MoonHash(i, j, l, k + 5), 9))
+}
+function MoonHalos(x, y, z, s, k, chance) -> number {
+    return MoonHaloIn(x + 7.3 * k, y + 14.6 * k, z + 21.9 * k, s, floor((x + 7.3 * k) / s),
+                      floor((y + 14.6 * k) / s), floor((z + 21.9 * k) / s), k * 10, chance)
+}
+
+// Wrinkle ridges: low, narrow, winding swells 150 m high where a noise crosses its middle.
+function MoonRidges(x, y, z) -> number {
+    return 0.15 * pow(max(0, 1 - abs(2 * noise(x / 30 + 1.7 + 0.6 * noise(x / 7, y / 7, z / 7), y / 30, z / 30)
+                                     - 1) * 6), 2)
+}
+
+// The ground's height in kilometers.
+function MoonHeight(x, y, z) -> number {
+    return MoonCraters(x, y, z, 64, 1, 0.7, 0.15) + MoonCraters(x, y, z, 32, 2, 0.8, 0.2)
+           + MoonCraters(x, y, z, 16, 3, 0.9, 0.25) + MoonCraters(x, y, z, 8, 4, 1, 0.3)
+           + MoonCraters(x, y, z, 4, 5, 1, 0.3) + MoonCraters(x, y, z, 2, 6, 1, 0.3)
+           + MoonCraters(x, y, z, 1, 7, 1, 0.3)
+           + MoonCraters(x, y, z, 16, 13, 0.9, 0.25) + MoonCraters(x, y, z, 8, 14, 1, 0.3)
+           + MoonCraters(x, y, z, 4, 15, 1, 0.3) + MoonCraters(x, y, z, 2, 16, 1, 0.3)
+           + MoonCraters(x, y, z, 1, 17, 1, 0.3) + MoonRidges(x, y, z)
+}
+
+// The ground's height as a pattern's value, a kilometer a twentieth: the roughening's `depth 160` over a pattern
+// read in kilometers tilts the normal by the true slope.
+function MoonRelief(x, y, z) -> number { return 0.5 + MoonHeight(x, y, z) / 20 }
+
+// Smyth's Sea, a dark plain 370 km across, ahead and a little to the right, as the photograph has it.
+function MoonSmythii(x, y, z) -> number {
+    return clamp((170 - MoonLength(x - 390.6, y - 1682.6, z + 186.7)) / 60
+                 + (noise(x / 60, y / 60, z / 60) - 0.5) * 3, 0, 1)
+}
+function MoonMare(x, y, z) -> number {
+    return max(MoonSmythii(x, y, z),
+               clamp((noise(x / 300 + 5.1, y / 300, z / 300) - 0.6) * 5 + (noise(x / 40, y / 40, z / 40) - 0.5),
+                     0, 1))
+}
+
+// How light the ground is, nought to one.
+function MoonTone(x, y, z) -> number {
+    return clamp(0.55 - 0.3 * MoonMare(x, y, z)
+                 + 0.15 * (noise(x / 25 + 3.3, y / 25, z / 25) - 0.5) + 0.2 * (noise(x / 3, y / 3, z / 3) - 0.5)
+                 + 0.15 * (noise(x / 0.7, y / 0.7, z / 0.7) - 0.5)
+                 + 0.12 * (noise(x / 8 + 9.1, y / 8, z / 8) - 0.5)
+                 + 0.7 * (MoonHalos(x, y, z, 32, 2, 0.8) + MoonHalos(x, y, z, 16, 3, 0.9)
+                          + MoonHalos(x, y, z, 16, 13, 0.9)
+                          + MoonHalos(x, y, z, 8, 4, 1) + MoonHalos(x, y, z, 4, 5, 1)
+                          + MoonHalos(x, y, z, 2, 6, 1) + MoonHalos(x, y, z, 1, 7, 1)
+                          + MoonHalos(x, y, z, 8, 14, 1) + MoonHalos(x, y, z, 4, 15, 1)
+                          + MoonHalos(x, y, z, 2, 16, 1) + MoonHalos(x, y, z, 1, 17, 1)), 0.01, 0.99)
+}
+
+MoonGround = material {
+    pigment linear X gradient {
+        warp { X { MoonTone(x, y, z) } }
+        [0, [0.05, 0.048, 0.045], 0.5, [0.15, 0.145, 0.137], 1, [0.34, 0.33, 0.32]]
+        scale 1 / 1737.4
+    }
+    normal linear X gradient {
+        warp { X { MoonRelief(x, y, z) } }
+        depth 160
+        scale 1 / 1737.4
+    }
+    diffuse 1  specular 0  ambient 0
+}
+
+sphere { material MoonGround  no shadow  scale 1737400  translate [-28, -1847384, -2] }
+
+// -- The Earth ---------------------------------------------------------------------------------------------------
+//
+// From the Earth in orbit scene: an ocean with clouds painted over it, 389,400 km off, as wide as it is in the
+// photograph.
+
+EarthRadius = 6371000
+
+EarthOcean = material {
+    pigment bozo { [0, [0.05, 0.11, 0.27], 1, [0.07, 0.15, 0.34]]  scale 0.004 }
+    specular 0.25  shininess 18  ambient 0
+}
+EarthCloud = material { pigment [0.95, 0.95, 0.97]  diffuse 1  specular 0  ambient 0 }
+EarthThinCloud = material { pigment [0.55, 0.6, 0.7]  diffuse 1  specular 0.2  shininess 18  ambient 0 }
+
+function EarthSwirl(x, y, z) -> number { return noise(x * 6 + 3.1, y * 6, z * 6) }
+function EarthClouds(x, y, z) -> number {
+    return clamp((noise(x * 1.8 + 11, y * 1.8, z * 1.8) - 0.45) * 1.6
+                 + (noise(x * 4 + EarthSwirl(x, y, z) * 5, y * 4 + EarthSwirl(z, x, y) * 5, z * 4) - 0.5) * 1.8
+                 + (noise(x * 12 + EarthSwirl(x, y, z) * 7, y * 12 + EarthSwirl(z, x, y) * 7, z * 12) - 0.5) * 1.1
+                 + (noise(x * 40, y * 40, z * 40) - 0.5) * 0.5 + 0.3, 0, 0.999)
+}
+
+sphere {
+    material blend linear X gradient {
+        warp { X { EarthClouds(x, y, z) } }
+        [0, EarthOcean, 0.32, EarthOcean, 0.5, EarthThinCloud, 0.75, EarthCloud, 1, EarthCloud]
+    }
+    scale EarthRadius
+    translate [372419814, -112289077, 18082633]
+}
+
+// -- Eagle -------------------------------------------------------------------------------------------------------
+//
+// 27 m off, its front to Columbia, its top tipped down toward the Moon.
+
+object ApolloLMAscent() { translate Y -1.6  rotate X 210  rotate Z 29.62  rotate Y 176.8 }

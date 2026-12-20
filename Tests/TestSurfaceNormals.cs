@@ -156,4 +156,58 @@ public class TestSurfaceNormals
             DegreesBetween(plain.NormalAt(point, null), rough.NormalAt(point, null)) > 1,
             "the material's roughening did not reach the surface");
     }
+
+    /// <summary>
+    /// Returns a material roughened by the ramp, steeply enough to lean its normal 63 degrees toward -X.
+    /// </summary>
+    private static Material Ramped() => new ()
+    {
+        SurfaceNormal = new SurfaceNormal { Pattern = new RampPattern(), Depth = 16 }
+    };
+
+    /// <summary>
+    /// Returns a ray's one hit on a surface, prepared.
+    /// </summary>
+    private static Intersection PreparedHit(Surface surface, Ray ray)
+    {
+        List<Intersection> hits = [];
+
+        surface.Intersect(ray, hits);
+
+        Intersection hit = hits.Where(hit => hit.Distance > 0).MinBy(hit => hit.Distance);
+
+        hit.PrepareUsing(ray, hits);
+
+        return hit;
+    }
+
+    [TestMethod]
+    public void TestABumpLeaningAwayFromAGrazingEyeIsStillMetFromOutside()
+    {
+        // The ground faces up and the eye looks down at it at 11 degrees from +X, while the bump leans its normal 63
+        // degrees toward -X: away from the eye.  Taken at its word the ground was met from inside, its normal turned
+        // into it, and the place lit as its underside -- black specks across a cratered moon seen from orbit.
+        Plane ground = new () { Material = Ramped() };
+        Ray ray = new (new Point(5, 1, 0), new Vector(-5, -1, 0).Unit);
+        Intersection hit = PreparedHit(ground, ray);
+
+        Assert.IsTrue(ground.NormalAt(hit.Point, hit).Dot(hit.Eye) < 0, "the bump should lean away from the eye");
+        Assert.IsFalse(hit.Inside, "the ground was met from above, so from outside");
+        Assert.IsTrue(hit.Normal.Dot(hit.Eye) > 0, "the normal shaded at should face the eye");
+        Assert.IsTrue(hit.Normal.X < 0, "the normal should keep as much of the bump's lean as it can");
+        Assert.AreEqual(1, hit.Normal.Magnitude, 1e-9);
+    }
+
+    [TestMethod]
+    public void TestARoughenedSurfaceMetFromInsideIsStillMetFromInside()
+    {
+        // From a roughened ball's middle straight up: its face there faces away from the eye, and so does the bump.
+        Sphere ball = new () { Material = Ramped() };
+        Ray ray = new (new Point(0, 0, 0), new Vector(0, 1, 0));
+        Intersection hit = PreparedHit(ball, ray);
+
+        Assert.IsTrue(hit.Inside, "the ball was met from inside");
+        Assert.IsTrue(hit.Normal.Dot(hit.Eye) > 0, "the normal should be turned to face the eye");
+        Assert.IsTrue(DegreesBetween(new Vector(0, 1, 0), -hit.Normal) > 60, "the bump's lean should be kept");
+    }
 }

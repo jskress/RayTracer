@@ -1,0 +1,3337 @@
+// Apollo 11: the Saturn V that launched it, the command and service module Columbia and the lunar module Eagle,
+// each stage and each craft able to stand alone.
+//
+//     import 'apollo' { SaturnV, ApolloCSM }
+//
+//     object SaturnV()
+//
+// | `SaturnV(thrust, apart, plume, open, panels)` | The whole vehicle on the pad, or its stages drawn apart. |
+// | `SaturnIC(thrust, retro, plume)` | The first stage, with the foot of the interstage it keeps. |
+// | `SaturnInterstageI(ullage)` | The interstage between the first and second stages, with the ullage rockets. |
+// | `SaturnII(thrust)` | The second stage. |
+// | `SaturnInterstageII(retro)` | The cone between the second and third stages, which stays with the second. |
+// | `SaturnIVB(thrust, ullage)` | The third stage. |
+// | `SaturnIU()` | The instrument unit. |
+// | `ApolloSLA(open, panels)` | The adapter the lunar module rode in, its panels swung out `open` degrees. |
+// | `ApolloLES(bpc, thrust)` | The launch escape tower, with the boost protective cover unless `bpc` is 0. |
+// | `ApolloCSM(probe, hga, aim, thrust)` | Columbia, the command and service modules, as it flew round the Moon. |
+// | `ApolloCM(probe)`, `ApolloSM(hga, aim, thrust)` | The command module and the service module apart. |
+// | `ApolloLM(legs, rise, descentThrust, ascentThrust, landed)` | Eagle, the lunar module; `legs` 0 folds it. |
+// | `ApolloLMDescent(legs, thrust, landed)`, `ApolloLMAscent(thrust)` | Its two stages apart. |
+// | `ApolloFlag()` | The flag as it stood at Tranquility Base. |
+// | `ApolloPSEP()`, `ApolloLRRR()`, `ApolloTVCamera()`, `ApolloSolarWind()` | What else was set out there. |
+// | `ApolloMobileLauncher(arms, lift, armsLow, armsHigh, crewArm)` | The launcher and its tower; see below. |
+// | `MlPedestals()` | The mounts the launcher stood on at the pad. |
+//
+// **It is written in meters, standing up the stack**: +Y is the way the rocket climbs, the axis Apollo's own
+// drawings call +X.  Each piece's origin is the middle of the face it stands on in the stack, so a piece rendered
+// alone stands upright on the ground at its origin and the whole vehicle is the pieces set one on another.  **Its
+// +X is the side the crew's hatch is on** -- the side Apollo calls +Z, the side the lunar module's front faces --
+// so these craft face +X as the other spacecraft do.  **Its +Z is the crew's left**, Apollo's -Y: this renderer's
+// world is the mirror of a right-handed one (with +X ahead and +Y up, +Z is to the left, as every other library
+// has it), so Apollo's right-handed axes come in with one of them turned about, or every craft would come out its
+// own mirror image.  An azimuth below runs from +X toward +Z, as `rotate Y -a` carries +X.
+//
+// **It is drawn in inches**, from the documents' own numbers, and turned into meters at the end of each piece,
+// so that every number below can be found where it came from: NASA's Apollo 11 press kit (release 69-83K), North
+// American Rockwell's Command and Service Module News Reference, the Saturn V Flight Manual (MSFC-MAN-504) and the
+// flight evaluation report of AS-506, Apollo 11's own Saturn V; and NASA's own 3D models of the Saturn V and the
+// lunar module, laid beside these renders from the same cameras.  None of these is reproduced here.
+
+// -- The command module ------------------------------------------------------------------------------------------
+//
+// **Its shape is three curves and a cone**, in inches above the lowest point of its heat shield: the heat shield,
+// a sphere of 184.8 in, meets a shoulder rounded at 7.7 in, which runs onto a cone 33 degrees off the axis,
+// rounded at 5 in onto the forward heat shield's flat top, 108.5 in up.  It is widest, 154 in across, 21.8 in up.
+// The documents give the width and the cone's lengths; the two radii are the published ones, which neither gives.
+ApolloCmProfile = path {
+    move to 0, 0
+    curve 24.845, 0.000, 49.435, 5.010 to 72.300, 14.730
+    curve 74.394, 15.620, 75.987, 17.391 to 76.652, 19.567
+    curve 77.316, 21.743, 76.984, 24.102 to 75.745, 26.010
+    line to 23.654, 106.223
+    curve 22.732, 107.643, 21.154, 108.500 to 19.461, 108.500
+    line to 0, 108.5
+}
+
+// How far out the cone is, `y` inches up the command module.
+function ApolloCmRadius(y) -> number { return 75.745 - (y - 26.01) * 0.64941 }
+
+// **The cone is a mirror**: aluminized Mylar, laid on in strips over a white coat, which in every photograph of
+// Columbia shows what is round it -- the Moon under it, the hall it was mated in -- its sheen running strip to
+// strip.
+ApolloCmSkin = material {
+    metal 'aluminum'
+    roughness 0.06 to 0.14 by radial { frequency 40 }
+}
+ApolloCmHeatShield = material { pigment [0.36, 0.30, 0.24]  diffuse 0.85  specular 0.05 }
+ApolloWindowGlass = [0.03, 0.035, 0.045]
+ApolloPortDark = [0.10, 0.10, 0.11]
+ApolloHatchSeam = [0.38, 0.38, 0.40]
+
+// A side window, 13 in square.
+ApolloCmSideWindow = path { move to -6.5, -6.5  line to 6.5, -6.5  line to 6.5, 6.5  line to -6.5, 6.5  close }
+
+// A rendezvous window, 13 in across its foot and 8 in up the slant, narrowing toward the apex.
+ApolloCmRendezvousWindow = path { move to -6.5, -4  line to 6.5, -4  line to 4, 4  line to -4, 4  close }
+
+// A cone cut off square at two heights, `r0` across at `y0` and `r1` at `y1`, either way up.
+primitive ApolloFrustum(y0, y1, r0, r1) -> conic {
+    stretch = (y1 - y0) / abs(r1 - r0)
+    if (r1 > r0) {
+        return conic { min Y r0  max Y r1  scale [1, stretch, 1]  translate Y y0 - stretch * r0 }
+    }
+    else {
+        return conic { min Y r1  max Y r0  scale [1, stretch, 1]  rotate X 180  translate Y y0 + stretch * r0 }
+    }
+}
+
+// -- Exhaust -----------------------------------------------------------------------------------------------------
+//
+// **Every flame is a medium in a clear shell**: gas that glows where it is thick and, from a solid motor, smoke
+// where it has thinned.  Each shell is a cone round its jet, as tight as the gas: where two shells overlap, a ray
+// inside both is charged for only one, so a cluster of nozzles is one shell, and two that touch must hold next to
+// nothing where they do.  And every shell a ray crosses spends a level of its trace depth going in and another
+// coming out, so a scene with flames in it wants a `trace depth` well over the four it has unless told.
+
+ApolloClear = material { pigment White  ambient 0  diffuse 0  specular 0  transparency 1 }
+
+// The color the service module's and the lunar module's propellants burn at their brightest, in the vacuum they
+// fired in: hardly to be seen.
+ApolloHypergolicGlow = color [0.2, 0.09, 0.03]
+
+// How much gas a jet holds at a place `along` its axis from its nozzle and `off` it, in the same units: `mouth`
+// its radius at the nozzle and `wide` at its end, `reach` long, thinning along it as the power `fade`.
+function ApolloJet(along, off, mouth, wide, reach, fade) -> number {
+    return max(0, 1 - off / (mouth + (wide - mouth) * sqrt(max(0, along / reach))))
+           * pow(max(0, 1 - along / reach), fade)
+}
+
+// How much gas a cone holds `t` of the way along it and `off` its axis as a share of its radius there, the gas
+// reaching `edge` of the way out.
+function ApolloConeGas(t, off, fade, edge) -> number {
+    return max(0, 1 - off * off / (edge * edge)) * pow(max(0, 1 - t), fade)
+}
+
+// Gas broken up by two octaves of noise, read at (u, v, w).
+function ApolloRagged(gas, u, v, w) -> number {
+    return max(0, gas * (1 + 0.9 * (noise(u, v, w) + 0.5 * noise(2.1 * u + 3, 2.1 * v, 2.1 * w + 5) - 0.75)))
+}
+
+// **A solid motor's fire and smoke**, down -Y from its nozzle's mouth at the origin, in inches: `mouth` the
+// nozzle's radius, `reach` how far it runs and `wide` its radius at its end; `burn` 0 to 1.  Their propellant
+// carried aluminum, which burns white and leaves white smoke: thick near the nozzle it glows, thinned it is smoke.
+// The shell is a cone in its own space, `y` its radius there, turned to run down from the nozzle.
+primitive ApolloSolidPlume(burn, mouth, reach, wide, variant = 1) -> conic {
+    shift = random(variant, 71) * 40
+    stretch = reach / (wide - mouth)
+    return conic {
+        min Y mouth  max Y wide
+        material ApolloClear {
+            interior {
+                ior 1.0
+                medium {
+                    absorption [0.12, 0.12, 0.12]
+                    scattering [1.2, 1.2, 1.2]
+                    density function {
+                        ApolloRagged(
+                            ApolloConeGas((y - mouth) / (wide - mouth), sqrt(x * x + z * z) / y, 1.6,
+                                          0.5 + 0.45 * noise(1.5 * x / y + shift, 6 * y / wide, 1.5 * z / y)),
+                            2.5 * x / y + shift, 9 * (y - mouth) / (wide - mouth), 2.5 * z / y)
+                    }
+                    density 1
+                    emission by density [
+                        0, Black,
+                        0.25, Black,
+                        0.45, burn * color [2.5, 0.9, 0.2],
+                        0.7, burn * color [8, 5, 1.8],
+                        0.9, burn * color [14, 12, 8],
+                        1, burn * color [16, 15, 12]
+                    ]
+                }
+            }
+        }
+        no shadow
+        scale [1, stretch, 1]
+        rotate X 180
+        translate Y stretch * mouth
+    }
+}
+
+// **A liquid engine's plume in the near vacuum it fired in**: thin, wide and faint -- hydrogen's a pale blue,
+// the hypergolics' (the service module's and the lunar module's) a pale orange -- down -Y from its nozzle's mouth
+// at the origin, in inches as the solid motor's; `thrust` 0 to 1, `hue` its color at its brightest.
+primitive ApolloVacuumPlume(thrust, mouth, reach, wide, hue) -> conic {
+    stretch = reach / (wide - mouth)
+    return conic {
+        min Y mouth  max Y wide
+        material ApolloClear {
+            interior {
+                ior 1.0
+                medium {
+                    absorption [0.01, 0.01, 0.01]
+                    density function {
+                        ApolloConeGas((y - mouth) / (wide - mouth), sqrt(x * x + z * z) / y, 2.5, 0.85)
+                    }
+                    density 1
+                    emission by density [0, Black, 1, thrust * hue]
+                }
+            }
+        }
+        no shadow
+        scale [1, stretch, 1]
+        rotate X 180
+        translate Y stretch * mouth
+    }
+}
+
+// The hatch, 34 in across and 29 in along the slant, with its 9-in window, centered 52 in out over +X.  The two
+// side windows, 13 in square, 58.5 degrees either side of the hatch, 56 in out; the two rendezvous windows, 8 by
+// 13 in, 33 degrees either side, 46.5 in out; the two pitch thrusters' ports above the hatch, 36 in out, and the
+// rest at the rim.
+ApolloCmMarked = material ApolloCmSkin {
+    decal {
+        path { move to -14.5, -17  line to 14.5, -17  line to 14.5, 17  line to -14.5, 17  close
+               move to -13.5, -16  line to -13.5, 16  line to 13.5, 16  line to 13.5, -16  close }
+        color ApolloHatchSeam
+        planar  min Y -3  max Y 3
+        rotate Z -57  translate [52, 26.01 + (75.745 - 52) / 0.64941, 0]
+    }
+    decal {
+        path { move to -4.5, 0  curve -4.5, 2.5, -2.5, 4.5 to 0, 4.5  curve 2.5, 4.5, 4.5, 2.5 to 4.5, 0
+               curve 4.5, -2.5, 2.5, -4.5 to 0, -4.5  curve -2.5, -4.5, -4.5, -2.5 to -4.5, 0  close }
+        color ApolloWindowGlass
+        planar  min Y -3  max Y 3
+        rotate Z -57  translate [52, 26.01 + (75.745 - 52) / 0.64941, 0]
+    }
+    decal {
+        path ApolloCmSideWindow  color ApolloWindowGlass  planar  min Y -3  max Y 3
+        rotate Z -57  translate [56, 26.01 + (75.745 - 56) / 0.64941, 0]  rotate Y 58.5
+    }
+    decal {
+        path ApolloCmSideWindow  color ApolloWindowGlass  planar  min Y -3  max Y 3
+        rotate Z -57  translate [56, 26.01 + (75.745 - 56) / 0.64941, 0]  rotate Y -58.5
+    }
+    decal {
+        path ApolloCmRendezvousWindow
+        color ApolloWindowGlass  planar  min Y -3  max Y 3
+        rotate Z -57  translate [46.5, 26.01 + (75.745 - 46.5) / 0.64941, 0]  rotate Y 33
+    }
+    decal {
+        path ApolloCmRendezvousWindow
+        color ApolloWindowGlass  planar  min Y -3  max Y 3
+        rotate Z -57  translate [46.5, 26.01 + (75.745 - 46.5) / 0.64941, 0]  rotate Y -33
+    }
+}
+
+ApolloProbeMetal = material { metal 'aluminum'  roughness 0.35 }
+
+// The docking ring on the tunnel and the probe in it, 18.5 in above the forward heat shield to its tip: a short
+// tube, the probe's body, its capture head, and the three struts that hold it, folded back along it.
+primitive ApolloCmProbe() -> group {
+    return group {
+        difference {
+            cylinder { min Y 104  max Y 113  scale [16.5, 1, 16.5] }
+            cylinder { min Y 103  max Y 114  scale [13.7, 1, 13.7] }
+            material ApolloCmSkin
+        }
+        disc { center [0, 108.4, 0]  normal [0, 1, 0]  radius 13.7  material { pigment [0.55, 0.55, 0.56] } }
+        cylinder { min Y 108  max Y 123  scale [2.6, 1, 2.6] }
+        object ApolloFrustum(123, 127, 2.2, 0.4)
+        for leg in [0, 2] {
+            tube { radius 0.9 at [10.5, 112.5, 0]  radius 0.9 at [2.6, 121, 0]  rotate Y leg * 120 }
+        }
+        material ApolloProbeMetal
+    }
+}
+
+// **The command module**, its origin the lowest point of its heat shield.  `probe` is 1 with its docking probe
+// on, 0 without (after docking, the probe was taken out to open the tunnel).
+primitive ApolloCM(probe = 1) -> group {
+    return group {
+        group {
+            lathe { path ApolloCmProfile }
+            material ApolloCmMarked
+        }
+        if (probe > 0) {
+            object ApolloCmProbe()
+        }
+        scale 0.0254
+    }
+}
+
+// -- The service module ------------------------------------------------------------------------------------------
+//
+// **In inches above its aft end**, where it stands on the adapter: a cylinder 154 in across and 155 in tall, a
+// fairing 23 in tall on it up to the command module's shoulder, under it a shroud 12 in deep round the engine's
+// root, and the engine's bell hanging 117 in below it to an exit 94.5 in across (the press kit's chain of heights,
+// which closes where the News Reference's does not).  Its six sectors are 50, 70, 60, 50, 70 and 60 degrees wide;
+// the quads of thrusters, A to D, are in sectors 6, 2, 3 and 5, 34 in under the top and 7 degrees round from
+// Apollo's axes, toward its +Y.
+
+// The white edges of the panels beside a quad, 2.5 in wide, 15 degrees either side of it (round the 77-in skin),
+// from the ribbed skirt up to the fairing.
+ApolloSmPanelEdges = path {
+    move to 18.91, 54  line to 21.41, 54  line to 21.41, 150  line to 18.91, 150  close
+    move to -21.41, 54  line to -18.91, 54  line to -18.91, 150  line to -21.41, 150  close
+}
+
+// The flag of the United States, 15 in wide, a little under the lettering.
+ApolloFlagStripes = path {
+    move to -7.500, 119.000  line to 7.500, 119.000  line to 7.500, 119.608  line to -7.500, 119.608  close
+    move to -7.500, 120.215  line to 7.500, 120.215  line to 7.500, 120.823  line to -7.500, 120.823  close
+    move to -7.500, 121.431  line to 7.500, 121.431  line to 7.500, 122.038  line to -7.500, 122.038  close
+    move to -1.500, 122.646  line to 7.500, 122.646  line to 7.500, 123.254  line to -1.500, 123.254  close
+    move to -1.500, 123.862  line to 7.500, 123.862  line to 7.500, 124.469  line to -1.500, 124.469  close
+    move to -1.500, 125.077  line to 7.500, 125.077  line to 7.500, 125.685  line to -1.500, 125.685  close
+    move to -1.500, 126.292  line to 7.500, 126.292  line to 7.500, 126.900  line to -1.500, 126.900  close
+}
+ApolloFlagUnion = path {
+    move to -7.500, 122.646  line to -1.500, 122.646  line to -1.500, 126.900  line to -7.500, 126.900  close
+}
+
+// Fasteners down the seam under the flag, every 3 in.
+ApolloSmFasteners = path {
+    move to -0.35, 113.65  line to 0.35, 113.65  line to 0.35, 114.35  line to -0.35, 114.35  close
+    move to -0.35, 110.65  line to 0.35, 110.65  line to 0.35, 111.35  line to -0.35, 111.35  close
+    move to -0.35, 107.65  line to 0.35, 107.65  line to 0.35, 108.35  line to -0.35, 108.35  close
+    move to -0.35, 104.65  line to 0.35, 104.65  line to 0.35, 105.35  line to -0.35, 105.35  close
+    move to -0.35, 101.65  line to 0.35, 101.65  line to 0.35, 102.35  line to -0.35, 102.35  close
+    move to -0.35, 98.65  line to 0.35, 98.65  line to 0.35, 99.35  line to -0.35, 99.35  close
+    move to -0.35, 95.65  line to 0.35, 95.65  line to 0.35, 96.35  line to -0.35, 96.35  close
+    move to -0.35, 92.65  line to 0.35, 92.65  line to 0.35, 93.35  line to -0.35, 93.35  close
+    move to -0.35, 89.65  line to 0.35, 89.65  line to 0.35, 90.35  line to -0.35, 90.35  close
+    move to -0.35, 86.65  line to 0.35, 86.65  line to 0.35, 87.35  line to -0.35, 87.35  close
+    move to -0.35, 83.65  line to 0.35, 83.65  line to 0.35, 84.35  line to -0.35, 84.35  close
+    move to -0.35, 80.65  line to 0.35, 80.65  line to 0.35, 81.35  line to -0.35, 81.35  close
+    move to -0.35, 77.65  line to 0.35, 77.65  line to 0.35, 78.35  line to -0.35, 78.35  close
+    move to -0.35, 74.65  line to 0.35, 74.65  line to 0.35, 75.35  line to -0.35, 75.35  close
+    move to -0.35, 71.65  line to 0.35, 71.65  line to 0.35, 72.35  line to -0.35, 72.35  close
+    move to -0.35, 68.65  line to 0.35, 68.65  line to 0.35, 69.35  line to -0.35, 69.35  close
+    move to -0.35, 65.65  line to 0.35, 65.65  line to 0.35, 66.35  line to -0.35, 66.35  close
+    move to -0.35, 62.65  line to 0.35, 62.65  line to 0.35, 63.35  line to -0.35, 63.35  close
+    move to -0.35, 59.65  line to 0.35, 59.65  line to 0.35, 60.35  line to -0.35, 60.35  close
+    move to -0.35, 56.65  line to 0.35, 56.65  line to 0.35, 57.35  line to -0.35, 57.35  close
+}
+
+// The white bands under the fairing and over the skirt, half way round.
+ApolloSmBands = path {
+    move to -121, 150  line to 121, 150  line to 121, 155  line to -121, 155  close
+    move to -121, 51  line to 121, 51  line to 121, 54  line to -121, 54  close
+}
+
+// **It is bare aluminum**, as Columbia was mated in April 1969 (NASA photograph S69-32370): its big panels edged
+// in white, a white band under the fairing and over the ribbed skirt round its foot, the quads' housings white.
+ApolloSmSkin = material {
+    metal 'aluminum'
+    roughness 0.30 to 0.42 by bozo { scale [20, 60, 20] }
+    decal { path ApolloSmBands  color [0.88, 0.88, 0.86]  cylindrical  min radius 70  max radius 84 }
+    decal { path ApolloSmBands  color [0.88, 0.88, 0.86]  cylindrical  min radius 70  max radius 84  rotate Y 180 }
+    decal { path ApolloSmPanelEdges  color [0.88, 0.88, 0.86]  cylindrical  min radius 70  max radius 84
+            rotate Y 7 }
+    decal { path ApolloSmPanelEdges  color [0.88, 0.88, 0.86]  cylindrical  min radius 70  max radius 84
+            rotate Y 97 }
+    decal { path ApolloSmPanelEdges  color [0.88, 0.88, 0.86]  cylindrical  min radius 70  max radius 84
+            rotate Y 187 }
+    decal { path ApolloSmPanelEdges  color [0.88, 0.88, 0.86]  cylindrical  min radius 70  max radius 84
+            rotate Y 277 }
+    // UNITED STATES over the flag, black on a white ground just under the fairing, midway between quads A and D
+    // (the umbilical's side and the crew's left), with a row of fasteners down the seam beneath.
+    decal {
+        path { move to -16, 129  line to 16, 129  line to 16, 147  line to -16, 147  close }
+        color [0.90, 0.90, 0.88]  cylindrical  min radius 70  max radius 84  rotate Y 232
+    }
+    decal {
+        path { text { text 'UNITED'  font 'Arimo' }  scale 8  translate [-14.9, 139] }
+        color [0.04, 0.04, 0.04]  cylindrical  min radius 70  max radius 84  rotate Y 232
+    }
+    decal {
+        path { text { text 'STATES'  font 'Arimo' }  scale 8  translate [-15.5, 131] }
+        color [0.04, 0.04, 0.04]  cylindrical  min radius 70  max radius 84  rotate Y 232
+    }
+    decal { path ApolloFlagStripes  color [0.70, 0.08, 0.12]  cylindrical  min radius 70  max radius 84
+            rotate Y 232 }
+    decal { path ApolloFlagUnion  color [0.10, 0.12, 0.36]  cylindrical  min radius 70  max radius 84
+            rotate Y 232 }
+    decal { path ApolloSmFasteners  color [0.55, 0.55, 0.56]  cylindrical  min radius 70  max radius 84
+            rotate Y 232 }
+}
+
+ApolloSmPaint = material { pigment [0.88, 0.88, 0.86]  diffuse 0.85  specular 0.2  shininess 30 }
+ApolloSmBell = material { pigment [0.20, 0.19, 0.19]  metallic 0.5  diffuse 0.6  specular 0.4  shininess 40 }
+ApolloSmBellInside = material { pigment [0.07, 0.065, 0.06]  diffuse 0.7  specular 0.1 }
+ApolloQuadHousing = material { pigment [0.86, 0.86, 0.84]  diffuse 0.85  specular 0.2  shininess 30 }
+ApolloThrusterBell = material { pigment [0.30, 0.29, 0.28]  metallic 0.4  diffuse 0.6  specular 0.4  shininess 40 }
+ApolloSmRib = material { metal 'aluminum'  roughness 0.4 }
+
+// Four of the eight radiators of the fairing, each a sixteenth of the way round, every other panel.
+ApolloSmFairingRadiators = path {
+    move to -120.96, 155  line to -90.72, 155  line to -90.72, 178  line to -120.96, 178  close
+    move to -60.48, 155  line to -30.24, 155  line to -30.24, 178  line to -60.48, 178  close
+    move to 0.00, 155  line to 30.24, 155  line to 30.24, 178  line to 0.00, 178  close
+    move to 60.48, 155  line to 90.72, 155  line to 90.72, 178  line to 60.48, 178  close
+}
+
+// The engine's bell, outside and in, a hair thick at its lip.
+ApolloSpsBell = path {
+    move to 14.6, -5  curve 34.20, -38.95, 41.79, -78.18 to 47.25, -117
+    line to 46.75, -117  curve 41.29, -78.18, 33.70, -38.95 to 14.1, -5  close
+}
+
+// The shroud round the engine's root, under the cylinder.
+ApolloSmAftShroud = path {
+    move to 0, 0.5  line to 77, 0.5  line to 77, 0  curve 77, -7, 70, -12 to 57, -12  line to 0, -12
+}
+
+// One quad of four thrusters, standing out of the skin on +X at the height of its middle: a housing, and four
+// bells 13.4 in long, 5.6 in across their exits, each canted 10 degrees out from the skin -- two along the axis,
+// up and down, and two round it.
+primitive ApolloRcsQuad() -> group {
+    return group {
+        cube { scale [6, 9, 7]  translate X 2  material ApolloQuadHousing }
+        for way in [0, 3] {
+            group {
+                object ApolloFrustum(8, 21.4, 1.4, 2.8)
+                rotate Z -10
+                rotate X way * 90
+                material ApolloThrusterBell
+            }
+        }
+        translate X 77
+    }
+}
+
+// A scimitar antenna: a thin curved blade standing off the skin on +X, 19 in long and 9 in out at its middle.
+primitive ApolloScimitar() -> group {
+    return group {
+        extrusion {
+            path {
+                move to -9.5, 0  curve -6, 7, 6, 9 to 9.5, 4  line to 9.5, 2  curve 5, 6, -5, 4 to -8, 0  close
+            }
+            min Y -0.5  max Y 0.5
+            rotate X 90
+            material ApolloSmPaint
+        }
+        translate X 77
+    }
+}
+
+// -- The high-gain antenna ---------------------------------------------------------------------------------------
+//
+// Four dishes 31 in across in a square round an 11-in horn (an envelope 65 by 64 by 34 in), on a boom from the aft
+// bulkhead: stowed, it hangs down beside the engine's bell; deployed, it swings out square to the axis "with the
+// boom pointing 52 degrees below the heads-up horizontal" -- from Apollo's +Y toward its -Z, sector 1, -142
+// degrees round here.  Seen from Eagle (AS11-37-5445) the dishes are dark with pale rims.  The boom's length is
+// not given; 52 in puts the dishes where the press kit draws them, level with the aft end and clear of the skin.
+
+ApolloHgaDish = material { pigment [0.07, 0.07, 0.08]  diffuse 0.7  specular 0.3  shininess 20 }
+ApolloHgaRim = material { pigment [0.82, 0.82, 0.80]  diffuse 0.85  specular 0.2  shininess 30 }
+
+// A dish, 31 in across and 5 in deep, opening toward +Y: a parabola is a quadratic curve.
+ApolloHgaDishShell = path {
+    move to 0, 0  quad 7.75, 0 to 15.5, 5  line to 15.5, 5.4  quad 7.75, 0.4 to 0, 0.4  close
+}
+
+// The four dishes and the horn, facing +Y, their middle at the origin.
+primitive ApolloHgaCluster() -> group {
+    return group {
+        for dish in [0, 3] {
+            group {
+                lathe { path ApolloHgaDishShell  material ApolloHgaDish }
+                torus { radii 15.5, 0.5  translate Y 5.2  material ApolloHgaRim }
+                cylinder { min Y 0  max Y 7  scale [0.4, 1, 0.4]  material ApolloHgaRim }
+                translate [16.5, -2, 16.5]
+                rotate Y dish * 90
+            }
+        }
+        cube { scale [5.5, 4, 5.5]  material ApolloHgaRim }
+        cube { scale [16, 1, 1.2]  translate Y -3  material ApolloHgaRim }
+        cube { scale [1.2, 1, 16]  translate Y -3  material ApolloHgaRim }
+    }
+}
+
+// The antenna on +X, swung out about its hinge on the aft bulkhead as far as `deploy` says (0 stowed, 1 out), its
+// dishes turned `aim` degrees about the boom from facing ahead (+Y) toward +Z.  Out, the dishes' middle stands 108
+// in from the axis and 16 in behind the aft end, where the press kit draws them and Eagle saw them past the rim.
+primitive ApolloHGA(deploy = 1, aim = 0) -> group {
+    return group {
+        tube { radius 1.4 at [70, -8, 0]  radius 1.4 at [66, -40, 0] }
+        cube { scale [3, 3, 3]  translate [70, -8, 0] }
+        group {
+            object ApolloHgaCluster()
+            rotate X aim
+            rotate Z -90
+            translate [62, -46, 0]
+        }
+        material ApolloHgaRim
+        translate [-70, 8, 0]
+        rotate Z 90 * deploy
+        translate [70, -8, 0]
+    }
+}
+
+// The flyaway umbilical's housing, on Apollo's -Z (-X here), across the joint from the fairing up onto the command
+// module: about 18 in wide and 40 in long.
+ApolloUmbilicalSkin = material { pigment [0.12, 0.12, 0.13]  diffuse 0.7  specular 0.3  shininess 25 }
+
+// The engine's throat and the inside of its bell glowing as it fires.
+ApolloSpsGlow = path {
+    move to 14.0, -5.5  curve 33.6, -39.0, 41.2, -78.2 to 46.6, -117  line to 0, -117  line to 0, -5.5  close
+}
+
+// **The service module**, its origin the middle of its aft end.  `hga` swings the high-gain antenna out (0 stowed,
+// as it rides in the adapter) and `aim` turns its dishes; `thrust` lights the engine and its faint plume.
+primitive ApolloSM(hga = 1, aim = 0, thrust = 0) -> group {
+    return group {
+        group {
+            cylinder { min Y 0  max Y 155  scale [77, 1, 77] }
+            material ApolloSmSkin
+        }
+        // The skirt round its foot, 51 in tall, ribbed every 10 in.
+        for rib in [0, 47] {
+            cube { scale [0.5, 25.5, 0.5]  translate [77.1, 26, 0]  rotate Y rib * 7.5  material ApolloSmRib }
+        }
+        // The fairing: eight radiators for the fuel cells, white, between eight panels of bare metal.
+        cylinder {
+            min Y 155  max Y 178  scale [77, 1, 77]  open
+            material {
+                metal 'aluminum'  roughness 0.35
+                decal { path ApolloSmFairingRadiators  color [0.90, 0.90, 0.88]  cylindrical  min radius 70
+                        max radius 84 }
+                decal { path ApolloSmFairingRadiators  color [0.90, 0.90, 0.88]  cylindrical  min radius 70
+                        max radius 84  rotate Y 180 }
+            }
+        }
+        lathe { path ApolloSmAftShroud  material ApolloSmPaint }
+        lathe { path ApolloSpsBell  material ApolloSmBell }
+        for ring in [0, 1] {
+            torus { radii (ring == 0 ? 29.9 : 40.15), 0.8  translate Y (ring == 0 ? -38.6 : -75.6)
+                    material ApolloSmBell }
+        }
+        disc { center [0, -10, 0]  normal [0, -1, 0]  radius 14  material ApolloSmBellInside }
+        // The quads A to D, in Apollo's own order round from -Z.
+        for quad in [0, 3] {
+            group { object ApolloRcsQuad()  translate Y 121  rotate Y 7 + 90 * quad }
+        }
+        object ApolloScimitar() { translate Y 150  rotate Y 97 }
+        object ApolloScimitar() { translate Y 150  rotate Y -83 }
+        object ApolloHGA(hga, aim) { rotate Y 142 }
+        cube { scale [4, 20, 9]  translate [-78, 168, 0]  material ApolloUmbilicalSkin }
+        if (thrust > 0) {
+            lathe {
+                path ApolloSpsGlow
+                material { pigment kelvin(3200)  emission 4 * thrust  ambient 0  diffuse 0  specular 0 }
+                no shadow
+            }
+            object ApolloVacuumPlume(thrust, 46.6, 800, 260, ApolloHypergolicGlow) { translate Y -117 }
+        }
+        scale 0.0254
+    }
+}
+
+// **The command and service modules** docked as one, the service module's aft end at the origin: `probe` 0 takes
+// the docking probe off, `hga` and `aim` set the high-gain antenna, `thrust` lights the engine.
+primitive ApolloCSM(probe = 1, hga = 1, aim = 0, thrust = 0) -> group {
+    return group {
+        object ApolloSM(hga, aim, thrust)
+        object ApolloCM(probe) { translate Y 156 * 0.0254 }
+    }
+}
+
+// -- The launch escape system and boost protective cover ---------------------------------------------------------
+//
+// **In inches above the plane of the tower's feet**, which stand in wells on the command module's cone 33.9 in
+// from its axis, 90.4 in above its heat shield's apex: a titanium truss 120 in tall, 48 in square at its feet and
+// 36 in at its top; a skirt 31 in across over the escape motor's four nozzles (canted 35 degrees, exits 15 in);
+// the motor, 26 in across and 150 in long; the tower jettison motor, 25.75 by 55.6 in, its two nozzles skewed down
+// and out; the tapering ballast compartment with the canards faired into it; and the nose cone with its Q-ball,
+// 13.3 in across and as tall, its sides 15 degrees off the axis -- 396 in from the feet to the tip (News Reference
+// P-194, P-298).  The boost protective cover, fiberglass under white-coated cork, 13 ft across and 11 ft tall,
+// follows the command module's cone a little out from it, laps over its shoulder and the fairing, and reaches 31
+// in above its top.  In the launch photographs (S69-39529) the motors and the truss are white, the skirt and
+// nozzles dark.
+
+ApolloLesWhite = material { pigment [0.90, 0.90, 0.88]  diffuse 0.85  specular 0.2  shininess 30 }
+ApolloLesDark = material { pigment [0.16, 0.16, 0.17]  metallic 0.3  diffuse 0.7  specular 0.4  shininess 40 }
+ApolloBpcWhite = material { pigment [0.93, 0.93, 0.91]  diffuse 0.9  specular 0.1  shininess 20 }
+
+// The truss's half width at a height up it.
+function ApolloLesHalf(y) -> number { return 24 - y * 0.05 }
+
+// One face of the truss, on +X: a leg at its +Z corner, a hoop at each of four levels, and a cross in each bay.
+primitive ApolloLesTrussFace() -> group {
+    return group {
+        tube { radius 1.75 at [24, -4, 24]  radius 1.75 at [18, 121, 18] }
+        for level in [0, 3] {
+            tube { radius 1.25 at [ApolloLesHalf(level * 40), level * 40, -ApolloLesHalf(level * 40)]
+                   radius 1.25 at [ApolloLesHalf(level * 40), level * 40, ApolloLesHalf(level * 40)] }
+        }
+        for bay in [0, 2] {
+            tube { radius 1.25 at [ApolloLesHalf(bay * 40), bay * 40, -ApolloLesHalf(bay * 40)]
+                   radius 1.25 at [ApolloLesHalf(bay * 40 + 40), bay * 40 + 40, ApolloLesHalf(bay * 40 + 40)] }
+            tube { radius 1.25 at [ApolloLesHalf(bay * 40), bay * 40, ApolloLesHalf(bay * 40)]
+                   radius 1.25 at [ApolloLesHalf(bay * 40 + 40), bay * 40 + 40, -ApolloLesHalf(bay * 40 + 40)] }
+        }
+    }
+}
+
+// The nose cone, its sides 15 degrees off the axis, rounding over at the top.
+ApolloLesNose = path {
+    move to 0, 382.7  line to 6.65, 382.7  line to 3.6, 394.0  quad 2.0, 396.0 to 0, 396.0  close
+}
+
+// The boost protective cover, in the command module's own inches (from its heat shield's apex): the cone 1.4 in
+// out from the module's, its apex 31 in above the module's top, then straight down over the shoulder to 7.5 in.
+ApolloBpcProfile = path {
+    move to 0, 141.0  line to 3.4, 139.5  line to 78.0, 24.7  line to 78.0, 7.5  line to 77.4, 7.5
+    line to 77.4, 24.7  line to 2.8, 139.0  line to 0, 140.4  close
+}
+
+// One escape motor nozzle, canted 35 degrees out toward +X: from its throat under the motor to an exit 15 in
+// across.
+primitive ApolloLesNozzle() -> group {
+    return group {
+        object ApolloFrustum(0, 30, 3.5, 7.5)
+        rotate X 180
+        rotate Z 35
+        translate [5, 152, 0]
+    }
+}
+
+// **The launch escape system**, the origin the middle of the plane of its tower's feet: `bpc` 0 leaves the boost
+// protective cover off (it went with the tower), `thrust` fires the tower jettison motor's two nozzles.
+primitive ApolloLES(bpc = 1, thrust = 0) -> group {
+    return group {
+        group {
+            for face in [0, 3] {
+                group { object ApolloLesTrussFace()  rotate Y face * 90 }
+            }
+            material ApolloLesWhite
+        }
+        group {
+            object ApolloFrustum(118, 152, 26, 13)
+            for nozzle in [0, 3] {
+                group { object ApolloLesNozzle()  rotate Y 45 + nozzle * 90 }
+            }
+            material ApolloLesDark
+        }
+        group {
+            cylinder { min Y 152  max Y 305.6  scale [13, 1, 13] }
+            cylinder { min Y 305.6  max Y 361.2  scale [12.875, 1, 12.875] }
+            object ApolloFrustum(361.2, 382.7, 12.875, 6.65)
+            lathe { path ApolloLesNose }
+            material ApolloLesWhite
+        }
+        // The jettison motor's two nozzles, 180 degrees apart, skewed down and outward.
+        for side in [0, 1] {
+            group {
+                object ApolloFrustum(0, 9, 2.6, 4.6)
+                rotate X 180
+                rotate Z 30
+                translate [12, 318, 0]
+                rotate Y side * 180
+                material ApolloLesDark
+            }
+        }
+        if (thrust > 0) {
+            for side in [0, 1] {
+                group {
+                    disc { center [0, -9.1, 0]  normal [0, -1, 0]  radius 4.4 }
+                    rotate Z 30
+                    translate [12, 318, 0]
+                    rotate Y side * 180
+                    material { pigment kelvin(2600)  emission 6 * thrust  ambient 0  diffuse 0  specular 0 }
+                    no shadow
+                }
+                object ApolloSolidPlume(thrust, 4.4, 300, 75, side + 41) {
+                    translate Y -9.1  rotate Z 30  translate [12, 318, 0]  rotate Y side * 180
+                }
+            }
+        }
+        if (bpc > 0) {
+            lathe {
+                path ApolloBpcProfile
+                translate Y -90.4
+                material ApolloBpcWhite {
+                    decal { path { move to -4, -4  line to 4, -4  line to 4, 4  line to -4, 4  close }
+                            color [0.03, 0.035, 0.045]  planar  min Y -6  max Y 6  rotate Z -57
+                            translate [48, 26.01 + (77.15 - 48) / 0.64941 - 90.4, 0]  rotate Y -33 }
+                }
+            }
+        }
+        scale 0.0254
+    }
+}
+
+// -- The spacecraft-lunar module adapter -------------------------------------------------------------------------
+//
+// **In inches above its foot** on the instrument unit: a cone 28 ft tall from 260 in across to 154, of eight
+// aluminum honeycomb panels under a thin coat of cork -- four fixed below, 7 ft tall, and four above, each a
+// quarter of the way round, hinged at its foot 84 in up.  In orbit the upper panels swing out on their hinges;
+// past 45 degrees the hinges let go and springs throw them off (News Reference p75-76).  Which way round the
+// panels stand is not given: their middles are on Apollo's axes here.
+
+ApolloSlaWhite = material { pigment [0.90, 0.90, 0.87]  diffuse 0.85  specular 0.15  shininess 20 }
+
+// The fixed lower panels: a thin conical wall.
+ApolloSlaLower = path { move to 130, 0  line to 116.75, 84  line to 115.0, 84  line to 128.25, 0  close }
+
+// One upper panel, on +X: a quarter of the cone from 84 in to the top.
+primitive ApolloSlaPanel() -> parametric {
+    return parametric {
+        u [-0.7853981633974483, 0.7853981633974483]
+        v [84, 336]
+        X { (130 - v * 0.15774) * cos(u) }
+        Y { v }
+        Z { (130 - v * 0.15774) * sin(u) }
+        accuracy 0.01
+    }
+}
+
+// **The adapter**, its origin the middle of its foot: `open` swings the upper panels out on their hinges, in
+// degrees; `panels` 0 leaves them off, as Apollo 11 threw them away once Columbia was clear, leaving Eagle
+// standing on the lower panels for Columbia to come back for.
+primitive ApolloSLA(open = 0, panels = 1) -> group {
+    if (panels > 0) {
+        return group {
+            lathe { path ApolloSlaLower }
+            for panel in [0, 3] {
+                group {
+                    object ApolloSlaPanel()
+                    translate [-116.75, -84, 0]
+                    rotate Z -open
+                    translate [116.75, 84, 0]
+                    rotate Y panel * 90
+                }
+            }
+            material ApolloSlaWhite
+            scale 0.0254
+        }
+    }
+    else {
+        return group {
+            lathe { path ApolloSlaLower }
+            material ApolloSlaWhite
+            scale 0.0254
+        }
+    }
+}
+
+// -- The lunar module --------------------------------------------------------------------------------------------
+//
+// Eagle, LM-5, as it flew on Apollo 11: the descent stage on its four legs, and the ascent stage that took the
+// crew back up from it.  **In inches**, as the documents give them, each piece turned into meters at its end.  Its
+// +X is the LM's own +Z, the way the crew face (the hatch, the porch and the ladder); its +Y is the LM's +X, up;
+// its +Z is the LM's -Y, the crew's LEFT (this renderer's world is the mirror of a right-handed one).  An azimuth
+// below runs from +X toward +Z, as `rotate Y -a` carries +X: 0 is forward, 90 the crew's left, 180 aft, 270 the
+// crew's right.
+//
+// The numbers come from NASA's Apollo 11 press kit (69-83K, "PK", pages 96-107), the Apollo Spacecraft News
+// Reference's lunar module section (Grumman, "NR"), the Apollo 11 surface photographs (AS11-40-5863, 5866, 5899,
+// 5915, 5927; AS11-44-6581 and 6642 from Columbia) and the KSC photograph of LM-5 with its legs folded
+// (1969-04-04), and from NASA's own 3D model of the lunar module ("the model"), measured and laid beside these
+// renders from the same cameras.  Where they disagree the documents win, then the photographs, then the model.
+// None of these is reproduced here.
+
+// -- The lunar module's helpers ----------------------------------------------------------------------------------
+
+// A box from corner to corner, built in inches (not a scaled cube) so that what is painted on it keeps its size.
+primitive LmBox(x0, x1, y0, y1, z0, z1) -> extrusion {
+    return extrusion {
+        path { move to x0, z0  line to x1, z0  line to x1, z1  line to x0, z1  close }
+        min Y y0  max Y y1
+    }
+}
+
+// Everything on the inner side of a plane: the points p with n . p <= d, n = [nx, ny, nz] (not need be a unit).
+// It is a slab 1200 in thick and 1200 across: intersect it with something smaller.
+primitive LmHalf(nx, ny, nz, d) -> extrusion {
+    l = sqrt(nx * nx + ny * ny + nz * nz)
+    tilt = toDegrees(acos(ny / l))
+    turn = toDegrees(atan2(-nz, nx))
+    return extrusion {
+        path { move to -600, -600  line to 600, -600  line to 600, 600  line to -600, 600  close }
+        min Y d / l - 1200  max Y d / l
+        rotate Z -tilt  rotate Y turn
+    }
+}
+
+// A rod `r` thick from `a` to `b`.
+primitive LmRod(a, b, r) -> tube {
+    return tube { radius r at a  radius r at b }
+}
+
+// -- The lunar module's materials --------------------------------------------------------------------------------
+//
+// Nearly all of it is thermal blanket.  On the descent stage that is aluminized Kapton laid with its amber side
+// out and crinkled by hand (in the photographs it mirrors the Moon in a hundred facets, gold where the Sun catches
+// it, brown where it does not); black Kapton over the upper sides; silver-gray rolls along the top edge; gold foil
+// on the pads and the struts' lower ends.  The ascent stage is mostly panels: beige and gray anodized aluminum,
+// black thermal paint, and crinkled silver foil round the hatch.  The crinkles are `crackle` as a normal, a few
+// inches across: its cells tilt each facet its own way, as crumpled foil's do (`wrinkles` and `bozo` came out a
+// smooth blur, or, finer, glitter).  It is read in inches, so every blanket below is built of extrusions and
+// lathes drawn in inches, never a scaled cube.
+
+LmKapton = material {
+    metal [0.86, 0.52, 0.20]  edge [0.96, 0.78, 0.50]
+    roughness 0.2 to 0.45 by bozo { scale 8 }
+    normal crackle { depth 0.45  scale 6.5 }
+}
+LmGoldFoil = material {
+    metal 'gold'
+    roughness 0.18 to 0.40 by bozo { scale 3 }
+    normal crackle { depth 0.55  scale 2.2 }
+}
+LmSilverFoil = material {
+    metal 'aluminum'
+    roughness 0.15 to 0.38 by bozo { scale 5 }
+    normal crackle { depth 0.55  scale 4 }
+}
+// The ascent stage's blankets are crumpled harder than the descent stage's wrap: the Sun glints off a crinkle
+// facing nearly any way, so seen from Columbia (AS11-44-6642) they read as bright as white paint, brighter
+// than the Moon under them, where a smoother foil mirrored black space and came out dark.
+LmCrumpledFoil = material {
+    metal 'aluminum'
+    roughness 0.6 to 0.9 by bozo { scale 5 }
+    normal crackle { depth 0.8  scale 4 }
+}
+LmCrumpledKapton = material {
+    metal [0.86, 0.52, 0.20]  edge [0.96, 0.78, 0.50]
+    roughness 0.6 to 0.9 by bozo { scale 8 }
+    normal crackle { depth 0.8  scale 6.5 }
+}
+LmBlackFoil = material {
+    pigment [0.03, 0.03, 0.035]  diffuse 0.8  specular 0.18  shininess 12
+    normal crackle { depth 0.12  scale 9 }
+}
+LmGrayBlanket = material {
+    pigment [0.50, 0.50, 0.50]  diffuse 0.85  specular 0.25  shininess 20
+    normal crackle { depth 0.4  scale 5 }
+}
+LmBlackPaint = material { pigment [0.045, 0.045, 0.05]  diffuse 0.85  specular 0.25  shininess 25 }
+LmDarkPanel = material { pigment [0.13, 0.13, 0.14]  diffuse 0.85  specular 0.3  shininess 30 }
+LmBeige = material { pigment [0.60, 0.55, 0.44]  diffuse 0.85  specular 0.25  shininess 30 }
+LmGrayPanel = material { pigment [0.52, 0.52, 0.51]  diffuse 0.85  specular 0.25  shininess 30 }
+LmPalePanel = material {
+    pigment checker { [0.80, 0.80, 0.78], [0.72, 0.72, 0.71]  scale 13 }
+    diffuse 0.85  specular 0.3  shininess 30
+}
+LmAluminum = material { metal 'aluminum'  roughness 0.3 }
+LmBrightMetal = material { metal 'aluminum'  roughness 0.15 }
+LmStrut = material { metal 'aluminum'  roughness 0.25 }
+LmBell = material { pigment [0.22, 0.21, 0.21]  metallic 0.5  diffuse 0.6  specular 0.4  shininess 40 }
+LmBellLip = material { pigment [0.55, 0.54, 0.52]  metallic 0.4  diffuse 0.7  specular 0.4  shininess 40 }
+LmBellInside = material { pigment [0.08, 0.075, 0.07]  diffuse 0.7  specular 0.1 }
+LmWindow = material { pigment [0.015, 0.02, 0.03]  diffuse 0.5  specular 0.9  shininess 300  reflective 0.12 }
+LmWhite = material { pigment [0.86, 0.86, 0.84]  diffuse 0.85  specular 0.2  shininess 30 }
+LmLamp = material { pigment [0.90, 0.88, 0.70]  diffuse 0.8  specular 0.5  shininess 60 }
+
+// The flag of the United States and "UNITED STATES" on its plate, for the descent stage's two forward diagonal
+// faces, in each face's own frame: across is +Z, up is +Y, the face square to +X.
+LmFlagStripes = path {
+    move to -11, 0.000  line to 11, 0.000  line to 11, 1.077  line to -11, 1.077  close
+    move to -11, 2.154  line to 11, 2.154  line to 11, 3.231  line to -11, 3.231  close
+    move to -11, 4.308  line to 11, 4.308  line to 11, 5.385  line to -11, 5.385  close
+    move to -11, 6.462  line to 11, 6.462  line to 11, 7.538  line to -11, 7.538  close
+    move to -2.2, 8.615  line to 11, 8.615  line to 11, 9.692  line to -2.2, 9.692  close
+    move to -2.2, 10.769  line to 11, 10.769  line to 11, 11.846  line to -2.2, 11.846  close
+    move to -2.2, 12.923  line to 11, 12.923  line to 11, 14.000  line to -2.2, 14.000  close
+}
+LmFlagField = path { move to -11, 0  line to 11, 0  line to 11, 14  line to -11, 14  close }
+LmFlagUnion = path { move to -11, 7.538  line to -2.2, 7.538  line to -2.2, 14  line to -11, 14  close }
+LmPlate = path { move to -12, 0  line to 12, 0  line to 12, 16  line to -12, 16  close }
+LmPlateBorder = path {
+    move to -12, 0  line to 12, 0  line to 12, 16  line to -12, 16  close
+    move to -11.2, 0.8  line to -11.2, 15.2  line to 11.2, 15.2  line to 11.2, 0.8  close
+}
+
+// -- The descent stage -------------------------------------------------------------------------------------------
+//
+// **In inches above the bottoms of its footpads**, its legs down.  Its body is an octagon 166 in across its flats
+// (the model's 165; 13 ft 10 in is the published width), its sides from 53 in up to its top, 127 in up, where the
+// ascent stage stands on it (PK: 10 ft 7 in for the stage on its legs).  The flats over the legs, the ends of the
+// cruciform's two pairs of beams, are narrower than the four diagonal faces over the quadrant bays (PK p.97, NR
+// P-75): 64 in, so the diagonals are 72 in.  Under it, a black heat shield 9 in deep; through it, the descent
+// engine's bell.
+//
+// Its faces, from the photographs: the four over the legs amber Kapton; the forward-left diagonal black over an
+// amber band, with "UNITED STATES" low at its forward edge (5863, 5866); the forward-right one amber with the flag
+// (5915), the MESA in its bay; the aft-right one silver-gray with a round port (5915); the aft-left one the
+// scientific equipment bay (5927).  NASA's model has the flag and the lettering the other way round.
+
+LmDescentOctagon = path {
+    move to 83, 32  line to 32, 83  line to -32, 83  line to -83, 32
+    line to -83, -32  line to -32, -83  line to 32, -83  line to 83, -32  close
+}
+LmDescentBase = path {
+    move to 78, 30  line to 30, 78  line to -30, 78  line to -78, 30
+    line to -78, -30  line to -30, -78  line to 30, -78  line to 78, -30  close
+}
+
+// How far out a face's flat stands, and how wide it is: over a leg (`diagonal` 0) or a quadrant bay (1).
+function LmFaceOut(diagonal) -> number { return diagonal > 0 ? 81.317 : 83 }
+function LmFaceHalf(diagonal) -> number { return diagonal > 0 ? 36.062 : 32 }
+
+// One face's blanket, from `y0` to `y1` inches up, an inch and a half thick, squared to +X: turn it with
+// `rotate Y -azimuth`.  Drawn in its own frame so what is painted on it lands on the face.
+primitive LmFacePanel(diagonal, y0, y1) -> extrusion {
+    out = LmFaceOut(diagonal)
+    half = LmFaceHalf(diagonal)
+    return extrusion {
+        path { move to out - 1, -half  line to out + 1.5, -half - 0.6  line to out + 1.5, half + 0.6
+               line to out - 1, half  close }
+        min Y y0  max Y y1
+    }
+}
+
+// The forward-left diagonal (azimuth 45): black, with the plate low at its forward edge, which in this face's
+// frame is toward -Z.
+LmFaceLettered = material LmBlackFoil {
+    decal { path LmPlate  color [0.90, 0.90, 0.86]  planar  min Y -3  max Y 3  no fade
+            rotate X -90  rotate Y -90  translate [82.8, 63, -20] }
+    decal { path LmPlateBorder  color [0.06, 0.06, 0.06]  planar  min Y -3  max Y 3  no fade
+            rotate X -90  rotate Y -90  translate [82.8, 63, -20] }
+    decal { path { text { text 'UNITED'  font 'Arimo' }  scale 5.6  translate [-10.45, 8.7] }
+            color [0.05, 0.05, 0.05]  planar  min Y -3  max Y 3  no fade
+            rotate X -90  rotate Y -90  translate [82.8, 63, -20] }
+    decal { path { text { text 'STATES'  font 'Arimo' }  scale 5.6  translate [-10.85, 1.9] }
+            color [0.05, 0.05, 0.05]  planar  min Y -3  max Y 3  no fade
+            rotate X -90  rotate Y -90  translate [82.8, 63, -20] }
+}
+
+// The forward-right diagonal (azimuth 315): amber, the flag toward the right leg's face, which here is -Z.
+LmFaceFlagged = material LmKapton {
+    decal { path LmFlagField  color [0.92, 0.92, 0.90]  planar  min Y -3  max Y 3  no fade
+            rotate X -90  rotate Y -90  translate [82.8, 79, -21] }
+    decal { path LmFlagStripes  color [0.72, 0.07, 0.12]  planar  min Y -3  max Y 3  no fade
+            rotate X -90  rotate Y -90  translate [82.8, 79, -21] }
+    decal { path LmFlagUnion  color [0.10, 0.12, 0.38]  planar  min Y -3  max Y 3  no fade
+            rotate X -90  rotate Y -90  translate [82.8, 79, -21] }
+}
+
+// The aft-right diagonal (azimuth 225): a silver-gray blanket with a round dark port low in it (5915).
+LmFacePorted = material LmGrayBlanket {
+    decal { path { move to -7, 0  curve -7, 3.9, -3.9, 7 to 0, 7  curve 3.9, 7, 7, 3.9 to 7, 0
+                   curve 7, -3.9, 3.9, -7 to 0, -7  curve -3.9, -7, -7, -3.9 to -7, 0  close }
+            color [0.02, 0.02, 0.02]  planar  min Y -3  max Y 3  no fade
+            rotate X -90  rotate Y -90  translate [82.8, 74, 6] }
+}
+
+// The bell of the descent engine below the stage, from the model (its exit 54.7 in across, 16.7 in above the pads,
+// narrowing to 46 in across 28 in higher, then into the stage), a hair thick, with its throat's dark inside.
+LmDescentBell = path {
+    move to 27.4, 16.7  line to 27.4, 22.6  line to 26.8, 28.1  line to 25.9, 33.6  line to 24.6, 39.1
+    line to 23.0, 44.6  line to 22.0, 54  line to 21.0, 54
+    line to 22.0, 44.6  line to 23.6, 39.1  line to 24.9, 33.6  line to 25.8, 28.1  line to 26.4, 22.6
+    line to 26.4, 16.7  close
+}
+// Its lip, paler, as it shows under the stage in 5915 and 5927.
+LmDescentBellLip = path { move to 27.4, 16.7  line to 27.6, 16.7  line to 27.6, 19.5  line to 27.4, 19.5  close }
+
+// The shroud round the engine's root under the heat shield.
+LmDescentSkirt = path {
+    move to 0, 44.5  line to 34, 44.5  line to 30, 40.5  line to 22.5, 40.5  line to 22.5, 44.5
+}
+
+// The glow inside the bell, a disc at its throat seen up the bell; `thrust` 0 to 1.
+primitive LmDescentGlow(thrust) -> group {
+    return group {
+        disc { center [0, 46, 0]  normal [0, -1, 0]  radius 21.5 }
+        object ApolloFrustum(20, 46, 25.5, 21.5) { open }
+        material { pigment kelvin(3400)  emission 3 * thrust  ambient 0  diffuse 0  specular 0 }
+        no shadow
+    }
+}
+
+// -- The landing gear --------------------------------------------------------------------------------------------
+//
+// Each leg, built on +X and turned to its azimuth.  The primary strut hangs from the outrigger's end, the knee,
+// 110.4 in out and 106.1 in up (the model), to a ball joint 5.5 in above its footpad's bottom; the pad's middle is
+// 167.5 in out, so the pads' outer edges are 31 ft apart across the diagonal (PK: "31 ft diagonally across landing
+// gear"; the model's are 29.3 ft).  So the strut is 115.7 in long and leans 29.6 degrees out (the model: 113.5 in,
+// 24.8 degrees).  Its upper, outer tube is 5.6 in across and the lower, the piston, 4.4 (the model).  Two
+// secondary struts run from 62% of the way down it to the outer corners of the deployment truss, which is hinged
+// to the stage's lower edge either side of the leg; a downlock strut braces each corner to the upper body.  The
+// outrigger is four struts from the knee to the body.  The footpad is 37 in across (NR), a shallow dish 9 in deep.
+//
+// Folded (`legs` 0), as LM-5 rode in the adapter (the KSC photograph of 1969-04-04): the strut hangs from the knee
+// six degrees in from straight down, its pad under it, and the truss swings up 25 degrees about its hinge.  The
+// folded angles are read off that photograph; NASA's documents give none.  The secondary struts follow.
+
+LmKnee = [110.4, 106.1, 0]
+LmStrutLength = 115.7
+LmStrutDeployed = 29.58
+LmStrutStowed = -6
+
+// The truss is hinged at the body's lower corners, 80 in out, 53 in up and 31 in either side of the leg; its outer
+// corners are 44 in either side and 39.56 in from the hinge in the leg's plane, 16.14 degrees below level deployed
+// (so at 118 in out and 42 in up, near the model's) and 6.5 above folded, where the secondary struts keep their
+// length to within an inch.
+LmTrussOut = 44
+LmTrussArm = 39.56
+LmTrussDeployed = -16.14
+LmTrussStowed = 6.5
+
+// The strut's angle out from straight down, in degrees, for `legs` 0 to 1.
+function LmStrutAngle(legs) -> number { return lerp(LmStrutStowed, LmStrutDeployed, legs) }
+
+// The footpad: a dish 37 in across and 8.9 in deep (the model), its socket in the middle, drawn about its bottom.
+LmPadProfile = path {
+    move to 0, 0  line to 9, 0  curve 13, 0, 16.5, 2 to 17.6, 5.2  line to 18.5, 8.9  line to 17.6, 8.9
+    curve 16, 5.2, 12, 3.6 to 6, 3.6  line to 4.2, 4.4  line to 3.4, 7  line to 0, 7
+}
+
+// A lunar surface sensing probe, 67 in long (unverified; the documents give none), hanging from its bracket on the
+// pad's rim: straight down below the pad in flight, or, `landed`, bent where it met the ground and lying out along
+// it (as the left leg's does in 5915).  Built about the pad's bottom.
+primitive LmProbe(landed) -> group {
+    if (landed > 0) {
+        return group {
+            object LmRod([19.5, 7, 0], [19.8, 0.4, 0], 0.35)
+            object LmRod([19.8, 0.4, 0], [55, 0.4, 44], 0.35)
+            cube { scale [0.8, 2, 1.2]  translate [19, 6, 0] }
+            material LmAluminum
+        }
+    }
+    else {
+        return group {
+            object LmRod([19.5, 7, 0], [22, -60, 0], 0.35)
+            cube { scale [0.8, 2, 1.2]  translate [19, 6, 0] }
+            material LmAluminum
+        }
+    }
+}
+
+// The footpad and its probe, level, its bottom at the origin.
+primitive LmFootpad(probe, landed) -> group {
+    return group {
+        lathe { path LmPadProfile  material LmGoldFoil }
+        sphere { scale 3  translate Y 5.5  material LmStrut }
+        if (probe > 0) {
+            object LmProbe(landed)
+        }
+    }
+}
+
+// The ladder on the forward strut, in the strut's own frame (the strut hanging down -Y from the knee at the
+// origin, out toward +X): two rails 20.5 in apart outside (the model's 0.52 m) standing 5.5 in proud of the strut,
+// and nine flat rungs 9 in apart, the lowest 26.4 in above the pad's bottom with the legs down (the model; the
+// famous last step is the 26 in under it).  Its rails run up past the knee to the porch.
+primitive LmLadder() -> group {
+    c = cos(LmStrutDeployed degrees)
+    return group {
+        for side in [0, 1] {
+            object LmRod([5.5, 10.5, -9.6 + 19.2 * side], [5.5, -98, -9.6 + 19.2 * side], 0.6)
+        }
+        for rung in [0, 8] {
+            object LmBox(4.2, 6.8, -0.5, 0.5, -9.6, 9.6) {
+                translate Y -(106.1 - 26.4 - 9 * rung) / c - 5.5 * tan(LmStrutDeployed degrees)
+            }
+        }
+        // the brackets that hold it to the strut
+        for brace in [0, 3] {
+            object LmBox(0, 5.5, -0.6, 0.6, -9.6, 9.6) { translate Y -12 - 26 * brace }
+        }
+        material LmAluminum
+    }
+}
+
+// The plaque, on the forward strut behind the ladder, between the rungs 53 and 62 in up (5899): a stainless sheet
+// 9 by 7.625 in on the strut's outer side, with the two hemispheres of the Earth and the words under them.  Its
+// decals are in the strut's frame, the plate square to +X.
+LmPlaqueMarks = material {
+    metal 'aluminum'  roughness 0.25
+    decal { path { move to -3.9, 0  curve -3.9, 1.1, -3.0, 2 to -1.9, 2  curve -0.8, 2, 0.1, 1.1 to 0.1, 0
+                   curve 0.1, -1.1, -0.8, -2 to -1.9, -2  curve -3, -2, -3.9, -1.1 to -3.9, 0  close
+                   move to -0.1, 0  curve -0.1, 1.1, 0.8, 2 to 1.9, 2  curve 3, 2, 3.9, 1.1 to 3.9, 0
+                   curve 3.9, -1.1, 3, -2 to 1.9, -2  curve 0.8, -2, -0.1, -1.1 to -0.1, 0  close }
+            color [0.12, 0.12, 0.13]  planar  min Y -1  max Y 1  rotate X -90  rotate Y -90
+            translate [3.2, -55.5, 0] }
+    decal { path { move to -3.6, -1.2  line to 3.6, -1.2  line to 3.6, -0.9  line to -3.6, -0.9  close
+                   move to -3.6, -1.8  line to 3.6, -1.8  line to 3.6, -1.5  line to -3.6, -1.5  close
+                   move to -3.6, -2.4  line to 3.6, -2.4  line to 3.6, -2.1  line to -3.6, -2.1  close
+                   move to -3.2, -3.4  line to -0.5, -3.4  line to -0.5, -3.1  line to -3.2, -3.1  close
+                   move to 0.5, -3.4  line to 3.2, -3.4  line to 3.2, -3.1  line to 0.5, -3.1  close }
+            color [0.15, 0.15, 0.16]  planar  min Y -1  max Y 1  rotate X -90  rotate Y -90
+            translate [3.2, -57, 0] }
+}
+
+// One leg on +X, its strut out `angle` degrees and its truss's corners `truss` degrees above level; `ladder` 1 on
+// the forward leg; `probe` 1 on the three that carry one; `silver` 1 where its upper tube is wrapped in silver
+// foil
+primitive LmLeg(angle, truss, ladder, probe, landed, silver) -> group {
+    s = sin(angle degrees)
+    c = cos(angle degrees)
+    // where the secondary struts take hold, 62% of the way down the strut
+    sx = 110.4 + 0.62 * LmStrutLength * s
+    sy = 106.1 - 0.62 * LmStrutLength * c
+    // the truss's outer corners
+    bx = 80 + LmTrussArm * cos(truss degrees)
+    by = 53 + LmTrussArm * sin(truss degrees)
+    return group {
+        // the strut, its footpad and what rides on it, built hanging from the knee and swung out
+        group {
+            if (silver > 0) {
+                cylinder { min Y -68  max Y 2  scale [2.8, 1, 2.8]  material LmSilverFoil }
+            }
+            else {
+                cylinder { min Y -68  max Y 2  scale [2.8, 1, 2.8]  material LmKapton }
+            }
+            cylinder { min Y -LmStrutLength + 3  max Y -66  scale [2.2, 1, 2.2]  material LmGoldFoil }
+            for band in [0, 5] {
+                cylinder { min Y -8 - 11 * band  max Y -6.8 - 11 * band  scale [3.0, 1, 3.0]  material LmStrut }
+            }
+            cylinder { min Y -67  max Y -64  scale [3.1, 1, 3.1]  material LmStrut }
+            sphere { scale 3.6  material LmStrut }
+            object LmFootpad(probe, landed) { translate Y -5.5  rotate Z -angle  translate Y -LmStrutLength }
+            if (ladder > 0) {
+                object LmLadder()
+                object LmBox(2.75, 3.2, -60.8, -53.2, -4.5, 4.5) { material LmPlaqueMarks }
+            }
+            else {
+                group { }
+            }
+            rotate Z angle
+            translate LmKnee
+        }
+        // the outrigger: four struts from the knee to the body
+        object LmRod(LmKnee, [83, 121, 24], 1.6) { material LmKapton }
+        object LmRod(LmKnee, [83, 121, -24], 1.6) { material LmKapton }
+        object LmRod(LmKnee, [77, 58, 38], 1.2) { material LmKapton }
+        object LmRod(LmKnee, [77, 58, -38], 1.2) { material LmKapton }
+        cube { scale [4, 4.5, 4]  translate [110.4, 109, 0]  material LmAluminum }
+        // the secondary struts and the deployment truss
+        object LmRod([sx, sy, 2.2], [bx, by, LmTrussOut], 2.2) { material LmKapton }
+        object LmRod([sx, sy, -2.2], [bx, by, -LmTrussOut], 2.2) { material LmKapton }
+        object LmRod([80, 53, 31], [bx, by, LmTrussOut], 1.85) { material LmKapton }
+        object LmRod([80, 53, -31], [bx, by, -LmTrussOut], 1.85) { material LmKapton }
+        object LmRod([bx, by, LmTrussOut], [bx, by, -LmTrussOut], 1.5) { material LmKapton }
+        object LmRod([80, 53, 31], [bx, by, -LmTrussOut], 1.2) { material LmKapton }
+        object LmRod([80, 53, -31], [bx, by, LmTrussOut], 1.2) { material LmKapton }
+        object LmRod([83, 96, 27], [bx, by, LmTrussOut], 1.3) { material LmStrut }
+        object LmRod([83, 96, -27], [bx, by, -LmTrussOut], 1.3) { material LmStrut }
+        sphere { scale 2.8  translate [bx, by, LmTrussOut]  material LmStrut }
+        sphere { scale 2.8  translate [bx, by, -LmTrussOut]  material LmStrut }
+    }
+}
+
+// -- The bays and what stands on the stage -----------------------------------------------------------------------
+
+// The modular equipment stowage assembly, the MESA, in the forward-right quadrant's bay "to the left of the ladder
+// (as viewed from LM front)" (PK p.77), in that face's frame: a pallet 36 in wide and 42 tall in the bay's forward
+// part (the flag is beside it, toward the right leg), hinged at its foot.  `landed` lets it down, as Armstrong did
+// from the porch: it hangs 140 degrees from stowed, its blanket inward and its boxes out (5915).  Its size is
+// guessed.
+primitive LmMesa(landed) -> group {
+    if (landed > 0) {
+        return group {
+            group {
+                object LmBox(80.2, 82.8, 56, 98, -4, 32) { material LmKapton }
+                object LmBox(70, 80.2, 58, 80, -2, 12) { material LmSilverFoil }
+                object LmBox(68, 80.2, 58, 94, 14, 30) { material LmGrayPanel }
+                object LmBox(72, 80.2, 82, 96, -2, 12) { material LmBlackFoil }
+                object LmBox(64, 70, 86, 92, 20, 26) { material LmGrayPanel }
+                translate [-82.8, -56, 0]  rotate Z -140  translate [82.8, 56, 0]
+            }
+            // the empty bay
+            object LmBox(70, 80.5, 56, 98, -4, 32) { material LmBlackPaint }
+        }
+    }
+    else {
+        return group { }
+    }
+}
+
+// The scientific equipment bay, in the aft-left quadrant (PK p.144: "at the left rear quadrant of the descent
+// stage looking forward"), in that face's frame: two compartments either side of a divider under one door hinged
+// at its top; `landed` has the door up and the bay emptied, as Aldrin left it (5927).  Its size is guessed from
+// 5927.
+primitive LmSeqBay(landed) -> group {
+    if (landed > 0) {
+        return group {
+            object LmBox(62, 64, 60, 100, -27, 27) { material LmBlackPaint }
+            object LmBox(62, 82, 60, 62, -27, 27) { material LmSilverFoil }
+            object LmBox(62, 82, 98, 100, -27, 27) { material LmSilverFoil }
+            object LmBox(62, 82, 60, 100, -1, 1) { material LmSilverFoil }
+            object LmBox(64, 74, 62, 80, -24, -6) { material LmGoldFoil }
+            object LmBox(64, 72, 62, 74, 6, 24) { material LmSilverFoil }
+            object LmBox(64, 70, 84, 96, 8, 20) { material LmGrayPanel }
+            group {
+                object LmBox(81, 82.8, 60, 101, -27.5, 27.5) { material LmDarkPanel }
+                translate [-82.8, -101, 0]  rotate Z -100  translate [82.8, 101, 0]
+            }
+        }
+    }
+    else {
+        return group {
+            object LmBox(81, 82.9, 60, 101, -27.5, 27.5) { material LmDarkPanel }
+        }
+    }
+}
+
+// The scientific equipment bay's opening, cut into the body.
+primitive LmSeqCut(landed) -> group {
+    if (landed > 0) {
+        return group { object LmBox(62, 90, 60, 100, -27, 27) { rotate Y -135 } }
+    }
+    else {
+        return group { object LmBox(0, 0.1, 0, 0.1, 0, 0.1) }
+    }
+}
+
+// A plume deflector, on +X: under each of the ascent stage's four quads of thrusters a black scoop 15 in across at
+// its top and 40 in tall (114.6 to 154.7 in up, the model), its hollow turned out, on two struts from the stage's
+// top corner; added for Apollo 11, so the thrusters firing down would not scorch the stage.
+primitive LmDeflector() -> group {
+    return group {
+        difference {
+            object ApolloFrustum(114.6, 154.7, 4.2, 7.6)
+            object ApolloFrustum(113, 156.3, 3.5, 7.4) { translate X 0.8 }
+            object LmBox(0, 9, 110, 160, -9, 9)
+            material LmBlackFoil
+        }
+        object LmRod([-3, 116, 2.5], [-21, 126, 6], 0.8) { material LmStrut }
+        object LmRod([-3, 116, -2.5], [-21, 126, -6], 0.8) { material LmStrut }
+        object LmRod([-3, 130, 0], [-21, 127, 0], 0.8) { material LmStrut }
+        translate X 99
+    }
+}
+
+// The porch, on the forward face's top under the hatch (the model): 29.6 in wide, level 129.4 in up from under the
+// cabin's chin, 64 in out, to 90 in out, then sloping down to the ladder's head, 112 in out and 119.8 in up; two
+// handrails 13.4 in over it.
+LmPorchSide = path {
+    move to 64, 127.2  line to 90, 127.2  line to 112, 117.8  line to 112, 119.8  line to 90, 129.4
+    line to 64, 129.4  close
+}
+primitive LmPorch() -> group {
+    return group {
+        extrusion { path LmPorchSide  min Y -14.8  max Y 14.8  rotate X -90  material LmAluminum }
+        for side in [0, 1] {
+            group {
+                object LmRod([66, 129.4, 14], [80, 142.8, 14], 0.6)
+                object LmRod([80, 142.8, 14], [92, 141, 14], 0.6)
+                object LmRod([92, 141, 14], [109, 133, 14], 0.6)
+                object LmRod([109, 133, 14], [111, 120.5, 14], 0.6)
+                object LmRod([90, 129.4, 14], [92, 141, 14], 0.5)
+                scale [1, 1, 1 - 2 * side]
+            }
+        }
+        // the grip on the ladder's head
+        object LmRod([111, 120.5, -14], [111, 120.5, 14], 0.6)
+        material LmAluminum
+    }
+}
+
+// **The descent stage**, its origin on its axis on the plane of its footpads' bottoms with its legs down.  `legs`
+// 0 folds them as they rode in the adapter, 1 puts them down, between swings them; `thrust` 0 to 1 lights the
+// inside of the engine's bell and its faint plume; `landed` 1 makes it Tranquility Base: the probes bent along the
+// ground, the MESA let down and the equipment bay opened.
+primitive ApolloLMDescent(legs = 1, thrust = 0, landed = 0) -> group {
+    angle = LmStrutAngle(legs)
+    truss = lerp(LmTrussStowed, LmTrussDeployed, legs)
+    return group {
+        // the body, the bay cut into it, its top's gray blanket and the heat shield under it
+        difference {
+            extrusion { path LmDescentOctagon  min Y 53  max Y 125 }
+            object LmSeqCut(landed)
+            material LmBlackFoil
+        }
+        extrusion {
+            path { move to 84.5, 32.6  line to 32.6, 84.5  line to -32.6, 84.5  line to -84.5, 32.6
+                   line to -84.5, -32.6  line to -32.6, -84.5  line to 32.6, -84.5  line to 84.5, -32.6  close }
+            min Y 123.5  max Y 127
+            material LmGrayBlanket
+        }
+        extrusion { path LmDescentBase  min Y 44  max Y 53.2  material LmBlackFoil }
+        // the blankets on its faces
+        object LmFacePanel(0, 53, 123.5) { material LmKapton }
+        object LmFacePanel(1, 62, 123.5) { material LmFaceLettered  rotate Y -45 }
+        object LmFacePanel(1, 53, 62) { material LmKapton  rotate Y -45 }
+        object LmFacePanel(0, 53, 123.5) { material LmKapton  rotate Y -90 }
+        object LmFacePanel(1, 101, 123.5) { material LmGrayBlanket  rotate Y -135 }
+        object LmFacePanel(1, 53, 60) { material LmKapton  rotate Y -135 }
+        object LmFacePanel(0, 53, 123.5) { material LmKapton  rotate Y -180 }
+        object LmFacePanel(1, 53, 123.5) { material LmFacePorted  rotate Y -225 }
+        object LmFacePanel(0, 53, 123.5) { material LmKapton  rotate Y -270 }
+        object LmFacePanel(1, 53, 123.5) { material LmFaceFlagged  rotate Y -315 }
+        object LmSeqBay(landed) { rotate Y -135 }
+        object LmMesa(landed) { rotate Y -315 }
+        // the descent engine
+        lathe { path LmDescentBell  material LmBell }
+        lathe { path LmDescentBellLip  material LmBellLip }
+        lathe { path LmDescentSkirt  material LmBlackFoil }
+        if (thrust > 0) {
+            object LmDescentGlow(thrust)
+            object ApolloVacuumPlume(thrust, 27.4, 500, 160, ApolloHypergolicGlow) { translate Y 16.7 }
+        }
+        // the legs: forward with the ladder and the plaque, the other three with probes
+        object LmLeg(angle, truss, 1, 0, landed, 1)
+        object LmLeg(angle, truss, 0, 1, landed, 0) { rotate Y -90 }
+        object LmLeg(angle, truss, 0, 1, landed, 0) { rotate Y -180 }
+        object LmLeg(angle, truss, 0, 1, landed, 1) { rotate Y -270 }
+        object LmPorch()
+        for corner in [0, 3] {
+            object LmDeflector() { rotate Y -45 - 90 * corner }
+        }
+        scale 0.0254
+    }
+}
+
+// -- The ascent stage --------------------------------------------------------------------------------------------
+//
+// **In inches above its own bottom**, the plane it parts from the descent stage on, 127 in above the pads.  Its
+// shell is three faceted bodies, each the inside of a set of planes, and each plane carries the material of the
+// facet it makes: the crew compartment forward, a cylinder 92 in across and 42 in deep (PK p.97) under faceted
+// panels; the midsection over the ascent engine, the docking tunnel in its roof; and the aft equipment bay.  Their
+// outlines are the model's (cut through at many places and measured), the facets laid on them from the press kit's
+// drawings and the photographs.  The windows are the model's to the inch: each about 2 sq ft (NR), facing forward,
+// 38 degrees out and 22.5 down, 67 to 89 in up.  The forward hatch is 32 in square (PK), its sill 16.3 in up.
+
+// The crew compartment: 54 in either side, up to 123 in; its upper corners cut back to the roof at 45 degrees, the
+// two black window facets, a beige facet over each sloping up to the roof (5866), the hatch's beige face leaning
+// back at its foot, a chin under it, and the faces either side of the hatch.  Its sides are dark.
+primitive LmCabin() -> intersection {
+    return intersection {
+        object LmBox(30, 88.5, 2, 130, -54, 54) { material LmDarkPanel }
+        object LmHalf(0, 1, 0, 123) { material LmGrayPanel }
+        object LmHalf(0, 0.707, 0.707, 101.8) { material LmBlackPaint }
+        object LmHalf(0, 0.707, -0.707, 101.8) { material LmBlackPaint }
+        object LmHalf(0, -0.6, 0.8, 28.8) { material LmBeige }
+        object LmHalf(0, -0.6, -0.8, 28.8) { material LmBeige }
+        object LmHalf(0.7228, -0.3831, 0.5756, 31.15) { material LmBlackPaint }
+        object LmHalf(0.7228, -0.3831, -0.5756, 31.15) { material LmBlackPaint }
+        object LmHalf(0.7126, 0.2105, 0.6692, 85.3) { material LmBeige }
+        object LmHalf(0.7126, 0.2105, -0.6692, 85.3) { material LmBeige }
+        object LmHalf(0.707, 0.707, 0, 137.2) { material LmBeige }
+        object LmHalf(0.993, -0.119, 0, 77.1) { material LmBeige }
+        object LmHalf(0.371, -0.928, 0, 11.1) { material LmBeige }
+        object LmHalf(0.766, 0, 0.643, 76.7) { material LmBeige }
+        object LmHalf(0.766, 0, -0.643, 76.7) { material LmBeige }
+    }
+}
+
+// The midsection, 72 in long and 116 wide, its upper and lower side edges cut back; the ascent engine's exit, 31
+// in across, opens through its floor.
+primitive LmMidsection() -> difference {
+    return difference {
+        intersection {
+            object LmBox(-36, 36, 0, 130, -58, 58) { material LmBeige }
+            object LmHalf(0, 1, 0, 121) { material LmGrayPanel }
+            object LmHalf(0, 0.5, 0.866, 99.2) { material LmGrayPanel }
+            object LmHalf(0, 0.5, -0.866, 99.2) { material LmGrayPanel }
+            object LmHalf(0, -0.537, 0.844, 37.1) { material LmBlackPaint }
+            object LmHalf(0, -0.537, -0.844, 37.1) { material LmBlackPaint }
+        }
+        cylinder { min Y -1  max Y 30  scale [16, 1, 16]  material LmBellInside }
+        cylinder { min Y 116  max Y 122  scale [16.5, 1, 16.5]  material LmBlackPaint }
+    }
+}
+
+// The aft equipment bay, 44 in deep behind the midsection and narrowing aft, its top sloping down and its foot up
+// (the model's 3.51 by 2.51 by 1.25 m).
+primitive LmAftBay() -> intersection {
+    return intersection {
+        object LmBox(-79, -35, 20, 113, -64, 64) { material LmPalePanel }
+        object LmHalf(-0.48, 0.877, 0, 113.8) { material LmPalePanel }
+        object LmHalf(-0.316, -0.949, 0, -7.6) { material LmBlackPaint }
+        object LmHalf(-0.2, 0, 0.98, 73.8) { material LmPalePanel }
+        object LmHalf(-0.2, 0, -0.98, 73.8) { material LmPalePanel }
+    }
+}
+
+// A seam of white fasteners from `a` to `b`, one every inch and a half or so (6642).
+primitive LmSeam(a, b) -> group {
+    from = vector a
+    run = vector b - vector a
+    n = ceil(magnitude(run) / 1.6)
+    return group {
+        for k in [0, n] {
+            sphere { scale 0.28  translate from + run * (k / n) }
+        }
+        material LmWhite
+    }
+}
+
+// The seams along every edge of a tank housing (below) that stands clear of the midsection, worked out from its
+// planes.
+primitive LmHousingSeams(left) -> group {
+    if (left > 0) {
+        return group {
+            object LmSeam([10.5, 43, 97], [-12.5, 43, 97])
+            object LmSeam([10.5, 43, 97], [10.5, 18, 97])
+            object LmSeam([10.5, 43, 97], [10.5, 61, 81])
+            object LmSeam([10.5, 43, 97], [34, 35.78, 78])
+            object LmSeam([-12.5, 43, 97], [-12.5, 18, 97])
+            object LmSeam([-12.5, 43, 97], [-12.5, 61, 81])
+            object LmSeam([-12.5, 43, 97], [-36, 35.78, 78])
+            object LmSeam([10.5, 18, 97], [-12.5, 18, 97])
+            object LmSeam([10.5, 18, 97], [10.5, -0, 81])
+            object LmSeam([10.5, 18, 97], [34, 25.22, 78])
+            object LmSeam([-12.5, 18, 97], [-12.5, -0, 81])
+            object LmSeam([-12.5, 18, 97], [-36, 25.22, 78])
+            object LmSeam([10.5, 61, 81], [-12.5, 61, 81])
+            object LmSeam([10.5, 61, 81], [10.5, 61, 57.7])
+            object LmSeam([10.5, 61, 81], [34, 42, 72.47])
+            object LmSeam([-12.5, 61, 81], [-12.5, 61, 57.7])
+            object LmSeam([-12.5, 61, 81], [-36, 42, 72.47])
+            object LmSeam([-36, 18, 41], [-36, 42, 41])
+            object LmSeam([-36, 18, 41], [-36, 12, 46.33])
+            object LmSeam([34, 42, 57.7], [34, 42, 72.47])
+            object LmSeam([-36, 42, 41], [-36, 42, 72.47])
+            object LmSeam([10.5, -0, 57], [-12.5, -0, 57])
+            object LmSeam([10.5, -0, 57], [27.7, 8.78, 49.19])
+            object LmSeam([10.5, -0, 57], [10.5, -0, 81])
+            object LmSeam([-12.5, -0, 57], [-29.7, 8.78, 49.19])
+            object LmSeam([-12.5, -0, 57], [-12.5, -0, 81])
+            object LmSeam([34, 12, 51.24], [34, 12, 66.25])
+            object LmSeam([-36, 12, 46.33], [-36, 12, 66.25])
+            object LmSeam([10.5, -0, 81], [-12.5, -0, 81])
+            object LmSeam([10.5, -0, 81], [34, 12, 66.25])
+            object LmSeam([-12.5, -0, 81], [-36, 12, 66.25])
+            object LmSeam([34, 35.78, 78], [34, 25.22, 78])
+            object LmSeam([34, 35.78, 78], [34, 42, 72.47])
+            object LmSeam([34, 25.22, 78], [34, 12, 66.25])
+            object LmSeam([-36, 35.78, 78], [-36, 25.22, 78])
+            object LmSeam([-36, 35.78, 78], [-36, 42, 72.47])
+            object LmSeam([-36, 25.22, 78], [-36, 12, 66.25])
+        }
+    }
+    else {
+        return group {
+            object LmSeam([8.5, 44, -73], [-10.5, 44, -73])
+            object LmSeam([8.5, 44, -73], [8.5, 14, -73])
+            object LmSeam([8.5, 44, -73], [8.5, 58, -62])
+            object LmSeam([8.5, 44, -73], [32, 40.43, -58])
+            object LmSeam([-10.5, 44, -73], [-10.5, 14, -73])
+            object LmSeam([-10.5, 44, -73], [-10.5, 58, -62])
+            object LmSeam([-10.5, 44, -73], [-34, 40.43, -58])
+            object LmSeam([8.5, 14, -73], [-10.5, 14, -73])
+            object LmSeam([8.5, 14, -73], [8.5, -0, -62])
+            object LmSeam([8.5, 14, -73], [32, 17.57, -58])
+            object LmSeam([-10.5, 14, -73], [-10.5, -0, -62])
+            object LmSeam([-10.5, 14, -73], [-34, 17.57, -58])
+            object LmSeam([8.5, 58, -62], [-10.5, 58, -62])
+            object LmSeam([8.5, 58, -62], [8.5, 58, -57.7])
+            object LmSeam([8.5, 58, -62], [25.29, 47.28, -57.7])
+            object LmSeam([-10.5, 58, -62], [-10.5, 58, -57.7])
+            object LmSeam([-10.5, 58, -62], [-27.29, 47.28, -57.7])
+            object LmSeam([8.5, -0, -48], [-10.5, -0, -48])
+            object LmSeam([8.5, -0, -48], [31.71, 6.91, -48])
+            object LmSeam([8.5, -0, -48], [8.5, -0, -62])
+            object LmSeam([-10.5, -0, -48], [-33.71, 6.91, -48])
+            object LmSeam([-10.5, -0, -48], [-10.5, -0, -62])
+            object LmSeam([32, 7, -48.06], [32, 7, -49.7])
+            object LmSeam([-34, 7, -48.06], [-34, 7, -49.7])
+            object LmSeam([8.5, -0, -62], [-10.5, -0, -62])
+            object LmSeam([8.5, -0, -62], [32, 7, -49.7])
+            object LmSeam([-10.5, -0, -62], [-34, 7, -49.7])
+            object LmSeam([32, 40.43, -58], [32, 17.57, -58])
+            object LmSeam([32, 17.57, -58], [32, 7, -49.7])
+            object LmSeam([-34, 40.43, -58], [-34, 17.57, -58])
+            object LmSeam([-34, 17.57, -58], [-34, 7, -49.7])
+        }
+    }
+}
+
+// The polished tube across the left tank housing's front end, 6.4 in thick, from a foot on its silver face down
+// and in to the midsection's front face under the cabin's cut corner (6642; what it is for, the photograph does
+// not say).
+primitive LmHousingRod() -> group {
+    return group {
+        object LmRod([39.5, 35, 76], [39.5, 13, 33], 3.2)
+        sphere { scale 3.2  translate [39.5, 35, 76] }
+        sphere { scale 3.2  translate [39.5, 13, 33] }
+        object LmRod([33, 35, 76], [39.5, 35, 76], 1.5)
+        object LmRod([35, 13, 33], [39.5, 13, 33], 1.5)
+        material LmBrightMetal
+    }
+}
+
+// The housings over the propellant tanks, low on either side of the midsection: the crew's left one large, 70 in
+// long and standing out to 97 in, the right one smaller, to 73 in (the model).  Each is an octagon along X (drawn
+// across Z and up, extruded fore and aft), its outer, upper and lower faces tapering over the last 23.5 in at
+// either end (NASA's model's left housing, and 6642): black blanket, white fasteners dotted along every edge, the
+// left one's front end crinkled silver foil, and amber Kapton under each, its flat underside (in 6642 a strip of
+// copper past the lower facets).  The sections reach 3 in below it, along their lower sides' lines, for the cut
+// that is the underside.
+LmLeftTankSection = path { move to 97, 18  line to 97, 43  line to 81, 61  line to 57, 61  line to 41, 43
+                           line to 41, 18  line to 59.67, -3  line to 78.33, -3  close }
+LmRightTankSection = path { move to -73, 14  line to -73, 44  line to -62, 58  line to -48, 58  line to -48, -3
+                            line to -59.64, -3  close }
+primitive LmTankHousing(left) -> group {
+    if (left > 0) {
+        return group {
+            intersection {
+                extrusion { path LmLeftTankSection  min Y -40  max Y 38  rotate X -90  rotate Y -90 }
+                object LmHalf(0.8085, 0, 1, 105.4894)
+                object LmHalf(-0.8085, 0, 1, 107.1064)
+                object LmHalf(0.8085, 1, 0, 69.4894)
+                object LmHalf(-0.8085, 1, 0, 71.1064)
+                object LmHalf(0.8085, 0.6644, 0.7474, 109.5557)
+                object LmHalf(-0.8085, 0.6644, 0.7474, 111.1727)
+                object LmHalf(0.8085, -0.6644, 0.7474, 69.0295)
+                object LmHalf(-0.8085, -0.6644, 0.7474, 70.6465)
+                object LmHalf(0.5106, -1, 0, 5.3617)
+                object LmHalf(-0.5106, -1, 0, 6.383)
+                object LmHalf(1, 0, 0, 34)  { material LmCrumpledFoil }
+                object LmHalf(-1, 0, 0, 36)
+                object LmHalf(0, -1, 0, 0)  { material LmCrumpledKapton }
+                material LmBlackFoil
+            }
+            object LmHousingSeams(1)
+            object LmHousingRod()
+        }
+    }
+    else {
+        return group {
+            intersection {
+                extrusion { path LmRightTankSection  min Y -38  max Y 36  rotate X -90  rotate Y -90 }
+                object LmHalf(0.6383, 0, -1, 78.4255)
+                object LmHalf(-0.6383, 0, -1, 79.7021)
+                object LmHalf(0.6383, 1, 0, 63.4255)
+                object LmHalf(-0.6383, 1, 0, 64.7021)
+                object LmHalf(0.5957, 0.6178, -0.7863, 89.6492)
+                object LmHalf(-0.5957, 0.6178, -0.7863, 90.8407)
+                object LmHalf(0.5957, -0.6178, -0.7863, 53.8156)
+                object LmHalf(-0.5957, -0.6178, -0.7863, 55.0071)
+                object LmHalf(0.2979, -1, 0, 2.5319)
+                object LmHalf(-0.2979, -1, 0, 3.1277)
+                object LmHalf(1, 0, 0, 32)
+                object LmHalf(-1, 0, 0, 34)
+                object LmHalf(0, -1, 0, 0)  { material LmCrumpledKapton }
+                material LmBlackFoil
+            }
+            object LmHousingSeams(0)
+        }
+    }
+}
+
+// The two forward windows, each a triangle of glass on its facet (the model's corners) in a pale frame (5866).
+primitive LmWindows() -> group {
+    return group {
+        triangle { points [65.46, 85.32, -28.92], [68.46, 68.03, -13.62], [82.86, 88.73, -9.32]
+                   material LmWindow }
+        triangle { points [65.46, 85.32, 28.92], [68.46, 68.03, 13.62], [82.86, 88.73, 9.32]  material LmWindow }
+        triangle { points [64.59, 85.91, -30.27], [67.95, 66.54, -13.14], [84.08, 89.73, -8.32] }
+        triangle { points [64.59, 85.91, 30.27], [67.95, 66.54, 13.14], [84.08, 89.73, 8.32] }
+        material LmGrayPanel
+    }
+}
+
+// The forward hatch on its leaning face, 32 in square, its sill 16.3 in up, drawn in its own frame (X out of it,
+// Y up it, Z across, the origin the middle of its sill): edged in copper Kapton, its blanket crinkled silver with
+// a black band along the sill, a rounded panel held by white snaps, and the gold cabin dump valve in the panel's
+// corner toward the crew's right (AS11-44-6642, taken from Columbia 24 m off).  Above it, between the windows,
+// the face carrying the tracking light is crinkled silver foil (6642; from the ground, in 5863 and 5866, it
+// mirrors the black sky); and the handrails down either side of the hatch.
+LmHatchPanel = path {
+    move to -5.5, 7.4  line to 9.5, 7.4  quad 12.5, 7.4 to 12.5, 10.4  line to 12.5, 27.6
+    quad 12.5, 30.6 to 9.5, 30.6  line to -5.5, 30.6  quad -8.5, 30.6 to -8.5, 27.6  line to -8.5, 10.4
+    quad -8.5, 7.4 to -5.5, 7.4  close
+}
+primitive LmHatch() -> group {
+    return group {
+        group {
+            parallelogram { at [-0.15, -2, -18]  sides [0, 36.2, 0], [0, 0, 36]  material LmCrumpledKapton }
+            parallelogram { at [0, 0, -16]  sides [0, 32.2, 0], [0, 0, 32]  material LmCrumpledFoil }
+            parallelogram { at [0.1, 0, -16]  sides [0, 6, 0], [0, 0, 32]  material LmBlackFoil }
+            extrusion { path LmHatchPanel  min Y 0.05  max Y 0.6  rotate X -90  rotate Y -90
+                        material LmCrumpledFoil }
+            for i in [0, 6] {
+                sphere { scale 0.35  translate [0.6, 9 + i * 3.5, -7.7] }
+                sphere { scale 0.35  translate [0.6, 9 + i * 3.5, 11.7] }
+            }
+            for i in [0, 5] {
+                sphere { scale 0.35  translate [0.6, 8.2, -5.5 + i * 3] }
+                sphere { scale 0.35  translate [0.6, 29.8, -5.5 + i * 3] }
+            }
+            for i in [0, 9] {
+                sphere { scale 0.3  translate [0.2, 5.2, -14.4 + i * 3.2] }
+            }
+            cylinder { min Y 0.5  max Y 1.3  scale [3, 1, 3]  rotate Z -90  translate [0, 22.3, -6.5]
+                       material LmGoldFoil }
+            cylinder { min Y 1.2  max Y 1.9  scale [1, 1, 1]  rotate Z -90  translate [0, 22.3, -6.5]
+                       material LmAluminum }
+            material LmWhite
+            rotate Z -6.85  translate [79.90, 16.3, 0]
+        }
+        // the face between the windows, from 7.7 in over the hatch's frame to its tip
+        triangle { points [84.715, 58, -18.34], [84.715, 58, 18.34], [89.688, 99.5, 0]  material LmCrumpledFoil }
+        // the hatch's handle
+        object LmRod([82.6, 32, 9], [82.6, 38, 9], 0.5) { material LmAluminum }
+        for side in [0, 1] {
+            group {
+                object LmRod([89.6, 100, 11], [86.2, 54, 17], 0.65)
+                object LmRod([86.2, 54, 17], [81.9, 18, 19], 0.65)
+                object LmRod([89.6, 100, 11], [88.3, 100, 11], 0.5)
+                object LmRod([86.2, 54, 17], [84.3, 54, 17], 0.5)
+                object LmRod([81.9, 18, 19], [80.1, 18, 19], 0.5)
+                material LmWhite
+                scale [1, 1, 1 - 2 * side]
+            }
+        }
+    }
+}
+
+// The tracking light, a ring on the front over the hatch (the model), and the two forward docking lights.
+primitive LmLights() -> group {
+    return group {
+        torus { radii 3.2, 0.7  rotate Z 90  translate [87.6, 80.3, 1.8]  material LmWhite }
+        disc { center [87.5, 80.3, 1.8]  normal [1, 0, 0]  radius 2.5  material LmWindow }
+        sphere { scale 1.3  translate [75.6, 94.6, -17.5]  material LmLamp }
+        sphere { scale 1.3  translate [75.6, 94.6, 17.5]  material LmLamp }
+    }
+}
+
+// The docking window over the commander (the crew's left), 5 by 12 in (NR), on the facet sloping up to the roof.
+primitive LmDockingWindow() -> group {
+    return group {
+        parallelogram { at [72.3, 122, 16]  sides [8.5, -8.5, 0], [0, 0, 7]  material LmBlackPaint }
+        parallelogram { at [72.9, 121.6, 17]  sides [7.1, -7.1, 0], [0, 0, 5]  material LmWindow }
+    }
+}
+
+// The docking tunnel's rim on the roof, 32 in across within (PK), and the drogue in it, which the command module's
+// probe met; the hatch under it.
+primitive LmTunnel() -> group {
+    return group {
+        difference {
+            cylinder { min Y 116  max Y 123.5  scale [18, 1, 18] }
+            cylinder { min Y 115  max Y 124.5  scale [16, 1, 16] }
+            material LmAluminum
+        }
+        torus { radii 17, 1.2  translate Y 123.5  material LmAluminum }
+        object ApolloFrustum(108, 122.5, 2.2, 15.8) { open  material LmBrightMetal }
+        disc { center [0, 108, 0]  normal [0, 1, 0]  radius 2.4  material LmBlackPaint }
+    }
+}
+
+// The docking target, which the command module pilot lined his sight up on: a disc 17 in across on the roof to the
+// crew's left of the tunnel, its standoff cross 15 in over it.  Where on the roof is the model's.
+primitive LmDockingTarget() -> group {
+    return group {
+        cylinder { min Y 121  max Y 122  scale [8.8, 1, 8.8]  material LmBlackPaint }
+        disc { center [0, 122.05, 0]  normal [0, 1, 0]  radius 6.2  inner radius 5.6  material LmWhite }
+        disc { center [0, 122.05, 0]  normal [0, 1, 0]  radius 2.6  inner radius 2.1  material LmWhite }
+        cylinder { min Y 122  max Y 137  scale [0.45, 1, 0.45]  material LmWhite }
+        object LmBox(-3, 3, 136, 137, -0.4, 0.4) { material LmWhite }
+        object LmBox(-0.4, 0.4, 136, 137, -3, 3) { material LmWhite }
+        translate [-24, 0, 33]
+    }
+}
+
+LmThruster = material { pigment [0.50, 0.42, 0.28]  metallic 0.6  diffuse 0.6  specular 0.5  shininess 40 }
+
+// A quad of four thrusters on its boom, its middle at the origin: four bells 8.7 in long, 5.5 in across their
+// exits (the model), firing up, down, out along +X and out along +Z, from a box of crinkled foil reaching back
+// 9 in toward the cabin (in 6642 the box is twice the bells' spread; the model's is only the bells' roots).
+// Turn or mirror it to its corner.
+primitive LmRcsQuad() -> group {
+    return group {
+        object LmBox(-9, 3.5, -6, 6, -9, 3.5) { material LmCrumpledFoil }
+        object ApolloFrustum(6, 14.7, 1.0, 2.75) { open  material LmThruster }
+        object ApolloFrustum(-6, -14.7, 1.0, 2.75) { open  material LmThruster }
+        object ApolloFrustum(3.5, 12.2, 1.0, 2.75) { open  rotate Z -90  material LmThruster }
+        object ApolloFrustum(3.5, 12.2, 1.0, 2.75) { open  rotate X 90  material LmThruster }
+    }
+}
+
+// The quads on the four diagonals, 99.8 in out, the forward pair 54.5 in up and the aft pair 52.1 (the model),
+// each held by three struts to the shell.
+primitive LmRcsQuads() -> group {
+    return group {
+        for corner in [0, 3] {
+            group {
+                object LmRcsQuad()
+                object LmRod([-3, 2, -3], [-12.6, 7.5, -20.6], 1.0) { material LmStrut }
+                object LmRod([-3, -2, -3], [-12.6, -8.5, -20.6], 1.0) { material LmStrut }
+                object LmRod([-3, 0, -3], [-30.6, 0, -16.6], 1.0) { material LmStrut }
+                translate [70.6, 54.5 - 2.4 * floor(corner / 2), 70.6]
+                scale [1 - 2 * floor(corner / 2), 1, 1 - 2 * mod(corner, 2)]
+            }
+        }
+    }
+}
+
+// A dish `d` in across, opening up +Y about its rim's middle, with its feed.
+primitive LmDish(d) -> group {
+    r = d / 2
+    return group {
+        lathe {
+            path {
+                move to 0, -r * 0.3  quad r / 2, -r * 0.3 to r, 0  line to r, 0.4
+                quad r / 2, -r * 0.3 + 0.4 to 0, -r * 0.3 + 0.4  close
+            }
+            material LmWhite
+        }
+        cylinder { min Y -r * 0.3  max Y r * 0.45  scale [0.5, 1, 0.5]  material LmAluminum }
+        object ApolloFrustum(r * 0.45, r * 0.6, 1.3, 0.6) { material LmAluminum }
+    }
+}
+
+// The rendezvous radar, its dish 25.6 in across facing forward at the top of the cabin (the model: its middle 93.3
+// in forward and 135.2 in up), on a yoke over a pedestal.
+primitive LmRadar() -> group {
+    return group {
+        object LmDish(25.6) { rotate Z -90  translate [93.3, 135.2, 0] }
+        object LmBox(80, 86, 129, 131.5, -15, 15) { material LmBlackPaint }
+        object LmBox(80, 92, 129, 141, -15.5, -13.5) { material LmBlackPaint }
+        object LmBox(80, 92, 129, 141, 13.5, 15.5) { material LmBlackPaint }
+        cylinder { min Y 116  max Y 130  scale [3.5, 1, 3.5]  translate X 80  material LmBlackPaint }
+    }
+}
+
+// The steerable S-band antenna, its dish 25.6 in across on a boom from the crew's right side, up and out (the
+// model).
+primitive LmSBand() -> group {
+    return group {
+        object LmRod([-6, 92, -56], [-0.4, 107.8, -74.5], 1.4) { material LmStrut }
+        object LmRod([-0.4, 107.8, -74.5], [-0.4, 110, -77], 2.2) { material LmBlackPaint }
+        object LmDish(25.6) { rotate X 45  translate [-0.4, 112.4, -77.6] }
+    }
+}
+
+// A VHF antenna, as 5866 shows one: a mast, two hoops of wire round its head and a rod 26 in long through it (the
+// model's span; it draws them as stars of eight spokes).
+primitive LmVhf() -> group {
+    return group {
+        object LmRod([0, 0, 0], [0, 12, 0], 0.5)
+        torus { radii 4.5, 0.2  rotate X 70  translate Y 12 }
+        torus { radii 3.5, 0.2  rotate Z 70  translate Y 12.5 }
+        object LmRod([-9, 6, -9], [9, 18, 9], 0.25)
+        sphere { scale 0.7  translate [-9, 6, -9] }
+        sphere { scale 0.7  translate [9, 18, 9] }
+        sphere { scale 1.2  translate Y 12 }
+        material LmAluminum
+    }
+}
+
+// The EVA antenna, a rod 54 in long topped by a dart, standing up from the aft left of the roof.
+primitive LmEvaAntenna() -> group {
+    return group {
+        object LmRod([0, 0, 0], [0, 50, 0], 0.4)
+        object ApolloFrustum(50, 56, 1.0, 0.05)
+        material LmAluminum
+    }
+}
+
+// The ascent engine's bell inside the midsection, its exit 31 in across at the floor, and its glow.
+LmAscentBell = path {
+    move to 15.5, 1  curve 12, 10, 8, 20 to 6, 30  line to 5.5, 30  curve 7.5, 20, 11.5, 10 to 15, 1  close
+}
+primitive LmAscentGlow(thrust) -> group {
+    return group {
+        disc { center [0, 26, 0]  normal [0, -1, 0]  radius 7 }
+        material { pigment kelvin(3400)  emission 3 * thrust  ambient 0  diffuse 0  specular 0 }
+        no shadow
+    }
+}
+
+// **The ascent stage**, its origin on its axis on its own bottom, the plane it parts from the descent stage on.
+// `thrust` 0 to 1 lights the inside of its engine's bell and its faint plume.
+primitive ApolloLMAscent(thrust = 0) -> group {
+    return group {
+        object LmCabin()
+        object LmMidsection()
+        object LmAftBay()
+        object LmTankHousing(1)
+        object LmTankHousing(0)
+        object LmWindows()
+        object LmHatch()
+        object LmLights()
+        object LmDockingWindow()
+        object LmTunnel()
+        object LmDockingTarget()
+        object LmRcsQuads()
+        object LmRadar()
+        object LmSBand()
+        object LmVhf() { translate [-15, 112, 52] }
+        object LmVhf() { translate [-42, 106.5, -35] }
+        object LmEvaAntenna() { translate [-36, 96, 40] }
+        lathe { path LmAscentBell  material LmBell }
+        if (thrust > 0) {
+            object LmAscentGlow(thrust)
+            object ApolloVacuumPlume(thrust, 15.5, 300, 100, ApolloHypergolicGlow) { translate Y 1 }
+        }
+        scale 0.0254
+    }
+}
+
+// **The lunar module**, both stages together in the descent stage's frame: the ascent stage on the descent stage's
+// top, 127 in up, and `rise` meters above it.  `legs`, `descentThrust` and `landed` are the descent stage's,
+// `ascentThrust` the ascent stage's.
+primitive ApolloLM(legs = 1, rise = 0, descentThrust = 0, ascentThrust = 0, landed = 0) -> group {
+    return group {
+        object ApolloLMDescent(legs, descentThrust, landed)
+        object ApolloLMAscent(ascentThrust) { translate Y 127 * 0.0254 + rise }
+    }
+}
+
+// -- The Saturn V ------------------------------------------------------------------------------------------------
+//
+// **Each stage is drawn in inches at its own stations** -- the heights its makers measured everything along,
+// station 100 the plane the first stage's engines swing about -- and set on its origin, the middle of the plane it
+// joins the stage below at, before it is turned into meters: the first stage's is the plane of its holddowns,
+// station 113.31, 10 ft over the launcher's deck.  Stations and sizes are the Saturn V Flight Manual's
+// (MSFC-MAN-504), the press kit's and the AS-506 flight evaluation report's; the paint is from NASA's photographs
+// of AS-506 on the pad (S69-38661, S69-39961).  The launch vehicle's position I to IV run round it
+// counterclockwise seen from above, position II (+X) facing the tower, III (+Z) a quarter turn on; the first
+// stage's fins and outer engines stand between them.  The paint is a roll pattern, black and white halves of
+// quarters, black over each position.
+
+SaturnWhite = material { pigment [0.91, 0.91, 0.89]  diffuse 0.85  specular 0.15  shininess 25 }
+SaturnBlack = material { pigment [0.035, 0.035, 0.04]  diffuse 0.8  specular 0.3  shininess 30 }
+SaturnRed = [0.78, 0.12, 0.08]
+SaturnBlue = [0.10, 0.12, 0.36]
+
+// Skins with stringers outside are ribbed by their shading alone, a stringer every 10 in or so.
+SaturnRibbedWhite = material {
+    pigment [0.91, 0.91, 0.89]  diffuse 0.85  specular 0.15  shininess 25
+    normal radial { frequency 124  scallop wave  depth 0.05 }
+}
+SaturnRibbedBlack = material {
+    pigment [0.035, 0.035, 0.04]  diffuse 0.8  specular 0.3  shininess 30
+    normal radial { frequency 124  scallop wave  depth 0.05 }
+}
+SaturnSmallRibbedWhite = material {
+    pigment [0.91, 0.91, 0.89]  diffuse 0.85  specular 0.15  shininess 25
+    normal radial { frequency 82  scallop wave  depth 0.05 }
+}
+SaturnSmallRibbedBlack = material {
+    pigment [0.035, 0.035, 0.04]  diffuse 0.8  specular 0.3  shininess 30
+    normal radial { frequency 82  scallop wave  depth 0.05 }
+}
+
+// The roll pattern: a black stripe a quarter of the way round over each position, white between.
+SaturnStripes = pigment radial { frequency 4  [0, [0.035, 0.035, 0.04], 0.5, [0.035, 0.035, 0.04], 0.5,
+    [0.91, 0.91, 0.89], 1, [0.91, 0.91, 0.89]]  rotate Y -22.5 }
+SaturnRibbedStripes = material {
+    pigment SaturnStripes  diffuse 0.85  specular 0.2  shininess 25
+    normal radial { frequency 124  scallop wave  depth 0.05 }
+}
+
+// "USA" down the white stripes of the first stage, in block letters 60 in tall.
+SaturnUsa = path {
+    move to -22, 634.5  line to -22, 590.5  quad -22, 574.5 to -6, 574.5  line to 6, 574.5
+    quad 22, 574.5 to 22, 590.5  line to 22, 634.5  line to 10, 634.5  line to 10, 592.5
+    quad 10, 586.5 to 4, 586.5  line to -4, 586.5  quad -10, 586.5 to -10, 592.5  line to -10, 634.5  close
+    move to 22, 552  line to -8, 552  quad -22, 552 to -22, 538  line to -22, 530  quad -22, 516 to -8, 516
+    line to 10, 516  line to 10, 504  line to -22, 504  line to -22, 492  line to 8, 492  quad 22, 492 to 22, 506
+    line to 22, 514  quad 22, 528 to 8, 528  line to -10, 528  line to -10, 540  line to 22, 540  close
+    move to -22, 409.5  line to -10, 409.5  line to -7.5, 423.5  line to 7.5, 423.5  line to 10, 409.5
+    line to 22, 409.5  line to 7, 469.5  line to -7, 469.5  close
+    move to -4, 433.5  line to 4, 433.5  line to 0, 449.5  close
+}
+
+// The flags on the first stage, 156 in by 82: seven red stripes and the blue union over the top seven.
+SaturnFlagStripes = path {
+    move to -78, 1235.69  line to 78, 1235.69  line to 78, 1242  line to -78, 1242  close
+    move to -78, 1223.08  line to 78, 1223.08  line to 78, 1229.38  line to -78, 1229.38  close
+    move to -78, 1210.46  line to 78, 1210.46  line to 78, 1216.77  line to -78, 1216.77  close
+    move to -78, 1197.85  line to 78, 1197.85  line to 78, 1204.15  line to -78, 1204.15  close
+    move to -78, 1185.23  line to 78, 1185.23  line to 78, 1191.54  line to -78, 1191.54  close
+    move to -78, 1172.62  line to 78, 1172.62  line to 78, 1178.92  line to -78, 1178.92  close
+    move to -78, 1160  line to 78, 1160  line to 78, 1166.31  line to -78, 1166.31  close
+}
+SaturnFlagUnion = path {
+    move to -78, 1197.85  line to -15.6, 1197.85  line to -15.6, 1242  line to -78, 1242  close
+}
+
+// The first stage's skins: the fuel tank's with its letters, and the oxidizer tank's with its flags.
+SaturnFuelTankSkin = material {
+    pigment SaturnStripes  diffuse 0.85  specular 0.2  shininess 25
+    decal { path SaturnUsa  color SaturnRed  cylindrical  min radius 190  max radius 206  rotate Y -45 }
+    decal { path SaturnUsa  color SaturnRed  cylindrical  min radius 190  max radius 206  rotate Y -135 }
+    decal { path SaturnUsa  color SaturnRed  cylindrical  min radius 190  max radius 206  rotate Y -225 }
+    decal { path SaturnUsa  color SaturnRed  cylindrical  min radius 190  max radius 206  rotate Y -315 }
+}
+SaturnLoxTankSkin = material {
+    pigment [0.91, 0.91, 0.89]  diffuse 0.85  specular 0.15  shininess 25
+    decal { path SaturnFlagStripes  color SaturnRed  cylindrical  min radius 190  max radius 206  rotate Y -45 }
+    decal { path SaturnFlagUnion  color SaturnBlue  cylindrical  min radius 190  max radius 206  rotate Y -45 }
+    decal { path SaturnFlagStripes  color SaturnRed  cylindrical  min radius 190  max radius 206  rotate Y -135 }
+    decal { path SaturnFlagUnion  color SaturnBlue  cylindrical  min radius 190  max radius 206  rotate Y -135 }
+    decal { path SaturnFlagStripes  color SaturnRed  cylindrical  min radius 190  max radius 206  rotate Y -225 }
+    decal { path SaturnFlagUnion  color SaturnBlue  cylindrical  min radius 190  max radius 206  rotate Y -225 }
+    decal { path SaturnFlagStripes  color SaturnRed  cylindrical  min radius 190  max radius 206  rotate Y -315 }
+    decal { path SaturnFlagUnion  color SaturnBlue  cylindrical  min radius 190  max radius 206  rotate Y -315 }
+}
+SaturnCorrugated = material {
+    pigment [0.91, 0.91, 0.89]  diffuse 0.85  specular 0.15  shininess 25
+    normal radial { frequency 216  scallop wave  depth 0.08 }
+}
+SaturnFairingSkin = material {
+    pigment [0.91, 0.91, 0.89]  diffuse 0.85  specular 0.15  shininess 25
+    normal radial { frequency 40  scallop wave  depth 0.05 }
+}
+SaturnHeatShield = material { pigment [0.10, 0.10, 0.10]  diffuse 0.8  specular 0.1  shininess 10 }
+SaturnEngineMetal = material { pigment [0.11, 0.10, 0.09]  metallic 0.4  diffuse 0.7  specular 0.4  shininess 40 }
+SaturnEngineInside = material { pigment [0.05, 0.05, 0.05]  diffuse 0.8  specular 0.2  shininess 20 }
+
+// A fin, in the plane through its line: its foot level with the stage's base, its tip 378 in out and 50 in long,
+// its leading edge rising inboard 30 degrees above level (the press kit's side view, nearly to scale).
+SaturnFinPlan = path { move to 240, 108  line to 378, 108  line to 378, 158  line to 240, 237.7  close }
+
+// The F-1, hung from its gimbal: a bell to ten times the throat's area, the turbines' exhaust ring round it there,
+// and an extension on to sixteen times, 11 ft 7 in across at its mouth (the News Reference's fact sheet; its
+// 12 ft 4 in is the engine's width), 215 in under the gimbal.
+SaturnF1Bell = path {
+    move to 0, 0  line to 9, 0  line to 9, -4  line to 16, -6  quad 26, -8 to 27, -18  line to 24, -20
+    line to 22, -24  line to 22, -40  quad 22, -44 to 18.5, -48  quad 50.9, -94.2 to 58.5, -130
+    quad 63.7, -172 to 71, -215  line to 69.5, -215  quad 62.2, -172 to 57, -130  quad 49.4, -94.2 to 17.5, -48
+    line to 0, -48  close
+}
+SaturnF1Glow = path {
+    move to 0, -48  line to 17.5, -48  quad 49.4, -94.2 to 57, -130  quad 62.2, -172 to 69.5, -215
+    line to 0, -215  close
+}
+SaturnClear = material { pigment White  ambient 0  diffuse 0  specular 0  transparency 1 }
+
+// The five F-1s' flames as one column of burning gas, in the first stage's inches below the engines' mouths: as
+// wide as the engines at the top, spreading, ragged at the edges and fading down its length; so thick that its
+// heart shows only the brightest of its light, the yellow-white that burned through film.
+function SaturnPlumeStuff(x, y, z) -> number {
+    return max(0, (1 - sqrt(x * x + z * z) / (0.52 + 0.4 * sqrt(max(0, -y)))) * pow(max(0, 1 + y), 1.5)
+                  + 0.45 * (noise(7 * x, -9 * y - 4, 7 * z) + 0.5 * noise(15 * x + 3, -19 * y, 15 * z + 2) - 0.75))
+}
+
+primitive SaturnIcPlume(thrust = 1) -> cylinder {
+    return cylinder {
+        min Y -1  max Y 0
+        material SaturnClear {
+            interior {
+                ior 1.0
+                medium {
+                    absorption [0.6, 0.6, 0.6]
+                    density function { SaturnPlumeStuff(x, y, z) }
+                    density 0.5
+                    emission by density [
+                        0, Black,
+                        0.05, thrust * color [0.6, 0.12, 0.02],
+                        0.2, thrust * color [2.4, 0.8, 0.12],
+                        0.45, thrust * color [4.5, 2.6, 0.7],
+                        0.8, thrust * color [7, 5.5, 2.8],
+                        1, thrust * color [8, 7, 4.5]
+                    ]
+                }
+            }
+        }
+        no shadow
+        scale [520, 5000, 520]
+        translate Y -115
+    }
+}
+
+primitive SaturnF1(thrust = 0) -> group {
+    if (thrust > 0) {
+        return group {
+            lathe { path SaturnF1Bell  material SaturnEngineMetal }
+            torus { radii 62, 6  translate Y -130  material SaturnEngineMetal }
+            cylinder { min Y -110  max Y -30  scale [16, 1, 16]  translate X 44  material SaturnEngineMetal }
+            lathe {
+                path SaturnF1Glow
+                material { pigment kelvin(2600)  emission 5 * thrust  ambient 0  diffuse 0  specular 0 }
+                no shadow
+            }
+        }
+    }
+    else {
+        return group {
+            lathe { path SaturnF1Bell  material SaturnEngineMetal }
+            torus { radii 62, 6  translate Y -130  material SaturnEngineMetal }
+            cylinder { min Y -110  max Y -30  scale [16, 1, 16]  translate X 44  material SaturnEngineMetal }
+        }
+    }
+}
+
+// The J-2: 133 in from its gimbal to its mouth, 78 in across there.
+SaturnJ2Bell = path {
+    move to 0, 0  line to 6, 0  line to 6, -3  line to 11, -5  quad 14, -6 to 14, -12  line to 9.5, -18
+    line to 9.5, -40  quad 9.5, -44 to 7.5, -46  quad 33.0, -90.2 to 39, -133  line to 38, -133
+    quad 32.0, -90.2 to 6.8, -46  line to 0, -46  close
+}
+SaturnJ2Glow = path { move to 0, -46  line to 6.8, -46  quad 32.0, -90.2 to 38, -133  line to 0, -133  close }
+primitive SaturnJ2(thrust = 0) -> group {
+    if (thrust > 0) {
+        return group {
+            lathe { path SaturnJ2Bell  material SaturnEngineMetal }
+            cylinder { min Y -40  max Y -8  scale [8, 1, 8]  translate X 20  material SaturnEngineMetal }
+            cylinder { min Y -40  max Y -8  scale [7, 1, 7]  translate X -19  material SaturnEngineMetal }
+            lathe {
+                path SaturnJ2Glow
+                material { pigment kelvin(3400)  emission 4 * thrust  ambient 0  diffuse 0  specular 0 }
+                no shadow
+            }
+        }
+    }
+    else {
+        return group {
+            lathe { path SaturnJ2Bell  material SaturnEngineMetal }
+            cylinder { min Y -40  max Y -8  scale [8, 1, 8]  translate X 20  material SaturnEngineMetal }
+            cylinder { min Y -40  max Y -8  scale [7, 1, 7]  translate X -19  material SaturnEngineMetal }
+        }
+    }
+}
+
+// **The first stage**, S-IC, and the foot of the interstage above it, which it keeps when the two part at station
+// 1564.  `thrust` lights its five F-1s; `retro` its eight retrorockets, which fire in pairs out of the tips of the
+// engine fairings, blowing them off (NR), 7.5 degrees off its axis, to slow it away from the stages above once
+// it has burned out.  `plume` 0 lights the engines without the column of flame under them, for a scene to draw its
+// own where the flame meets something -- the launcher's deck, as it lifts off.
+primitive SaturnIC(thrust = 0, retro = 0, plume = 1) -> group {
+    return group {
+        cylinder { min Y 108  max Y 342  open  scale [198, 1, 198]  material SaturnRibbedStripes }
+        group { cylinder { min Y 342  max Y 672  open  scale [198, 1, 198] }  material SaturnFuelTankSkin }
+        cylinder { min Y 672  max Y 934.4  open  scale [198, 1, 198]  material SaturnCorrugated }
+        group { cylinder { min Y 934.4  max Y 1420.3  open  scale [198, 1, 198] }  material SaturnLoxTankSkin }
+        cylinder { min Y 1420.3  max Y 1564  open  scale [198, 1, 198]  material SaturnRibbedStripes }
+        torus { radii 198.5, 1  translate Y 1541  material SaturnWhite }
+        sphere { scale [197, 80, 197]  translate Y 1440  material SaturnWhite }
+        cylinder {
+            min Y 934.4  max Y 1420.3  scale [6, 1, 6]  translate X 198  rotate Y -81  material SaturnWhite
+        }
+        cylinder { min Y 104  max Y 110  scale [197, 1, 197]  material SaturnHeatShield }
+        for fin in [0, 3] {
+            group {
+                group {
+                    object ApolloFrustum(108, retro > 0 ? 392 : 419, 90, retro > 0 ? 7.8 : 0)
+                    translate X 202
+                    material SaturnFairingSkin
+                }
+                disc { center [202, 108, 0]  normal [0, -1, 0]  radius 90  material SaturnHeatShield }
+                extrusion { path SaturnFinPlan  min Y 0  max Y 4  rotate X -90  material SaturnBlack }
+                extrusion { path SaturnFinPlan  min Y -4  max Y 0  rotate X -90  material SaturnWhite }
+                rotate Y -45 - 90 * fin
+            }
+        }
+        object SaturnF1(thrust) { translate Y 100 }
+        for engine in [0, 3] {
+            object SaturnF1(thrust) { rotate Y 180  translate [185, 100, 0]  rotate Y -45 - 90 * engine }
+        }
+        if (thrust > 0 && plume > 0) { object SaturnIcPlume(thrust) }
+        if (retro > 0) {
+            for fairing in [0, 3] {
+                object ApolloSolidPlume(retro, 9, 700, 180, fairing + 1) {
+                    rotate Z 172.5  translate [204, 396, 0]  rotate Y -45 - 90 * fairing
+                }
+            }
+        }
+        translate Y -113.31
+        scale 0.0254
+    }
+}
+
+// The S-II's four ullage rockets, each in a pointed fairing on the interstage, its nozzle just over the plane the
+// first stage parts at and canted 10 degrees out.  They stand where the photographs put them, a quarter of a
+// quarter round from the positions.
+primitive SaturnUllageFairing(burn = 0, variant = 1) -> group {
+    return group {
+        cylinder { min Y 1578  max Y 1680  scale [9, 1, 9]  translate X 196  material SaturnWhite }
+        group { object ApolloFrustum(1680, 1725, 9, 0)  translate X 196  material SaturnWhite }
+        group {
+            object ApolloFrustum(-10, 0, 6, 3)  rotate Z 10  translate [200, 1578, 0]
+            material SaturnEngineMetal
+        }
+        if (burn > 0) {
+            object ApolloSolidPlume(burn, 6, 450, 100, variant) {
+                translate Y -10  rotate Z 10  translate [200, 1578, 0]
+            }
+        }
+    }
+}
+
+// **The interstage** between the first and second stages, from where the first stage leaves it (1564) to where
+// it falls from the second (1760).  `ullage` lights its rockets.
+primitive SaturnInterstageI(ullage = 0) -> group {
+    return group {
+        cylinder { min Y 1564  max Y 1760  open  scale [198, 1, 198]  material SaturnRibbedStripes }
+        for rocket in [0, 3] {
+            object SaturnUllageFairing(ullage, rocket + 11) { rotate Y -22.5 - 90 * rocket }
+        }
+        translate Y -1564
+        scale 0.0254
+    }
+}
+
+// The second stage's lettering, down its sides over positions I and III.
+SaturnS2Skin = material {
+    pigment [0.91, 0.91, 0.89]  diffuse 0.85  specular 0.15  shininess 25
+    decal { path { text { text 'U'  font 'Arimo' }  scale 36  translate [-13, 2340] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y -90 }
+    decal { path { text { text 'N'  font 'Arimo' }  scale 36  translate [-13, 2305.4] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y -90 }
+    decal { path { text { text 'I'  font 'Arimo' }  scale 36  translate [-5, 2270.8] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y -90 }
+    decal { path { text { text 'T'  font 'Arimo' }  scale 36  translate [-11, 2236.2] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y -90 }
+    decal { path { text { text 'E'  font 'Arimo' }  scale 36  translate [-12, 2201.6] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y -90 }
+    decal { path { text { text 'D'  font 'Arimo' }  scale 36  translate [-13, 2167] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y -90 }
+    decal { path { text { text 'S'  font 'Arimo' }  scale 36  translate [-12, 2097.8] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y -90 }
+    decal { path { text { text 'T'  font 'Arimo' }  scale 36  translate [-11, 2063.2] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y -90 }
+    decal { path { text { text 'A'  font 'Arimo' }  scale 36  translate [-12, 2028.6] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y -90 }
+    decal { path { text { text 'T'  font 'Arimo' }  scale 36  translate [-11, 1994] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y -90 }
+    decal { path { text { text 'E'  font 'Arimo' }  scale 36  translate [-12, 1959.4] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y -90 }
+    decal { path { text { text 'S'  font 'Arimo' }  scale 36  translate [-12, 1924.8] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y -90 }
+    decal { path { text { text 'U'  font 'Arimo' }  scale 36  translate [-13, 2340] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y 90 }
+    decal { path { text { text 'N'  font 'Arimo' }  scale 36  translate [-13, 2305.4] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y 90 }
+    decal { path { text { text 'I'  font 'Arimo' }  scale 36  translate [-5, 2270.8] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y 90 }
+    decal { path { text { text 'T'  font 'Arimo' }  scale 36  translate [-11, 2236.2] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y 90 }
+    decal { path { text { text 'E'  font 'Arimo' }  scale 36  translate [-12, 2201.6] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y 90 }
+    decal { path { text { text 'D'  font 'Arimo' }  scale 36  translate [-13, 2167] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y 90 }
+    decal { path { text { text 'S'  font 'Arimo' }  scale 36  translate [-12, 2097.8] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y 90 }
+    decal { path { text { text 'T'  font 'Arimo' }  scale 36  translate [-11, 2063.2] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y 90 }
+    decal { path { text { text 'A'  font 'Arimo' }  scale 36  translate [-12, 2028.6] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y 90 }
+    decal { path { text { text 'T'  font 'Arimo' }  scale 36  translate [-11, 1994] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y 90 }
+    decal { path { text { text 'E'  font 'Arimo' }  scale 36  translate [-12, 1959.4] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y 90 }
+    decal { path { text { text 'S'  font 'Arimo' }  scale 36  translate [-12, 1924.8] }  color SaturnRed
+        cylindrical  min radius 190  max radius 206  rotate Y 90 }
+}
+
+// The second stage's five J-2s' plumes in one shell (they would overlap), in inches from the middle of the plane
+// of their mouths, 1567: the outer four 105 in out on the diagonals.  A cone in its own space, as the solid
+// motors' are, `y` its radius: 190 in at the mouths, 330 at its end, 900 in down.
+function SaturnS2Gas(x, y, z) -> number {
+    return max(ApolloJet((y - 190) * 900 / 140, sqrt(x * x + z * z), 39, 150, 900, 2.5),
+               ApolloJet((y - 190) * 900 / 140,
+                         sqrt((abs(x) - 74.25) * (abs(x) - 74.25) + (abs(z) - 74.25) * (abs(z) - 74.25)),
+                         39, 150, 900, 2.5))
+}
+
+primitive SaturnS2Plume(thrust) -> conic {
+    return conic {
+        min Y 190  max Y 330
+        material ApolloClear {
+            interior {
+                ior 1.0
+                medium {
+                    absorption [0.01, 0.01, 0.01]
+                    density function { SaturnS2Gas(x, y, z) }
+                    density 1
+                    emission by density [0, Black, 1, thrust * SaturnHydrogenGlow]
+                }
+            }
+        }
+        no shadow
+        scale [1, 900 / 140, 1]
+        rotate X 180
+        translate Y 1567 + 190 * 900 / 140
+    }
+}
+
+// The color hydrogen burns at its brightest, which is hardly to be seen.
+SaturnHydrogenGlow = color [0.06, 0.08, 0.2]
+
+// **The second stage**, S-II, from where it stands on the interstage (1760) to its top (2519): a black aft skirt,
+// the tanks white, a ribbed forward skirt; under it the thrust cone, the heat shield and five J-2s.
+primitive SaturnII(thrust = 0) -> group {
+    return group {
+        cylinder { min Y 1760  max Y 1848  open  scale [198, 1, 198]  material SaturnRibbedBlack }
+        group { cylinder { min Y 1848  max Y 2381  open  scale [198, 1, 198] }  material SaturnS2Skin }
+        cylinder { min Y 2381  max Y 2519  open  scale [198, 1, 198]  material SaturnRibbedWhite }
+        cylinder { min Y 1848  max Y 2381  scale [11, 1, 11]  translate X 198  rotate Y 90  material SaturnWhite }
+        sphere { scale [197, 85, 197]  translate Y 2420  material SaturnWhite }
+        sphere { scale [197, 70, 197]  translate Y 1858  material SaturnHeatShield }
+        group { object ApolloFrustum(1698, 1848, 108, 198)  material SaturnHeatShield }
+        group { object ApolloFrustum(1615, 1698, 150, 108)  material SaturnHeatShield }
+        disc { center [0, 1615, 0]  normal [0, -1, 0]  radius 150  material SaturnHeatShield }
+        object SaturnJ2(thrust) { translate Y 1700 }
+        for engine in [0, 3] {
+            object SaturnJ2(thrust) { translate [105, 1700, 0]  rotate Y -45 - 90 * engine }
+        }
+        if (thrust > 0) { object SaturnS2Plume(thrust) }
+        translate Y -1760
+        scale 0.0254
+    }
+}
+
+// **The interstage** between the second and third stages, a cone from 33 ft across to 21 ft 8 in, which stays
+// with the second stage: its two halves black and white the other way round from each other, and four
+// retrorockets under fairings round its foot, their nozzles canted 9.5 degrees out from the axis (FM).
+SaturnFlareLower = material {
+    pigment radial { frequency 1  [0, [0.035, 0.035, 0.04], 0.5, [0.035, 0.035, 0.04], 0.5, [0.91, 0.91, 0.89],
+        1, [0.91, 0.91, 0.89]]  rotate Y 112.5 }
+    diffuse 0.85  specular 0.2  shininess 25
+    normal radial { frequency 100  scallop wave  depth 0.05 }
+}
+SaturnFlareUpper = material {
+    pigment radial { frequency 1  [0, [0.035, 0.035, 0.04], 0.5, [0.035, 0.035, 0.04], 0.5, [0.91, 0.91, 0.89],
+        1, [0.91, 0.91, 0.89]]  rotate Y -67.5 }
+    diffuse 0.85  specular 0.2  shininess 25
+    normal radial { frequency 100  scallop wave  depth 0.05 }
+}
+
+primitive SaturnInterstageII(retro = 0) -> group {
+    return group {
+        group { object ApolloFrustum(2519, 2632.75, 198, 164)  material SaturnFlareLower }
+        group { object ApolloFrustum(2632.75, 2746.5, 164, 130)  material SaturnFlareUpper }
+        for retro in [0, 3] {
+            group {
+                group {
+                    object ApolloFrustum(0, 115, 7, 5)  rotate Z 16.6  translate [197, 2525, 0]
+                    material SaturnWhite
+                }
+                rotate Y -45 - 90 * retro
+            }
+        }
+        if (retro > 0) {
+            for motor in [0, 3] {
+                object ApolloSolidPlume(retro, 6, 400, 80, motor + 21) {
+                    rotate Z 170.5  translate [164, 2636, 0]  rotate Y -45 - 90 * motor
+                }
+            }
+        }
+        translate Y -2519
+        scale 0.0254
+    }
+}
+
+// The third stage's two auxiliary propulsion modules on its aft skirt, at positions I and III (AS-505's summary),
+// and its two ullage rockets between them, canted outward (FM) -- 12 degrees, as the photographs show it.
+primitive SaturnApsModule() -> group {
+    return group {
+        cylinder { min Y 2748  max Y 2812  scale [16, 1, 16]  translate X 134 }
+        group { object ApolloFrustum(2812, 2842, 16, 0)  translate X 134 }
+        cylinder { min Y 2740  max Y 2748  scale [5, 1, 5]  translate X 140  material SaturnEngineMetal }
+        material SaturnWhite
+    }
+}
+
+primitive SaturnS4Ullage(burn = 0, variant = 1) -> group {
+    return group {
+        cylinder { min Y 2752  max Y 2800  scale [6, 1, 6]  translate X 131  material SaturnWhite }
+        group { object ApolloFrustum(2800, 2815, 6, 0)  translate X 131  material SaturnWhite }
+        if (burn > 0) {
+            object ApolloSolidPlume(burn, 2.5, 250, 45, variant) {
+                translate Y -4  rotate Z 12  translate [134, 2752, 0]
+            }
+        }
+    }
+}
+
+// **The third stage**, S-IVB, from where it stands on its interstage (2746.5) to the instrument unit (3227):
+// ribbed skirts, white tank and the black band round its top.  `thrust` lights its J-2, `ullage` its two rockets.
+primitive SaturnIVB(thrust = 0, ullage = 0) -> group {
+    return group {
+        cylinder { min Y 2746.5  max Y 2830.5  open  scale [130, 1, 130]  material SaturnSmallRibbedWhite }
+        cylinder { min Y 2830.5  max Y 3104.6  open  scale [130, 1, 130]  material SaturnWhite }
+        cylinder { min Y 3104.6  max Y 3167  open  scale [130, 1, 130]  material SaturnSmallRibbedWhite }
+        cylinder { min Y 3167  max Y 3227  open  scale [130, 1, 130]  material SaturnSmallRibbedBlack }
+        sphere { scale [129, 60, 129]  translate Y 2840  material SaturnWhite }
+        sphere { scale [129, 70, 129]  translate Y 3140  material SaturnWhite }
+        group { object ApolloFrustum(2770, 2832, 40, 128)  material SaturnHeatShield }
+        cylinder { min Y 2770  max Y 3110  scale [7, 1, 7]  translate X 130  rotate Y -105  material SaturnWhite }
+        cylinder { min Y 2770  max Y 3110  scale [7, 1, 7]  translate X 130  rotate Y -285  material SaturnWhite }
+        object SaturnApsModule() { rotate Y -90 }
+        object SaturnApsModule() { rotate Y 90 }
+        object SaturnS4Ullage(ullage, 31) { rotate Y 180 }
+        object SaturnS4Ullage(ullage, 32)
+        object SaturnJ2(thrust) { translate Y 2770 }
+        if (thrust > 0) {
+            object ApolloVacuumPlume(thrust, 39, 900, 170, SaturnHydrogenGlow) { translate Y 2770 - 133 }
+        }
+        translate Y -2746.5
+        scale 0.0254
+    }
+}
+
+// **The instrument unit**, a black ring 36 in tall between the third stage and the adapter.
+primitive SaturnIU() -> cylinder {
+    return cylinder { min Y 0  max Y 36  open  scale [130, 1, 130]  scale 0.0254  material SaturnSmallRibbedBlack }
+}
+
+// **The whole vehicle** on its holddowns, as it stood on the pad: its origin the middle of the plane of the
+// holddowns, 10 ft over the launcher's deck.  `thrust` lights the first stage.  `apart` opens a gap of that many
+// meters at each plane it came apart at in flight, so that it can be shown laid out stage by stage: the first
+// stage from the interstage, the interstage from the second stage, the third stage (with the cone under it, which
+// went with the second), the spacecraft from the adapter, and the escape tower from the command module; `open`
+// swings the adapter's panels out that many degrees, as they opened to let the spacecraft go, and `panels` 0
+// leaves them off, as they were thrown away.  Eagle rides in the adapter with its legs folded, held by the
+// outriggers at the tops of its legs to the adapter's fixed lower panels: so held, its quads of thrusters clear
+// the cone above them, its origin stands 50 in under the adapter's foot, and its engine hangs into the instrument
+// unit's ring, 23 in over the third stage's dome.  `tower` jettisons the escape tower, as it went half a minute
+// after the first stage: 0 on, between 0 and 1 rising away on its jettison motor's fire with the boost protective
+// cover on it -- the second of the motor's burn, which carried it some 20 m clear, its nozzles skewed to push 4
+// degrees off its axis (CSM News Reference), so that it tipped as it went -- and 1 gone, the command module's nose
+// bare.  `cover` 0 leaves the cover off, the tower standing over the command module as bare.
+primitive SaturnV(thrust = 0, apart = 0, plume = 1, open = 0, panels = 1, tower = 0, cover = 1) -> group {
+    return group {
+        object SaturnIC(thrust, 0, plume)
+        object SaturnInterstageI() { translate Y (1564 - 113.31) * 0.0254 + apart }
+        object SaturnII() { translate Y (1760 - 113.31) * 0.0254 + 2 * apart }
+        object SaturnInterstageII() { translate Y (2519 - 113.31) * 0.0254 + 2 * apart }
+        object SaturnIVB() { translate Y (2746.5 - 113.31) * 0.0254 + 3 * apart }
+        object SaturnIU() { translate Y (3227 - 113.31) * 0.0254 + 3 * apart }
+        object ApolloSLA(open, panels) { translate Y (3263 - 113.31) * 0.0254 + 3 * apart }
+        object ApolloLM(0) { translate Y (3213 - 113.31) * 0.0254 + 3 * apart }
+        object ApolloCSM(1, 0) { translate Y (3599 - 113.31) * 0.0254 + 4 * apart }
+        if (tower < 1) {
+            object ApolloLES(cover, tower > 0 ? 1 : 0) {
+                translate Y -5  rotate Z 12 * tower * tower  translate Y 5
+                translate [-1.2 * tower * tower, (3845.4 - 113.31) * 0.0254 + 5 * apart + 20 * tower * tower, 0]
+            }
+        }
+    }
+}
+
+// -- The mobile launcher -----------------------------------------------------------------------------------------
+//
+// Apollo 11's Mobile Launcher, ML-1: the steel base the Saturn V stood on, the Launch Umbilical Tower on it with
+// its nine service arms and its hammerhead crane, and on the deck round the exhaust opening the four hold-down
+// arms and the three tail service masts.
+//
+//     object ApolloMobileLauncher()                    -- every arm at the vehicle, as on the pad before launch
+//     object ApolloMobileLauncher(0, 1)                -- every arm swung back, the hold-down arms released
+//     object ApolloMobileLauncher(1, 0, 0, 1, 0)       -- T-0: the low arms and the crew's arm already back
+//     object MlPedestals()                             -- the pad's six mounts and four columns it stands on
+//
+// **Its origin is the vehicle's axis on the top of the deck**, the middle of the 45-ft exhaust opening; +Y is up
+// and **the tower stands on +X**, so the crew access arm runs from the tower along -X to the command module's
+// hatch.  The launch vehicle's Position II faces the tower, Position III is +Z (west at Pad 39A, the tower being
+// north) and Position I -Z.  The vehicle's hold-down points, station 113.31, stand on the hold-down arms 10 ft
+// above the deck, so vehicle station S is (S - 113.31) / 12 + 10 ft up (`MlStationHeight`).
+//
+// **It is drawn in feet**, as the documents give it, and turned into meters at the end of each primitive a scene
+// calls.  The numbers come from the Apollo 11 press kit (release 69-83K: the base 160 x 135 x 25 ft on six
+// pedestals 22 ft high, the tower 398 ft above the deck with its crane, the hook 376 ft up and 85 ft out, the
+// 45-ft opening, the crew access arm at 320 ft, the hold-down arms 6 x 9 ft and 10 ft tall, 29 deck nozzles) and
+// the Saturn V Flight Manual (MSFC-MAN-504, chapter 8: the tower 380 ft of open steel 80 ft from the vehicle's
+// axis, its nearest column 60 ft from it, so 40 ft square; Fig 8-6, the plan of the base's two levels, from which
+// the opening's place on the base is measured; Fig 8-7, the orientation of the hold-down arms and tail service
+// masts; Fig 8-8, the nine arms); and from NASA's photographs, which settle what the documents leave out, as each
+// place below says.
+
+// Where things stand, in feet.
+MlDeckX0 = -49           // the deck's end away from the tower (Side 1), 49 ft from the axis (FM Fig 8-6, measured)
+MlDeckX1 = 111           // the tower's end (Side 3): 160 ft along
+MlDeckHalf = 67.5        // half of the 135-ft width
+MlBaseDepth = 25         // the base is 25 ft from its underside to the deck
+MlHoleHalf = 22.5        // half of the 45-ft square exhaust opening
+MlTowerX0 = 60           // the tower's near face: its nearest column 60 ft from the vehicle's axis (FM)
+MlTowerX1 = 100          // its far face: the tower's middle is 80 ft from the axis (FM)
+MlTowerHalf = 20         // 40 ft square
+MlTowerTop = 380         // the top of the steelwork (FM); the crane stands on it to 398 ft (PK)
+MlStory = 20             // the tower's levels are 20 ft apart (the 320-ft level, the 340-ft level, ...)
+
+// Vehicle station `s` (inches up the stack) as feet above the deck.
+function MlStationHeight(s) -> number { return (s - 113.31) / 12 + 10 }
+
+// How far an arm that swings back at first motion has swung when the inflight arms as a whole are `high` of the
+// way out (1 out, 0 back): the arms take 6.4 to 9.0 s to retract (FM Fig 8-8), so with `high` falling evenly from
+// one to nought over nine seconds after first motion, the quickest arm is back first.
+function MlInflightSwing(high, seconds) -> number { return clamp(1 - (1 - high) * 9 / seconds, 0, 1) }
+
+// -- The launcher's materials ------------------------------------------------------------------------------------
+//
+// The tower and its arms are the red-orange of the color photographs (S69-39529, 6760617), not a pure red.  The
+// rest is as 6760617 shows the deck from the service structure (ML-1 with AS-501, 1967): the base's sides a pale
+// blue-gray, its deck a dark slate, the opening bordered in yellow, the hold-down arms a gray green and the tail
+// service masts white; the white room and the crane's machinery house white and cream (S69-39529).
+
+MlRed = material { pigment [0.50, 0.10, 0.035]  diffuse 0.8  specular 0.12  shininess 15 }
+MlBaseSteel = material {
+    pigment bozo { [0, [0.24, 0.26, 0.30], 1, [0.30, 0.32, 0.36]]  scale [6, 6, 6] }
+    diffuse 0.8  specular 0.08  shininess 10
+}
+MlDeckPlate = material {
+    pigment bozo { [0, [0.075, 0.08, 0.10], 1, [0.11, 0.115, 0.135]]  scale [9, 9, 9] }
+    diffuse 0.85  specular 0.05  shininess 8
+}
+MlHatch = material { pigment [0.13, 0.13, 0.15]  diffuse 0.85  specular 0.05  shininess 8 }
+MlScorched = material { pigment [0.05, 0.045, 0.04]  diffuse 0.8  specular 0.05  shininess 5 }
+MlYellow = material { pigment [0.62, 0.45, 0.05]  diffuse 0.85  specular 0.05  shininess 8 }
+MlHolddownGreen = material { pigment [0.12, 0.26, 0.22]  diffuse 0.85  specular 0.15  shininess 20 }
+MlGrating = material { pigment [0.28, 0.28, 0.27]  diffuse 0.8  specular 0.1  shininess 10 }
+MlGalvanized = material { pigment [0.50, 0.50, 0.49]  diffuse 0.8  specular 0.2  shininess 25 }
+MlWhite = material { pigment [0.80, 0.80, 0.78]  diffuse 0.85  specular 0.15  shininess 25 }
+MlLine = material { pigment [0.78, 0.78, 0.76]  diffuse 0.7  specular 0.4  shininess 60 }
+MlCream = material { pigment [0.76, 0.70, 0.55]  diffuse 0.85  specular 0.1  shininess 15 }
+MlEquipment = material { pigment [0.56, 0.56, 0.54]  diffuse 0.85  specular 0.1  shininess 15 }
+MlPadSteel = material { pigment [0.30, 0.30, 0.29]  diffuse 0.8  specular 0.1  shininess 10 }
+MlLamp = material { pigment [1, 0.35, 0.2]  emission 2  diffuse 0.3 }
+
+// -- The launcher's pieces ---------------------------------------------------------------------------------------
+
+// A square bar `t` thick from (x0, y0, z0) to (x1, y1, z1).
+primitive MlBar(x0, y0, z0, x1, y1, z1, t) -> cube {
+    dx = x1 - x0
+    dy = y1 - y0
+    dz = z1 - z0
+    run = sqrt(dx * dx + dz * dz)
+    reach = sqrt(run * run + dy * dy)
+    rise = toDegrees(atan2(dy, run))
+    heading = toDegrees(atan2(dz, dx))
+    return cube {
+        scale [reach / 2, t / 2, t / 2]
+        rotate Z rise
+        rotate Y -heading
+        translate [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]
+    }
+}
+
+// A box from (x0, y0, z0) to (x1, y1, z1).
+primitive MlBox(x0, y0, z0, x1, y1, z1) -> cube {
+    return cube { scale [abs(x1 - x0) / 2, abs(y1 - y0) / 2, abs(z1 - z0) / 2]
+                  translate [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] }
+}
+
+// A truss `length` long along -X from the origin, `width` across and `depth` deep, its bottom chords at y = 0:
+// four chords, a vertical and a tie across the top at every panel point, and the panels of both sides braced in a
+// zigzag -- the build of the service arms and the crane's boom.
+primitive MlTruss(length, width, depth) -> group {
+    bays = max(2, round(length / 7))
+    step = length / bays
+    half = width / 2
+    return group {
+        for side in [0, 1] {
+            z = side * width - half
+            object MlBox(0, 0, z - 0.4, -length, 0.8, z + 0.4)
+            object MlBox(0, depth - 0.8, z - 0.4, -length, depth, z + 0.4)
+            for bay in [0, bays] {
+                object MlBox(-bay * step - 0.3, 0.8, z - 0.3, -bay * step + 0.3, depth - 0.8, z + 0.3)
+            }
+            for bay in [0, bays - 1] {
+                low = bay % 2 == 0 ? 0.6 : depth - 0.6
+                object MlBar(-bay * step, low, z, -(bay + 1) * step, depth - low, z, 0.45)
+            }
+        }
+        for bay in [0, bays] {
+            object MlBox(-bay * step - 0.3, depth - 0.7, -half, -bay * step + 0.3, depth - 0.1, half)
+            object MlBox(-bay * step - 0.3, 0.1, -half, -bay * step + 0.3, 0.7, half)
+        }
+    }
+}
+
+// -- The launcher's base -----------------------------------------------------------------------------------------
+//
+// **A two-story steel box 160 by 135 ft and 25 ft deep** (PK, FM), the tower at its +X end, the vehicle over a
+// 45-ft square opening through it, 49 ft in from its other end and in the middle of its width: FM Fig 8-6 draws
+// the two levels to scale (its sides measure 160:135 to a percent), and on it the F-1 exhaust chamber's middle
+// stands 49 ft from Side 1 and 111 ft from Side 3, the tower's end, whose elevators come down 79 ft from it -- the
+// FM's 80.  Its sides are plain steel plate stiffened every 8 ft, with a belt between the two levels and a coping
+// round the deck, and the launcher's number painted by the corners (6760617, 6900846, KSC-69PC-0238); the opening
+// is lined with a replaceable steel blast shield (PK), black with soot, and bordered on the deck by a yellow band
+// 3.5 ft wide (6760617: the band 52 ft across outside against the S-IC's 33).  The deck, level 0, carries a
+// handrail round its edge, hatches down to level A, four white drums lying 43 ft out either side of the opening
+// (6760617; what they are is not said), and the 29 water nozzles of the deck deluge (PK), set here round the
+// opening.
+
+// The stiffeners, belts and coping along one side `long` ft, standing on +Z at z = 0, middle at x = 0.
+primitive MlBaseSide(long) -> group {
+    count = round(long / 8)
+    step = long / count
+    return group {
+        for rib in [0, count] {
+            object MlBox(-long / 2 + rib * step - 0.35, -24.5, 0, -long / 2 + rib * step + 0.35, -1.6, 0.55)
+        }
+        object MlBox(-long / 2, -1.6, 0, long / 2, 0, 0.8)
+        object MlBox(-long / 2, -13.2, 0, long / 2, -12.2, 0.6)
+        object MlBox(-long / 2, -25, 0, long / 2, -24.2, 0.7)
+    }
+}
+
+// The handrail along one side `long` ft, on the deck at z = 0, middle at x = 0: posts every 8 ft, two rails.
+primitive MlRail(long) -> group {
+    count = round(long / 8)
+    step = long / count
+    return group {
+        for post in [0, count] {
+            object MlBox(-long / 2 + post * step - 0.1, 0, -0.1, -long / 2 + post * step + 0.1, 3.5, 0.1)
+        }
+        object MlBox(-long / 2, 3.35, -0.1, long / 2, 3.55, 0.1)
+        object MlBox(-long / 2, 1.7, -0.08, long / 2, 1.85, 0.08)
+    }
+}
+
+// A deck nozzle: a stub of pipe with a flared head.
+primitive MlNozzle() -> group {
+    return group {
+        cylinder { min Y 0  max Y 1.0  scale [0.25, 1, 0.25] }
+        cylinder { min Y 1.0  max Y 1.4  scale [0.45, 1, 0.45] }
+    }
+}
+
+// A "1" 7 ft tall, painted low on a side whose face is z = 0 and faces -Z.
+primitive MlNumeral() -> group {
+    return group {
+        object MlBox(-0.55, -21, -0.06, 0.55, -14, 0)
+        object MlBox(-1.6, -15.4, -0.06, -0.2, -14.3, 0)
+    }
+}
+
+primitive MlBase() -> group {
+    long = MlDeckX1 - MlDeckX0
+    middle = (MlDeckX1 + MlDeckX0) / 2
+    return group {
+        // The body, round the opening, its deck plated over it.
+        group {
+            object MlBox(MlDeckX0, -MlBaseDepth, -MlDeckHalf, -MlHoleHalf, -0.5, MlDeckHalf)
+            object MlBox(MlHoleHalf, -MlBaseDepth, -MlDeckHalf, MlDeckX1, -0.5, MlDeckHalf)
+            object MlBox(-MlHoleHalf, -MlBaseDepth, MlHoleHalf, MlHoleHalf, -0.5, MlDeckHalf)
+            object MlBox(-MlHoleHalf, -MlBaseDepth, -MlDeckHalf, MlHoleHalf, -0.5, -MlHoleHalf)
+            material MlBaseSteel
+        }
+        group {
+            object MlBox(MlDeckX0, -0.5, -MlDeckHalf, -MlHoleHalf, 0, MlDeckHalf)
+            object MlBox(MlHoleHalf, -0.5, -MlDeckHalf, MlDeckX1, 0, MlDeckHalf)
+            object MlBox(-MlHoleHalf, -0.5, MlHoleHalf, MlHoleHalf, 0, MlDeckHalf)
+            object MlBox(-MlHoleHalf, -0.5, -MlDeckHalf, MlHoleHalf, 0, -MlHoleHalf)
+            material MlDeckPlate
+        }
+        // The blast shield lining the opening.
+        group {
+            object MlBox(-MlHoleHalf, -MlBaseDepth, -MlHoleHalf, -MlHoleHalf + 0.6, 0.2, MlHoleHalf)
+            object MlBox(MlHoleHalf - 0.6, -MlBaseDepth, -MlHoleHalf, MlHoleHalf, 0.2, MlHoleHalf)
+            object MlBox(-MlHoleHalf, -MlBaseDepth, -MlHoleHalf, MlHoleHalf, 0.2, -MlHoleHalf + 0.6)
+            object MlBox(-MlHoleHalf, -MlBaseDepth, MlHoleHalf - 0.6, MlHoleHalf, 0.2, MlHoleHalf)
+            material MlScorched
+        }
+        // The sides' stiffeners and belts.
+        group {
+            object MlBaseSide(long) { translate [middle, 0, MlDeckHalf] }
+            object MlBaseSide(long) { rotate Y 180  translate [middle, 0, -MlDeckHalf] }
+            object MlBaseSide(2 * MlDeckHalf) { rotate Y -90  translate [MlDeckX0, 0, 0] }
+            object MlBaseSide(2 * MlDeckHalf) { rotate Y 90  translate [MlDeckX1, 0, 0] }
+            material MlBaseSteel
+        }
+        // The handrail round the deck's edge, a foot in.
+        group {
+            object MlRail(long - 2) { translate [middle, 0, MlDeckHalf - 1] }
+            object MlRail(long - 2) { translate [middle, 0, -MlDeckHalf + 1] }
+            object MlRail(2 * MlDeckHalf - 2) { rotate Y 90  translate [MlDeckX0 + 1, 0, 0] }
+            object MlRail(2 * MlDeckHalf - 2) { rotate Y 90  translate [MlDeckX1 - 1, 0, 0] }
+            material MlGalvanized
+        }
+        // Hatches in the deck down to level A.
+        group {
+            object MlBox(-40, 0, -50, -32, 0.12, -42)
+            object MlBox(-40, 0, 42, -32, 0.12, 50)
+            object MlBox(30, 0, 40, 40, 0.12, 48)
+            object MlBox(30, 0, -48, 40, 0.12, -40)
+            object MlBox(104, 0, -30, 109, 0.12, -24)
+            object MlBox(-46, 0, -12, -40, 0.08, -6)
+            object MlBox(-46, 0, 6, -40, 0.08, 12)
+            object MlBox(-12, 0, -36, -4, 0.08, -30)
+            object MlBox(8, 0, 30, 16, 0.08, 36)
+            object MlBox(-30, 0, 52, -22, 0.08, 58)
+            object MlBox(10, 0, -60, 18, 0.08, -54)
+            material MlHatch
+        }
+        // The yellow border round the opening.
+        group {
+            object MlBox(-MlHoleHalf - 3.5, 0, -MlHoleHalf - 3.5, MlHoleHalf + 3.5, 0.06, -MlHoleHalf)
+            object MlBox(-MlHoleHalf - 3.5, 0, MlHoleHalf, MlHoleHalf + 3.5, 0.06, MlHoleHalf + 3.5)
+            object MlBox(-MlHoleHalf - 3.5, 0, -MlHoleHalf, -MlHoleHalf, 0.06, MlHoleHalf)
+            object MlBox(MlHoleHalf, 0, -MlHoleHalf, MlHoleHalf + 3.5, 0.06, MlHoleHalf)
+            material MlYellow
+        }
+        // The four white drums.
+        group {
+            for k in [0, 3] {
+                group {
+                    cylinder { min Y -3  max Y 3  scale [1.8, 1, 1.8] }
+                    sphere { scale [1.8, 1.8, 1.8]  translate Y 3 }
+                    sphere { scale [1.8, 1.8, 1.8]  translate Y -3 }
+                    rotate X 90
+                    translate [k < 2 ? -16 : 19, 1.9, mod(k, 2) == 0 ? 43 : -43]
+                }
+            }
+            material MlWhite
+        }
+        // The launcher's number by the corners of its sides.
+        group {
+            object MlNumeral() { translate [MlDeckX0 + 12, 0, -MlDeckHalf] }
+            object MlNumeral() { translate [MlDeckX1 - 12, 0, -MlDeckHalf] }
+            object MlNumeral() { rotate Y 180  translate [MlDeckX0 + 12, 0, MlDeckHalf] }
+            object MlNumeral() { rotate Y 180  translate [MlDeckX1 - 12, 0, MlDeckHalf] }
+            object MlNumeral() { rotate Y 90  translate [MlDeckX0, 0, -MlDeckHalf + 12] }
+            object MlNumeral() { rotate Y 90  translate [MlDeckX0, 0, MlDeckHalf - 12] }
+            material MlWhite
+        }
+        // The deck deluge's 29 nozzles.
+        group {
+            for side in [0, 3] {
+                for n in [0, 6] {
+                    object MlNozzle() { translate [-27, 0, -18 + n * 6]  rotate Y side * 90 }
+                }
+            }
+            object MlNozzle() { translate [52, 0, 25] }
+            material MlGalvanized
+        }
+    }
+}
+
+// -- The launcher's pedestals ------------------------------------------------------------------------------------
+//
+// **The pad's six mounts, 22 ft high** (PK), on which the crawler set the launcher down, and the four extensible
+// columns that stiffened it against rebound if the engines cut off (PK).  Their places are not in the documents:
+// the six stand 60 ft out either side of the middle, clear of the 58-ft flame trench under the opening (FM) and of
+// the crawler's 114-ft width (PK) as it drove out from under the base, in three pairs along it, one under the
+// tower; the four columns 36 ft out either side and 28 ft either way of the opening's middle.  They stand on the
+// pad's surface, 47 ft under the deck, and belong to the pad, so a scene places them beside the launcher in the
+// same frame.
+
+primitive MlPedestal() -> group {
+    return group {
+        object MlBox(-6, -47, -6, 6, -45, 6)
+        object MlBox(-3.2, -45, -3.2, 3.2, -27.5, 3.2)
+        object MlBox(-4.5, -27.5, -4.5, 4.5, -26.2, 4.5)
+        object MlBox(-2.5, -26.2, -2.5, 2.5, -25, 2.5)
+        for side in [0, 3] {
+            object MlBar(3.2, -42, 0, 5.5, -45, 0, 0.8) { rotate Y side * 90 }
+        }
+    }
+}
+
+// The six mounts and four columns, the deck at y = 0 as for the launcher, the pad's surface 47 ft under it.
+primitive MlPedestals() -> group {
+    return group {
+        for along in [0, 2] {
+            object MlPedestal() { translate [-32 + along * 66, 0, 60] }
+            object MlPedestal() { translate [-32 + along * 66, 0, -60] }
+        }
+        for along in [0, 1] {
+            for side in [0, 1] {
+                group {
+                    cylinder { min Y -47  max Y -27  scale [1.6, 1, 1.6] }
+                    cylinder { min Y -27  max Y -25  scale [2.6, 1, 2.6] }
+                    translate [-28 + along * 56, 0, -36 + side * 72]
+                }
+            }
+        }
+        material MlPadSteel
+        scale 0.3048
+    }
+}
+
+// -- The umbilical tower -----------------------------------------------------------------------------------------
+//
+// **An open steel tower 40 ft square** (FM: its middle 80 ft from the vehicle's axis, its nearest column 60), 380
+// ft of steel to the crane's footing.  Its columns stand on a 20-ft grid, three to a face -- the middle column of
+// a face shows in every photograph -- and its levels are 20 ft apart, each a floor of grating on beams with a
+// handrail round its edge; its faces are braced by diagonals that make diamonds two levels high.  The bay on the
+// far, +Z corner holds the two high-speed elevators (to the 340-ft level, FM), so its floors are open.  Near the
+// deck its corners splay out into four legs (`MlTowerLeg`).
+
+// One level of the tower, 20 ft, its floor on top: beams both ways on the column lines, the faces' braces (a peak,
+// or with `flip` a vee), the grating in three of the four bays, and a handrail round the floor at its foot.
+primitive MlTowerLevel(flip) -> group {
+    ends = flip * MlStory
+    middle = MlStory - ends
+    return group {
+        group {
+            for k in [0, 2] {
+                object MlBox(MlTowerX0, MlStory - 1.8, -MlTowerHalf + k * 20 - 0.6,
+                             MlTowerX1, MlStory, -MlTowerHalf + k * 20 + 0.6)
+                object MlBox(MlTowerX0 + k * 20 - 0.6, MlStory - 1.8, -MlTowerHalf,
+                             MlTowerX0 + k * 20 + 0.6, MlStory, MlTowerHalf)
+            }
+            for face in [0, 1] {
+                x = face == 0 ? MlTowerX0 : MlTowerX1
+                z = face == 0 ? -MlTowerHalf : MlTowerHalf
+                object MlBar(x, ends, -MlTowerHalf, x, middle, 0, 1.1)
+                object MlBar(x, ends, MlTowerHalf, x, middle, 0, 1.1)
+                object MlBar(MlTowerX0, ends, z, 80, middle, z, 1.1)
+                object MlBar(MlTowerX1, ends, z, 80, middle, z, 1.1)
+            }
+        }
+        group {
+            object MlBox(MlTowerX0, MlStory - 0.35, -MlTowerHalf, 80, MlStory - 0.05, 0)
+            object MlBox(MlTowerX0, MlStory - 0.35, 0, 80, MlStory - 0.05, MlTowerHalf)
+            object MlBox(80, MlStory - 0.35, -MlTowerHalf, MlTowerX1, MlStory - 0.05, 0)
+            material MlGrating
+        }
+        group {
+            object MlBox(MlTowerX0 - 0.6, 3.3, -MlTowerHalf, MlTowerX0 - 0.4, 3.5, MlTowerHalf)
+            object MlBox(MlTowerX1 + 0.4, 3.3, -MlTowerHalf, MlTowerX1 + 0.6, 3.5, MlTowerHalf)
+            object MlBox(MlTowerX0, 3.3, -MlTowerHalf - 0.6, MlTowerX1, 3.5, -MlTowerHalf - 0.4)
+            object MlBox(MlTowerX0, 3.3, MlTowerHalf + 0.4, MlTowerX1, 3.5, MlTowerHalf + 0.6)
+            material MlGalvanized
+        }
+    }
+}
+
+// The splayed legs at the foot of the tower: from each corner column, 64 ft up on the vehicle's side and 76 ft up
+// on the far side (the broadside photographs S69-27089 and S66-32074, against the tower's 40 ft), out both along
+// the base and across it to feet 55 ft either side of the middle, 40 and 108 ft from the axis -- seen from the
+// service structure (6760617) the feet stand 12 to 14 ft in from the deck's sides, and from the side the near feet
+// 20 ft toward the vehicle from the tower's face and the far ones at the base's end.  Each leg is tied back to its
+// column every 20 ft and braced between, and the legs on a side are tied and braced along the base.  Their lowest
+// 16 ft are white (6760617, KSC-69PC-0238).
+primitive MlTowerLeg(cx, cz, top, fx, fz) -> group {
+    return group {
+        object MlBar(cx, top, cz, fx, 0, fz, 2.6)
+        group {
+            object MlBar(fx + (cx - fx) * 16 / top, 16, fz + (cz - fz) * 16 / top, fx, 0, fz, 2.8)
+            object MlBox(fx - 2.5, 0, fz - 2.5, fx + 2.5, 1.2, fz + 2.5)
+            material MlWhite
+        }
+        for level in [1, 3] {
+            y = level * 20
+            t = (top - y) / top
+            if (y < top - 2) {
+                object MlBar(cx + (fx - cx) * t, y, cz + (fz - cz) * t, cx, y, cz, 1.2)
+            }
+            y0 = y - 20
+            t0 = (top - y0) / top
+            if (y < top + 2) {
+                object MlBar(cx + (fx - cx) * t0, y0, cz + (fz - cz) * t0, cx, min(y, top), cz, 0.9)
+            }
+        }
+    }
+}
+
+primitive MlTowerFoot() -> group {
+    return group {
+        for side in [0, 1] {
+            s = side * 2 - 1
+            object MlTowerLeg(MlTowerX0, s * MlTowerHalf, 64, 40, s * 55)
+            object MlTowerLeg(MlTowerX1, s * MlTowerHalf, 76, 108, s * 55)
+            // along the base between a side's two legs: a tie at the 20-ft level and a brace below it
+            object MlBar(40 + 20 * 20 / 64, 20, s * (55 - 35 * 20 / 64),
+                         108 - 8 * 20 / 76, 20, s * (55 - 35 * 20 / 76), 1.2)
+            object MlBar(40.5, 1, s * 55, 108 - 8 * 20 / 76, 20, s * (55 - 35 * 20 / 76), 0.9)
+            object MlBar(107.5, 1, s * 55, 40 + 20 * 20 / 64, 20, s * (55 - 35 * 20 / 64), 0.9)
+        }
+    }
+}
+
+// A flight of stairs `w` wide rising from (x0, y0) to (x1, y1) at z, with a rail on its +Z side.
+primitive MlFlight(x0, y0, x1, y1, z, w) -> group {
+    run = sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0))
+    rise = toDegrees(atan2(y1 - y0, x1 - x0))
+    return group {
+        cube { scale [run / 2, 0.25, w / 2]  rotate Z rise  translate [(x0 + x1) / 2, (y0 + y1) / 2, z] }
+        object MlBar(x0, y0 + 3.3, z + w / 2, x1, y1 + 3.3, z + w / 2, 0.15)
+    }
+}
+
+// What fills one level, one of three alike: the stair's two flights in the far -Z bay, a room or two of
+// equipment, racks and a few lines running up through it -- the clutter every photograph of the tower shows.
+primitive MlLevelFitting(variant) -> group {
+    return group {
+        group {
+            object MlFlight(82, 0, 97, 9.6, -18, 3.4)
+            object MlBox(97, 9.4, -19.7, 99.6, 9.8, -11)
+            object MlFlight(97, 9.6, 82, 19.6, -13, 3.4)
+            for pipe in [0, 2] {
+                cylinder { min Y 0  max Y MlStory  scale [0.4, 1, 0.4]
+                           translate [62 + pipe * 1.2, 0, 3 + variant * 4] }
+            }
+            material MlGalvanized
+        }
+        group {
+            if (variant == 0) {
+                object MlBox(62, 0.2, -18, 73, 8.5, -6)
+                object MlBox(86, 0.2, -10, 94, 6, -3)
+            } else if (variant == 1) {
+                object MlBox(63, 0.2, 5, 76, 9.5, 17)
+                object MlBox(74, 0.2, -17, 78, 7, -9)
+                object MlBox(69, 0.2, -17, 72, 7, -9)
+            } else {
+                object MlBox(64, 0.2, -6, 72, 7.5, 6)
+                object MlBox(86, 0.2, -9, 98, 9, -2)
+            }
+            material MlEquipment
+        }
+    }
+}
+
+// The elevators' shafts and cars, and each level's fittings.
+primitive MlTowerFitting() -> group {
+    return group {
+        // two elevator shafts in the far +Z bay, guide posts full height, a car at the deck and one at the top
+        group {
+            for shaft in [0, 1] {
+                for post in [0, 3] {
+                    object MlBox(82 + (post % 2) * 7.5 - 0.25, 0, 1.5 + shaft * 9 + floor(post / 2) * 7.5 - 0.25,
+                                 82 + (post % 2) * 7.5 + 0.25, 342, 1.5 + shaft * 9 + floor(post / 2) * 7.5 + 0.25)
+                }
+            }
+            object MlBox(82.4, 0.2, 1.9, 89.1, 9, 8.6)
+            object MlBox(82.4, 340.2, 10.9, 89.1, 349, 17.6)
+            object MlBox(81, 342, 1, 91, 350, 19)
+            material MlGalvanized
+        }
+        for level in [0, 18] {
+            object MlLevelFitting(mod(level * 7, 3)) { translate Y level * MlStory }
+        }
+    }
+}
+
+// The lines up the tower, insulated and white: risers up its near face beside the arms' hinges; on its +Z side a
+// band of seven, 14 ft across (a third of the tower's width in 6900846), rising from the deck by the base's far
+// end to the 90-ft level by the tower's far edge and then straight up it (6900846, Apollo 11 on the pad, from the
+// west: the band is the brightest thing on the tower); and on its -Z side three down the middle of the face to the
+// deck and on over the base's side to the pad (KSC-69PC-0238, at rollout).
+primitive MlTowerLines() -> group {
+    return group {
+        for line in [0, 3] {
+            tube {
+                radius 0.55 at [58.6, 0, -13.6 - line * 1.4]
+                radius 0.55 at [58.6, 311, -13.6 - line * 1.4]
+            }
+        }
+        for line in [0, 6] {
+            x = 86.5 + line * 2
+            tube { radius 0.9 at [x + 12, 0.9, 22.6]  radius 0.9 at [x, 90, 22.6] }
+            tube { radius 0.9 at [x, 90, 22.6]  radius 0.9 at [x, 300 - line * 20, 22.6] }
+            sphere { scale 0.9  translate [x, 90, 22.6] }
+            object MlBox(x + 10.5, 0, 21, x + 13.5, 1.6, 24.2)
+        }
+        for line in [0, 2] {
+            x = 84 + line * 1.8
+            tube { radius 0.7 at [x, 280 - line * 30, -22.4]  radius 0.7 at [x, 0.7, -22.4] }
+            tube { radius 0.7 at [x, 0.7, -22.4]  radius 0.7 at [x, 0.7, -MlDeckHalf - 1.2] }
+            tube { radius 0.7 at [x, 0.7, -MlDeckHalf - 1.2]  radius 0.7 at [x, -MlBaseDepth, -MlDeckHalf - 1.2] }
+            sphere { scale 0.7  translate [x, 0.7, -22.4] }
+            sphere { scale 0.7  translate [x, 0.7, -MlDeckHalf - 1.2] }
+        }
+        material MlLine
+    }
+}
+
+primitive MlTower() -> group {
+    return group {
+        group {
+            // the columns: three to a face, full height
+            for cx in [0, 2] {
+                for cz in [0, 2] {
+                    side = cx == 1 || cz == 1 ? 1.25 : 1.6
+                    object MlBox(MlTowerX0 + cx * 20 - side, 0, -MlTowerHalf + cz * 20 - side,
+                                 MlTowerX0 + cx * 20 + side, MlTowerTop, -MlTowerHalf + cz * 20 + side)
+                }
+            }
+            for level in [0, 18] {
+                object MlTowerLevel(level % 2) { translate Y level * MlStory }
+            }
+            object MlTowerFoot()
+            material MlRed
+        }
+        object MlTowerFitting()
+        object MlTowerLines()
+    }
+}
+
+// -- The tower's crane -------------------------------------------------------------------------------------------
+//
+// **The hammerhead crane on the tower's top** (PK: hook 376 ft above the deck, reaching 85 ft from the tower's
+// middle; FM: 25 tons to 50 ft out, 10 tons to 85, turning a full circle): a turntable on the top, a boom of red
+// lattice out over the vehicle, as it stood at liftoff (S69-39529), its trolley and hook block over the escape
+// tower, and behind the turntable its machinery house, cream with a barrel roof, topping out at 398 ft (PK), with
+// a lightning mast above it (S69-39529, Fig 8-8).  The boom's depth and the house's size are measured off the two
+// photographs against the tower's 40 ft.
+
+primitive MlCrane() -> group {
+    return group {
+        group {
+            cylinder { min Y MlTowerTop  max Y MlTowerTop + 3  scale [10, 1, 10]  translate X 80 }
+            object MlBox(68, MlTowerTop + 3, -4, 92, MlTowerTop + 5, 4)
+            object MlTruss(96, 6, 7) { translate [91, MlTowerTop + 5, 0] }
+            // the trolley over the vehicle and the hook block, its cables down to 376 ft
+            object MlBox(-3, MlTowerTop + 3.5, -3, 3, MlTowerTop + 5, 3)
+            object MlBox(-1.2, 376, -1.2, 1.2, 379, 1.2)
+            cylinder { min Y 379  max Y MlTowerTop + 3.5  scale [0.15, 1, 0.15]  translate [0, 0, 0.6] }
+            cylinder { min Y 379  max Y MlTowerTop + 3.5  scale [0.15, 1, 0.15]  translate [0, 0, -0.6] }
+            material MlRed
+        }
+        group {
+            object MlBox(78, MlTowerTop + 5, -7, 104, 391, 7)
+            cylinder { min Y 78  max Y 104  scale [7, 1, 7]  rotate Z -90  translate Y 391 }
+            material MlCream
+        }
+        group {
+            cylinder { min Y 398  max Y 430  scale [0.45, 1, 0.45]  translate X 84 }
+            sphere { scale 0.9  translate [84, 430.5, 0]  material MlLamp }
+            material MlGalvanized
+        }
+    }
+}
+
+// -- The service arms --------------------------------------------------------------------------------------------
+//
+// **Nine arms** (FM Fig 8-8), each a lattice truss 8 ft deep with a walkway on its bottom chords, its lines along
+// its top and an umbilical carrier where it meets the vehicle.  Each is hinged on the tower's near face 12 ft
+// toward -Z of its middle and meets the vehicle on its Position II side, so it reaches out a little askew; swung
+// back it lies flat along the face toward +Z, past the tower's +Z corner -- where the retracted arms lie at
+// liftoff (S69-39529: their hinges and the lines' drops at the -Z side, the arms reaching past the other).  The
+// crew access arm is hinged by the near -Z corner and swings back the other way, through the east, 203 degrees, to
+// lie along the tower's -Z face reaching past its far side, as every launch photograph shows it (6900540,
+// S69-39529).
+//
+// Each arm's height is its walkway's, measured off Fig 8-8's photograph against the vehicle beside it (its scale
+// from the escape tower's tip to the S-IC's foot, 5.06 px/ft in a crop 1.36 times the page's 250-dpi rendering,
+// and its zero at the S-IC's top or the S-IVB's aft skirt, whichever is nearer), and checked against the part of
+// the vehicle each serves (the Saturn V sheet's stations; where on each part its umbilical plate lies the
+// documents do not say):
+//
+// | Arm | Serves | Its part's stations | Walkway |
+// | --- | --- | --- | --- |
+// | 1 S-IC intertank (preflight) | LOX fill and drain | 672-938 (57-79 ft) | 62 ft |
+// | 2 S-IC forward (preflight) | the forward skirt | 1420-1541 (119-129 ft) | 125 ft |
+// | 3 S-II aft (preflight) | access through the interstage | 1541-1760 (129-147 ft) | 139 ft |
+// | 4 S-II intermediate (inflight) | LH2 and LOX fill, low on the S-II | 1760-2100 (147-176 ft) | 150 ft |
+// | 5 S-II forward (inflight) | the forward skirt | 2381-2519 (199-211 ft) | 196 ft |
+// | 6 S-IVB aft (inflight) | the aft skirt, its carrier reaching up to it | 2746-2830 (229-236 ft) | 215 ft |
+// | 7 S-IVB forward (inflight) | the forward skirt and the instrument unit | 3105-3263 (259-272 ft) | 258 ft |
+// | 8 Service module (inflight) | the service module | 3599-3777 (300-315 ft) | 299 ft |
+// | 9 Crew access (preflight) | the command module's hatch | 3790-3837 (316-320 ft) | 314 ft |
+//
+// The photograph is of an earlier vehicle on this tower, but the arms were not moved.  The press kit puts the crew
+// access arm at "the 320-foot level", the hatch's top; its walkway is set level with the command module's
+// shoulder, 1 ft under the hatch's sill.
+
+// An arm `length` long along -X from its hinge: the truss, its walkway, its lines `line` in radius and its
+// carrier.
+primitive MlArmBody(length, line) -> group {
+    return group {
+        object MlTruss(length, 7, 8)
+        group {
+            object MlBox(0, 0.8, -3.2, -length, 1.0, 3.2)
+            material MlGrating
+        }
+        group {
+            for k in [0, 2] {
+                z = (k - 1) * (2 * line + 0.7)
+                tube { radius line at [0.5, 8.2 + line, z]  radius line at [-length + 4, 8.2 + line, z] }
+                tube { radius line at [-length + 4, 8.2 + line, z]  radius line at [-length + 1.5, 5, z] }
+            }
+            material MlLine
+        }
+        group {
+            object MlBox(-length, 1.5, -2.6, -length + 2.6, 6, 2.6)
+            material MlEquipment
+        }
+    }
+}
+
+// The crew access arm `length` long: a narrower truss, walled and roofed, and the white room at its end, the
+// environmental chamber the crew went through to the hatch (6900560).
+primitive MlCrewArmBody(length) -> group {
+    return group {
+        object MlTruss(length - 10, 6, 8)
+        group {
+            object MlBox(0, 0.8, -2.7, -length + 10, 1.0, 2.7)
+            material MlGrating
+        }
+        group {
+            object MlBox(0, 6.4, -3.1, -length + 10, 8.2, 3.1)
+            object MlBox(0, 1.0, -3.2, -length + 10, 4.2, -2.9)
+            object MlBox(0, 1.0, 2.9, -length + 10, 4.2, 3.2)
+            object MlBox(-length, -2, -6, -length + 10.5, 10, 6)
+            material MlWhite
+        }
+    }
+}
+
+// The hinge: a post on brackets out from the tower's face.
+primitive MlArmHinge(depth) -> group {
+    return group {
+        cylinder { min Y -2  max Y depth + 2  scale [1, 1, 1] }
+        object MlBox(0, -1.5, -1.2, MlTowerX0 - 56, 0.5, 1.2)
+        object MlBox(0, depth - 0.5, -1.2, MlTowerX0 - 56, depth + 1.5, 1.2)
+    }
+}
+
+// An arm at height `h` reaching a vehicle `r` ft round, `swing` of the way out (1 at the vehicle, 0 back), its
+// lines `line` in radius: the arms that fill the stages' tanks (1, 4 and 6, FM Fig 8-8) carry propellant lines a
+// foot and a half across, the rest lines under a foot.
+primitive MlArm(h, r, swing, line) -> group {
+    reach = 56 - (r + 0.4)
+    across = 12
+    length = sqrt(reach * reach + across * across)
+    out = toDegrees(atan2(across, reach))
+    turn = out + (90 - out) * (1 - swing)
+    return group {
+        group {
+            object MlArmBody(length, line) { rotate Y turn }
+            object MlArmHinge(8)
+            material MlRed
+        }
+        // its lines out of the tower to the top of its hinge
+        group {
+            for k in [0, 2] {
+                y = 11.5 + k * (2 * line + 0.3)
+                tube { radius line at [12, y, 0]  radius line at [0, y, 0] }
+                sphere { scale line  translate [0, y, 0] }
+            }
+            tube { radius line at [0, 11.5 + 2 * (2 * line + 0.3), 0]  radius line at [0, 9.4, 0] }
+            object MlBox(-0.9, 9.4, -0.9, 0.9, 10.4, 0.9)
+            material MlLine
+        }
+        translate [56, h, -across]
+    }
+}
+
+// The crew access arm at height `h`, `swing` of the way out, its white room's face 6.6 ft from the vehicle's axis,
+// just clear of the command module's shoulder: the press kit's park position, 12 degrees back from the spacecraft
+// (from T-43 minutes to T-5), is a swing of 0.94.
+primitive MlCrewArm(h, swing) -> group {
+    reach = 57 - 6.6
+    across = 21
+    length = sqrt(reach * reach + across * across)
+    out = toDegrees(atan2(across, reach))
+    turn = out - (out + 180) * (1 - swing)
+    return group {
+        group {
+            object MlCrewArmBody(length) { rotate Y turn }
+            object MlArmHinge(8)
+            material MlRed
+        }
+        translate [57, h, -across]
+    }
+}
+
+primitive MlServiceArms(low, high, crew) -> group {
+    return group {
+        object MlArm(62, 16.5, low, 0.75)
+        object MlArm(125, 16.5, low, 0.45)
+        object MlArm(139, 16.5, low, 0.45)
+        object MlArm(150, 16.5, MlInflightSwing(high, 6.4), 0.75)
+        object MlArm(196, 16.5, MlInflightSwing(high, 7.4), 0.45)
+        object MlArm(215, 15.2, MlInflightSwing(high, 7.7), 0.75)
+        object MlArm(258, 10.83, MlInflightSwing(high, 8.4), 0.45)
+        object MlArm(299, 6.42, MlInflightSwing(high, 9.0), 0.45)
+        object MlCrewArm(MlStationHeight(3777) - 1, crew)
+    }
+}
+
+// -- On the launcher's deck --------------------------------------------------------------------------------------
+//
+// **The hold-down arms**, four, at Positions I to IV (FM Fig 8-7), each cast in one piece about 6 by 9 ft at its
+// base and 10 ft tall (PK): a wedge of a base on the deck just outside the opening, its nose reaching in over the
+// opening's edge to the vehicle's hold-down post at the skirt, 16.5 ft from the axis, and the hold-down hood
+// pivoted above it, clamping the post until the arms release at the launch commit and swinging up and back
+// (`release` 1).  Fig 8-7's drawing gives the shape; the narrow housing running out behind each base is its
+// plan's.  Gray green (6760617).
+
+primitive MlHolddownArm(release) -> group {
+    return group {
+        extrusion {
+            path { move to MlHoleHalf, 0  line to MlHoleHalf + 9, 0  line to MlHoleHalf + 9, 4
+                   line to MlHoleHalf + 4.5, 8.5  line to MlHoleHalf + 2.5, 10  line to MlHoleHalf, 10  close }
+            min Y -3  max Y 3
+            rotate X -90
+        }
+        object MlBox(16.9, 7, -2, MlHoleHalf + 0.1, 10, 2)
+        object MlBox(MlHoleHalf + 9, 0, -1.5, 43, 3, 1.5)
+        group {
+            object MlBox(16.4, 10, -1.8, 29, 12.6, 1.8)
+            object MlBox(16.4, 8.6, -1.8, 18.2, 10, 1.8)
+            cylinder { min Y -2.2  max Y 2.2  scale [1.4, 1, 1.4]  rotate X 90  translate [28, 11.3, 0] }
+            translate [-28, -11.3, 0]
+            rotate Z -65 * release
+            translate [28, 11.3, 0]
+        }
+        material MlHolddownGreen
+    }
+}
+
+// **The tail service masts**, three -- 1-2, 3-2 and 3-4 -- each 13 to 14 degrees off the Position I or III axis
+// toward the Position named second (FM Fig 8-7's plan): a lattice tower 31 ft out, the boom carrying the umbilical
+// carrier in to the S-IC's tail, and on top the long hood the carrier swings up into at first motion (`retract`
+// 1).  Fig 8-7's drawing gives the shape; from above (6760617) the hood is a white box running out along the
+// radius, as long as half the S-IC is wide (r 19 to 35 ft) and a seventh as wide; from the side (6901056) it
+// stands about level with the foot of the S-IC's lower "A", 20 to 27 ft up.  Gray lattice under a white hood
+// (6901056).
+
+primitive MlTailServiceMast(retract) -> group {
+    return group {
+        group {
+            for leg in [0, 3] {
+                lx = leg % 2 == 0 ? -1 : 1
+                lz = leg < 2 ? -1 : 1
+                object MlBar(31 + lx * 3.5, 0, lz * 3.5, 31 + lx * 2.5, 20, lz * 2.5, 0.7)
+            }
+            for tier in [0, 1] {
+                y0 = tier * 10
+                y1 = y0 + 10
+                w0 = 3.5 - tier * 0.5
+                w1 = 3 - tier * 0.5
+                for side in [0, 1] {
+                    s = side * 2 - 1
+                    object MlBar(31 - w0, y0, s * w0, 31 + w1, y1, s * w1, 0.4)
+                    object MlBar(31 + w0, y0, s * w0, 31 - w1, y1, s * w1, 0.4)
+                    object MlBar(31 + s * w0, y0, -w0, 31 + s * w1, y1, w1, 0.4)
+                    object MlBar(31 + s * w0, y0, w0, 31 + s * w1, y1, -w1, 0.4)
+                }
+                object MlBox(31 - w1, y1 - 0.4, -w1, 31 + w1, y1, w1)
+            }
+            object MlBox(27, 0, -4.5, 35, 0.8, 4.5)
+            // the counterweight's run down the outside
+            object MlBar(34, 14, 0, 42, 1, 0, 1.4)
+            object MlBox(40.5, 0, -1.5, 43.5, 3, 1.5)
+            // the boom and the carrier at the vehicle's tail, swinging up 25 degrees about its pivot into the hood
+            group {
+                object MlBar(34, 21, 0, 19.8, 17.2, 0, 1.6)
+                object MlBox(16.8, 14.8, -1.7, 20, 18.8, 1.7)
+                translate [-34, -21, 0]
+                rotate Z -25 * retract
+                translate [34, 21, 0]
+            }
+            material MlGalvanized
+        }
+        group {
+            object MlBox(19, 20.2, -2.4, 35, 25, 2.4)
+            cylinder { min Y 19  max Y 35  scale [2.4, 1, 2.4]  rotate Z -90  translate Y 25 }
+            material MlWhite
+        }
+    }
+}
+
+// -- The whole launcher ------------------------------------------------------------------------------------------
+//
+// **The launcher**, in meters, its origin the vehicle's axis on the deck.  `arms` swings every service arm: 1 at
+// the vehicle, as on the pad before launch, 0 swung back against the tower.  `lift` 0 has the hold-down arms
+// clamped and the tail service masts connected; 1 has the hold-down arms released and the masts' carriers swung up
+// into their hoods, as from the first inch of motion.  To swing groups of arms apart, as they went at launch, give
+// any of the last three, each overriding `arms` for its group:
+//
+// - `armsLow`, the three preflight arms low on the tower (S-IC intertank, S-IC forward, S-II aft), back before
+//    T-0: the S-II aft early in the count, the intertank at T-30 s, the S-IC forward at about T-16.5 s (PK).
+// - `armsHigh`, the five inflight arms (S-II intermediate to the service module), which swing back at first
+//    motion: 1 out, 0 back; each arm's swing is scaled by its retract time so that falling evenly over nine
+//    seconds brings the quickest home first (`MlInflightSwing`).
+// - `crewArm`, the crew access arm: 1 at the hatch, 0.94 parked 12 degrees off (T-43 min), 0 back (from T-5 min).
+//
+// At T-0 that is `ApolloMobileLauncher(1, 0, 0, 1, 0)`, and as the vehicle rises `ApolloMobileLauncher(1, 1, 0, h,
+// 0)` with `h` falling to nought.
+
+primitive ApolloMobileLauncher(arms = 1, lift = 0, armsLow = -1, armsHigh = -1, crewArm = -1) -> group {
+    low = armsLow < 0 ? arms : armsLow
+    high = armsHigh < 0 ? arms : armsHigh
+    crew = crewArm < 0 ? arms : crewArm
+    return group {
+        object MlBase()
+        object MlTower()
+        object MlCrane()
+        object MlServiceArms(low, high, crew)
+        for position in [0, 3] {
+            object MlHolddownArm(lift) { rotate Y -90 * position }
+        }
+        object MlTailServiceMast(lift) { rotate Y 76.5 }
+        object MlTailServiceMast(lift) { rotate Y -76 }
+        object MlTailServiceMast(lift) { rotate Y -103 }
+        scale 0.3048
+    }
+}
+
+// -- Tranquility Base --------------------------------------------------------------------------------------------
+
+// **What Armstrong and Aldrin set out round Eagle**, each in centimeters on the ground at its origin and turned
+// into meters at the end, from the Apollo Lunar Surface Journal's photogrammetry of the site (Pustynski and Jones,
+// 2010): where each stood, how big it was and which way it faced.
+
+// The flag's cloth, in its own centimeters from the top of its hoist, out along its fly (x) and down (y): thirteen
+// stripes of 83/13 cm, the union 0.76 of the hoist across and seven stripes deep, and fifty stars in nine rows of
+// six and five, 0.063 and 0.054 of the hoist apart, each 0.0616 of it across -- the flag's own proportions.  The
+// stars lie on a lattice turned 45 degrees in their spacing: rounding along its two diagonals finds the nearest.
+function ApolloFlagS(x, y) -> number { return floor((x / 5.229 + y / 4.482) / 2 + 0.5) }
+function ApolloFlagT(x, y) -> number { return floor((x / 5.229 - y / 4.482) / 2 + 0.5) }
+
+// A star's edge: the angle about its middle folded into one point's 72 degrees, and the side of the line from that
+// point to the notch beside it, nought on the line and below nought inside.
+function ApolloStarFold(dx, dy) -> number { return mod(atan2(dx, dy) + 6.9115038, 1.2566371) - 0.6283185 }
+function ApolloStarEdge(dx, dy) -> number {
+    return 0.224514 * (sqrt(dx * dx + dy * dy) * cos(ApolloStarFold(dx, dy)) - 2.556)
+           + 0.690983 * sqrt(dx * dx + dy * dy) * abs(sin(ApolloStarFold(dx, dy)))
+}
+
+// One where a star is, nought elsewhere: only the lattice's points that are among the nine rows and eleven places.
+function ApolloFlagStar(x, y, c, r) -> number {
+    return clamp(-60 * ApolloStarEdge(x - 5.229 * c, 4.482 * r - y), 0, 1)
+           * clamp(c, 0, 1) * clamp(12 - c, 0, 1) * clamp(r, 0, 1) * clamp(10 - r, 0, 1)
+}
+
+// What the cloth shows at a place: a quarter for red, three eighths for white, five eighths for blue.
+function ApolloFlagCloth(x, y) -> number {
+    return clamp((63.08 - x) * 60, 0, 1) * clamp((44.69 - y) * 60, 0, 1)
+           * (0.625 - 0.25 * ApolloFlagStar(x, y, ApolloFlagS(x, y) + ApolloFlagT(x, y),
+                                            ApolloFlagS(x, y) - ApolloFlagT(x, y)))
+           + (1 - clamp((63.08 - x) * 60, 0, 1) * clamp((44.69 - y) * 60, 0, 1))
+           * (0.375 - 0.25 * (1 - mod(floor(max(0, y) / 6.3846), 2)))
+}
+
+ApolloPoleMetal = material { metal 'aluminum'  roughness 0.25 }
+
+// **The flag**, its staff 235 cm long driven 18 cm into the ground, its fly out along +X.  The rod along its top
+// would not reach its full length, so its 158 cm of nylon hung gathered along 118 cm of rod, in the ripples every
+// photograph shows -- and every film of it since, standing for wind.
+primitive ApolloFlag() -> group {
+    return group {
+        cylinder { min Y -18  max Y 217  scale [1.2, 1, 1.2]  material ApolloPoleMetal }
+        cylinder {
+            min Y 0  max Y 118  scale [0.8, 1, 0.8]  rotate Z -90  translate Y 213  material ApolloPoleMetal
+        }
+        parametric {
+            u [0, 1]  v [0, 1]
+            X { 1.5 + 116.5 * u }
+            Y { 213 - 83 * v - 6 * u * v }
+            Z { (1 + 7.5 * u) * (0.6 + 0.4 * v) * sin(6.2832 * (2.6 * u + 0.55 * v)) }
+            accuracy 0.01
+            material {
+                pigment linear X gradient {
+                    warp { X { ApolloFlagCloth((x - 1.5) * 1.3562, 213 - y) } }
+                    [0, [0.62, 0.06, 0.08], 0.25, [0.62, 0.06, 0.08], 0.25, [0.88, 0.88, 0.86],
+                     0.5, [0.88, 0.88, 0.86], 0.5, [0.10, 0.12, 0.34], 1, [0.10, 0.12, 0.34]]
+                }
+                diffuse 0.85  specular 0.08  shininess 8
+            }
+        }
+        scale 0.01
+    }
+}
+
+// The experiments are drawn in inches, as the lunar module is, so its foils crinkle on them as on it.  The
+// seismometer's sizes are the National Air and Space Museum's for the qualification unit (A19730062000: its pallet
+// 70 x 64 cm, the drum 23 cm across, two wings of three panels), its wings' set read off AS11-40-5948, which has
+// it with the reflector, Eagle and the flag beyond.  **Both stand with +X toward the Earth**, 67 degrees up in the
+// west at Tranquility Base, so a scene with east on +X turns them half round.
+
+ApolloCopperFoil = material {
+    metal [0.80, 0.42, 0.24]  edge [0.95, 0.72, 0.55]
+    roughness 0.12 to 0.3 by bozo { scale 6 }
+    normal crackle { depth 0.12  scale 7 }
+}
+ApolloSolarCells = material {
+    pigment checker { [0.06, 0.07, 0.13], [0.09, 0.10, 0.17]  scale [0.43, 1, 0.87] }
+    diffuse 0.7  specular 0.6  shininess 80  reflective 0.08
+}
+ApolloPanelBack = material { pigment [0.62, 0.64, 0.67]  diffuse 0.8  specular 0.5  shininess 30 }
+
+// One wing of the seismometer's solar array: three panels, each about a foot square, in a row 36.6 in long along
+// Z, 13 in wide, lying from its inner edge on the Z axis out along +X, cells up on +Y in white frames and pale
+// aluminum behind.
+primitive ApolloPsepWing() -> group {
+    return group {
+        for piece in [0, 2] {
+            object LmBox(0.45, 12.55, 0.35, 0.45, -17.85 + 12.2 * piece, -18.75 + 12.2 * (piece + 1)) {
+                material ApolloSolarCells
+            }
+        }
+        object LmBox(0, 13, 0.25, 0.35, -18.3, 18.3) { material LmWhite }
+        object LmBox(0, 13, 0, 0.25, -18.3, 18.3) { material ApolloPanelBack }
+    }
+}
+
+// The seismometer's wing on its +X side, hinged high at the end of two arms reaching out from the pallet and
+// falling away from them at 57 degrees, so that its cells face out and up: on the Earth's side, the west, toward
+// the afternoon sun, as the other faces the morning's.  The two reach 1.86 m from tip to tip, the museum's
+// "extended" size (AS11-40-5948, -5949 and -5951 show them so from three sides).
+primitive ApolloPsepSide() -> group {
+    return group {
+        object ApolloPsepWing() { rotate Z -57  translate [21.5, 16, 0] }
+        object LmRod([21.5, 16, -18.3], [21.5, 16, 18.3], 0.35) { material LmBrightMetal }
+        object LmRod([13.8, 3, -11], [21.5, 3, -11], 0.4) { material LmBrightMetal }
+        object LmRod([13.8, 3, 11], [21.5, 3, 11], 0.4) { material LmBrightMetal }
+        object LmRod([21.5, 3, -11], [21.5, 16, -11], 0.35) { material LmBrightMetal }
+        object LmRod([21.5, 3, 11], [21.5, 16, 11], 0.35) { material LmBrightMetal }
+        object LmRod([17, 3, -11], [25, 10.2, -6], 0.3) { material LmBrightMetal }
+        object LmRod([17, 3, 11], [25, 10.2, 6], 0.3) { material LmBrightMetal }
+    }
+}
+
+// **The passive seismometer**, its origin under its middle on the ground and +X toward the Earth: a white pallet
+// on short feet, the copper-wrapped box of its electronics, the drum that held the seismometer with its gnomon on
+// top, a wing of solar panels to either side, and the white mast of its antenna aimed at the Earth from a collar
+// on the box's far corner.
+primitive ApolloPSEP() -> group {
+    return group {
+        object LmBox(-13.8, 13.8, 1.5, 3.5, -12.6, 12.6) { material LmWhite }
+        for foot in [0, 3] {
+            cylinder {
+                min Y 0  max Y 1.5  scale [0.7, 1, 0.7]
+                translate [-12.5 + 25 * (foot % 2), 0, -11.3 + 22.6 * floor(foot / 2)]
+                material LmWhite
+            }
+        }
+        object LmBox(-9, 9, 3.5, 9.5, -8, 8) { material ApolloCopperFoil }
+        cylinder { min Y 9.5  max Y 18.5  scale [4.5, 1, 4.5]  translate X 3  material ApolloCopperFoil }
+        disc { center [3, 18.5, 0]  normal [0, 1, 0]  radius 4.5  material LmBrightMetal }
+        cylinder { min Y 18.5  max Y 22.5  scale [0.2, 1, 0.2]  translate [2.2, 0, 0]  material LmWhite }
+        cylinder { min Y 18.5  max Y 22.5  scale [0.2, 1, 0.2]  translate [3.8, 0, 0]  material LmWhite }
+        object LmRod([2.2, 22.5, 0], [3.8, 22.5, 0], 0.2) { material LmWhite }
+        cylinder { min Y 3.5  max Y 11  scale [0.9, 1, 0.9]  translate [-10.5, 0, -9]  material LmWhite }
+        cylinder {
+            min Y 10.5  max Y 13.5  scale [2.4, 1, 2.4]  open  translate [-10.5, 0, -9]  material LmWhite
+        }
+        object LmRod([-10.5, 11, -9], [-2, 31.2, -9], 1.1) { material LmWhite }
+        object ApolloPsepSide()
+        object ApolloPsepSide() { rotate Y 180 }
+        scale 0.0254
+    }
+}
+
+// **The laser ranging retroreflector**, its origin under its middle on the ground, its face turned up 23 degrees
+// toward +X -- toward the Earth, 67 degrees up over the western horizon at Tranquility Base: a ribbed white base,
+// the array of a hundred quartz corner cubes 18 in square on two arms, and the black rod it was carried by.
+primitive ApolloLRRR() -> group {
+    return group {
+        object LmBox(-12, 12, 0, 2.5, -12, 12) { material LmWhite }
+        for rib in [0, 4] {
+            object LmBox(-11, 11, 2.5, 6, -10.5 + 5 * rib, -9.5 + 5 * rib) { material LmWhite }
+        }
+        group {
+            object LmBox(-9, 9, 0, 2.5, -9, 9) { material LmWhite }
+            object LmBox(-8.5, 8.5, 2.5, 2.6, -8.5, 8.5) {
+                material {
+                    pigment checker { [0.02, 0.02, 0.025], [0.06, 0.065, 0.075]  scale 1.7 }
+                    diffuse 0.5  specular 0.9  shininess 200  reflective 0.15
+                }
+            }
+            rotate Z -23
+            translate Y 8
+        }
+        object LmRod([-9, 6, -10], [-9, 11, -10], 0.6) { material LmWhite }
+        object LmRod([-9, 6, 10], [-9, 11, 10], 0.6) { material LmWhite }
+        object LmRod([9, 3, 11], [-14, 17, 15], 0.45) { material LmBlackPaint }
+        scale 0.0254
+    }
+}
+
+// **The television camera**, black, on its tripod 42 in tall, looking along +X; its cable runs from under it.
+primitive ApolloTVCamera() -> group {
+    return group {
+        for leg in [0, 2] {
+            group { object LmRod([0, 40, 0], [16, 0, 0], 0.4)  rotate Y 120 * leg  material LmBrightMetal }
+        }
+        object LmBox(-5.5, 5.5, 40, 46.5, -2, 2) { material LmBlackPaint }
+        cylinder { min Y 0  max Y 3  scale [1.3, 1, 1.3]  rotate Z -90  translate [5.5, 43.5, 0]
+                   material LmBrightMetal }
+        disc { center [8.6, 43.5, 0]  normal [1, 0, 0]  radius 1  material LmWindow }
+        scale 0.0254
+    }
+}
+
+// **The solar wind sail**: a sheet of aluminum foil 55 in by 12 hung from a bar atop a staff 64 in tall,
+// facing +X, set out to catch the particles the Sun blows out, and rolled up and brought home.
+primitive ApolloSolarWind() -> group {
+    return group {
+        cylinder { min Y -6  max Y 64  scale [0.6, 1, 0.6]  material LmBrightMetal }
+        cylinder { min Y -6.5  max Y 6.5  scale [0.5, 1, 0.5]  rotate X 90  translate Y 63
+                   material LmBrightMetal }
+        object LmBox(0.5, 0.6, 7, 62, -6, 6) {
+            material { metal 'aluminum'  roughness 0.5 }
+        }
+        scale 0.0254
+    }
+}
