@@ -633,13 +633,33 @@ public abstract class Surface : NamedThing
     internal virtual Vector RiseAt(Intersection intersection) => null;
 
     /// <summary>
-    /// This method returns, for a surface shaded as something rounder than it is, the normal in the world of the
-    /// flat face a ray met it on, which side it is met from is decided by (see <see cref="SmoothTriangle.FacetAt"/>);
-    /// nothing for any other surface, whose shading normal decides.
+    /// This method returns, for a surface shaded at a normal other than its own, the normal in the world of the face
+    /// a ray met it on, which side it is met from is decided by: the flat face of one shaded as something rounder
+    /// than it is (see <see cref="SmoothTriangle.FacetAt"/>), or the unroughened face of one its material roughens;
+    /// nothing for any other surface, whose shading normal is its own.
+    /// <para>
+    /// **A roughening tilts the normal, not the skin.**  Where a bump leans away from an eye meeting the surface at
+    /// a graze -- a crater's far wall on a moon seen from orbit -- the tilted normal faces away from the eye, and
+    /// taken at its word the surface was met from inside: its normal turned into the ground and the place lit as
+    /// its underside, black.  Seen at a slant, a cratered moon came out peppered with black specks (until
+    /// 2026-12-19).  Worked out again only when asked, which is only when the tilted normal says inside.
+    /// </para>
     /// </summary>
     /// <param name="intersection">Where the ray met it.</param>
-    /// <returns>The flat face's normal, or <c>null</c>.</returns>
-    internal virtual Vector FacetAt(Intersection intersection) => null;
+    /// <returns>The face's normal, or <c>null</c>.</returns>
+    internal virtual Vector FacetAt(Intersection intersection)
+    {
+        if (Material?.SurfaceNormal is null)
+            return null;
+
+        int timeIndex = intersection.TimeIndex;
+        Portals portals = intersection.Portals;
+        Point surfacePoint = WorldToSurface(intersection.Point, timeIndex, portals);
+
+        return NormalToWorld(
+            SurfaceNormalAt(surfacePoint, intersection), timeIndex, portals,
+            Deformation.AnyMade ? surfacePoint : null);
+    }
 
     /// <summary>
     /// This method returns how much this surface's own space is stretched in the world, at its most: the longest

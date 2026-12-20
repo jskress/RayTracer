@@ -1,0 +1,296 @@
+// Liftoff from Pad 39A
+//
+// Apollo 11 leaving Pad 39A at 9:32 in the morning of 16 July 1969, eight seconds after first motion: the
+// vehicle 54 m up beside the launch umbilical tower, its inflight arms nearly home, its five F-1s' flame running
+// down onto the launcher's deck, and the exhaust thrown north and south along the flame trench boiling up out of
+// it either side.  Seen from 2.5 km east-south-east with a long lens, the sun behind the camera and to its left.
+//
+// The scene's frame is the launcher's: +X north (the tower), +Z west, +Y up, the origin the vehicle's axis on the
+// launcher's deck, 29 m above the sea.
+//
+// The vehicle, its launcher and the pad's mounts are the `apollo` library's; the flame, the exhaust, the
+// clouds and the land round the pad are the scene's own.
+
+import 'apollo' { SaturnV, ApolloMobileLauncher, MlPedestals }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    antialiasing depth 1
+    antialiasing threshold 0.25
+    angles are degrees
+    medium samples 96
+    medium bounces 1
+    // The two slabs of haze, a cloud and the flame are eight transparent faces on one look, ten past both clouds.
+    trace depth 12
+    // The light bounced about inside the clouds comes back as grain where they are shadowed.
+    denoise
+    info {
+        title 'Liftoff from Pad 39A'
+        author 'J. Stephen Kress'
+        description 'Apollo 11 lifting off from Pad 39A, eight seconds after first motion.'
+        copyright true
+        software __software__
+    }
+}
+
+// -- The sky -----------------------------------------------------------------------------------------------------
+//
+// The sun at 9:32 EDT over 28.6 N, 80.6 W: 36.4 degrees up, at a bearing of 83.6 (just north of east).  Low fair-
+// weather cumulus far off over the mainland, a few degrees up.
+
+background layer {
+    linear Y gradient {
+        [0, color [1, 1, 1, 0],
+         0.004, color [1, 1, 1, 0],
+         0.006, bozo {
+             turbulence { amplitude 0.5  octaves 5 }
+             [0, color [1, 1, 1, 0], 0.62, color [1, 1, 1, 0], 0.68, color [0.86, 0.87, 0.9, 0.45],
+              0.76, color [0.95, 0.95, 0.97, 0.7], 1, color [0.99, 0.99, 1, 0.8]]
+             scale [0.012, 0.0022, 0.012]
+         },
+         0.022, color [1, 1, 1, 0],
+         1, color [1, 1, 1, 0]]
+    },
+    physical sky { sun elevation 36.4  sun azimuth 6.4  turbidity 2.6  brightness 3 }
+}
+sky light { samples 32 }
+
+// The air, humid, a summer morning on the coast: a fifth of the light gone over the 2.5 km to the pad, and the
+// horizon paled to a hazy blue by the tens of kilometers beyond.  Two slabs of it, standing square to the line of
+// sight: one 2 km deep from 50 m in front of the camera to 150 m short of the pad, and the other from 150 m past
+// it to 32 km out, its top 600 m up so that a look a few degrees up leaves it within a few kilometers and the sky
+// shows deeper overhead.  A medium inside another's shell is not charged as it should be, so nothing with a medium
+// of its own -- the flame, the clouds -- may stand inside either.
+Haze = material {
+    transparency 1
+    interior { medium { absorption 0.00009  emission [0.0000185, 0.0000248, 0.0000365] } }
+}
+cube { material Haze  no shadow  scale [3000, 1015, 1150]  rotate Y 25  translate [-549, 985, -1179] }
+cube { material Haze  no shadow  scale [20000, 315, 14925]  rotate Y 25  translate [6377, 285, 13657] }
+
+// -- The land ----------------------------------------------------------------------------------------------------
+
+// Coastal flats 3 m above the sea, the pad's hardstand 14.3 m below the deck and its mound's grassed slopes.
+plane {
+    material {
+        pigment bozo { [0, [0.10, 0.12, 0.05], 0.6, [0.15, 0.16, 0.08], 1, [0.24, 0.22, 0.14]]  scale 40 }
+        specular 0
+    }
+    translate Y -26
+}
+group {
+    conic { min Y 110  max Y 160  scale [1, 11.67 / 50, 1]  rotate X 180  translate Y -14.33 + 110 * 11.67 / 50 }
+    material {
+        pigment bozo { [0, [0.16, 0.19, 0.08], 1, [0.24, 0.25, 0.12]]  scale 6 }
+        specular 0
+    }
+}
+cylinder {
+    min Y -14.34  max Y -14.33  scale [110, 1, 110]
+    material { pigment bozo { [0, [0.40, 0.39, 0.36], 1, [0.50, 0.49, 0.46]]  scale 3 }  specular 0 }
+}
+// The flame trench, open from end to end but where the launcher spans it.
+cube { scale [68, 5, 8.84]  translate Y -14.32 - 5  material { pigment [0.03, 0.03, 0.03]  specular 0 } }
+
+// Scrub between the camera and the pad, a band 360 m across and 1.25 km deep, 1 to 2.25 km out: saw palmetto and
+// scrub oak, a dark canopy a meter or two over the flats, and toward the pad clumps of live oak and slash pine up
+// to ten meters, never so tall that they hide the launcher's deck.
+heightfield {
+    function {
+        0.12 + 0.1 * noise(x * 60, 0, z * 210)
+        + 0.78 * clamp((noise(x * 18, 5, z * 62) - 0.46) * 5, 0, 1) * (0.55 + 0.45 * noise(x * 110, 9, z * 380))
+          * clamp((z - 0.45) * 3, 0, 1)
+    }
+    samples 500
+    material {
+        pigment bozo {
+            [0, [0.04, 0.065, 0.025], 0.7, [0.07, 0.10, 0.04], 1, [0.13, 0.13, 0.07]]
+            scale [9 / 360, 9, 9 / 1250]
+        }
+        normal granite { depth 0.5  scale [2 / 360, 2, 2 / 1250] }
+        specular 0
+    }
+    translate [-0.5, 0, -0.5]
+    scale [360, 10, 1250]
+    rotate Y 25
+    translate [-370, -26, -794]
+}
+
+// Cabbage palms standing out of it here and there, 1.5 to 2 km out: a gray trunk 10 to 13 m tall, leaning a
+// little, and a dense round crown of fan leaves on long stalks, the lower ones hanging and a few dead and brown.
+CabbagePalmLeaf = material { pigment [0.06, 0.085, 0.04]  diffuse 0.8  specular 0 }
+CabbagePalmDead = material { pigment [0.20, 0.16, 0.10]  diffuse 0.8  specular 0 }
+primitive CabbagePalmFrond(tilt, turn, droop, leaf) -> group {
+    return group {
+        sphere { scale [0.9, 0.04, 0.06]  translate X 0.9 }
+        sphere { scale [0.85, 0.05, 0.38]  translate X 0.7  rotate Z -droop  translate X 1.5 }
+        material leaf
+        rotate Z tilt
+        rotate Y turn
+    }
+}
+primitive CabbagePalm(height, v) -> group {
+    return group {
+        cylinder {
+            min Y 0  max Y height  scale [0.16, 1, 0.16]
+            material { pigment [0.13, 0.12, 0.10]  specular 0 }
+        }
+        group {
+            sphere { scale [0.8, 0.75, 0.8]  material CabbagePalmLeaf }
+            for k in [0, 31] {
+                object CabbagePalmFrond(
+                    55 - 125 * random(v, k, 1), 11.25 * k + 10 * random(v, k, 2), 25 + 35 * random(v, k, 3),
+                    CabbagePalmLeaf)
+            }
+            for k in [0, 3] {
+                object CabbagePalmFrond(
+                    -70 - 15 * random(v, k, 4), 90 * k + 60 * random(v, k, 5), 10, CabbagePalmDead)
+            }
+            translate Y height
+        }
+        rotate Z 6 * (random(v, 0, 6) - 0.5)
+        rotate X 6 * (random(v, 0, 7) - 0.5)
+    }
+}
+Palms = path { move to -180, -250  line to 180, -250  line to 180, 250  line to -180, 250  close }
+field {
+    of CabbagePalm(11, 1), CabbagePalm(9, 2), CabbagePalm(13, 3), CabbagePalm(12, 4), CabbagePalm(10, 5),
+       CabbagePalm(11.5, 6)
+    within Palms
+    spacing 45  jitter 1
+    turned 360  sized 0.8 to 1.3
+    rotate Y 25
+    translate [-317, -24, -680]
+}
+
+// -- The pad -----------------------------------------------------------------------------------------------------
+
+object MlPedestals()
+
+// Eight seconds after first motion: the hold-down arms released and the tail service masts' carriers up in their
+// hoods, the preflight arms and the crew's arm long since back, the inflight arms seven-ninths of the way home.
+object ApolloMobileLauncher(1, 1, 0, 0.14, 0)
+
+// -- The vehicle -------------------------------------------------------------------------------------------------
+//
+// About 54 m up, reckoned from its thrust and weight at liftoff, leaning 1.25 degrees south, away from the tower,
+// and 4 m south of where it stood: the yaw it flew from 1.4 s to 9.4 s after first motion to clear the tower (the
+// Flight Manual's Fig 2-1).  Its engines' mouths are 51.2 m over the deck.
+
+object SaturnV(1, 0, 0) { rotate Z 1.25  translate [-4, 3.048 + 54, 0] }
+
+// -- The flame ---------------------------------------------------------------------------------------------------
+//
+// The five F-1s' flame as one column from their mouths down onto the deck, widening as it falls, splashing across
+// the deck round the opening, and glowing under the launcher where the deflector turns it into the trench, in
+// meters from the vehicle's axis.  It burns as the library's plume does: so thick at its heart that only the
+// brightest of its light shows, yellow-white, orange at its ragged edges.
+
+ClearShell = material { pigment White  ambient 0  diffuse 0  specular 0  transparency 1 }
+
+// The column: dim for its first few meters, where the F-1s' turbine exhaust, dumped round the inside of each bell
+// to cool it, leaves the bells as a sooty sheath round the flame and only catches light a little way down.
+function FlameColumn(px, py, pz) -> number {
+    return (1 - sqrt(px * px + pz * pz) / (5.4 + 0.085 * max(0, 51.2 - py)))
+           * clamp(0.22 + (51.2 - py) / 9, 0.22, 1)
+}
+function FlameSplash(px, py, pz) -> number {
+    return min(1 - sqrt(px * px + pz * pz) / 19, 1 - abs(py - 1) / 7)
+}
+function FlameUnder(px, py, pz) -> number {
+    return min(min(1 - abs(pz) / 8.5, 1 - abs(px) / 24), clamp((-7.4 - py) * 0.5, -1, 1))
+}
+function Flame(px, py, pz) -> number {
+    return max(0, 0.75 * max(FlameColumn(px, py, pz), max(FlameSplash(px, py, pz), FlameUnder(px, py, pz)))
+                  + 0.5 * (noise(px / 3.5 + 2, py / 4.5 - 1, pz / 3.5)
+                           + 0.5 * noise(px / 1.6, py / 2 + 4, pz / 1.6 + 7) - 0.75))
+}
+
+cube {
+    material ClearShell {
+        interior {
+            ior 1.0
+            medium {
+                absorption [0.9, 0.92, 0.95]
+                scattering [0.35, 0.33, 0.3]
+                density function { Flame(x * 20, y * 33.2 + 18.9, z * 20) }
+                density 0.6
+                emission by density [
+                    0, Black,
+                    0.08, color [0.12, 0.03, 0.005],
+                    0.2, color [1.2, 0.35, 0.05],
+                    0.4, color [4, 2, 0.5],
+                    0.7, color [7, 5.2, 2.5],
+                    1, color [8, 7, 4.5]
+                ]
+            }
+        }
+    }
+    no shadow
+    scale [20, 33.2, 20]
+    translate [-4, 18.9, 0]
+}
+
+// The flame's light on the deck, the tower and the clouds, and the exhaust's glow where it leaves the trench.
+point light { location [-4, 4, 0]  color [2.2, 1.15, 0.4]  fade distance 22 }
+point light { location [-4, 28, 0]  color [2.2, 1.25, 0.5]  fade distance 22 }
+point light { location [-34, -9, 0]  color [3, 1.2, 0.3]  fade distance 20 }
+point light { location [44, -9, 0]  color [3, 1.2, 0.3]  fade distance 20 }
+
+// -- The exhaust clouds ------------------------------------------------------------------------------------------
+//
+// What comes out of the flame trench, steam from the deluge and the soot of the kerosene, boiling up along the
+// open trench past each end of the launcher and rolling outward: a low run of billows, bigger as they leave the
+// pad, with a tower of it climbing out of the middle, in meters along the trench from where the shell begins (x),
+// up from the hardstand (y) and across (z).  Steam is white; the soot browns it a little.
+
+function Puff(px, py, pz, cx, cy, r) -> number {
+    return 1 - sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy) + pz * pz) / r
+}
+
+function BillowShape(px, py, pz, t) -> number {
+    return max(max(max(Puff(px, py, pz, 8, 12, 15), Puff(px, py, pz, 26, 16, 19)),
+                   max(Puff(px, py, pz, 48, 18, 23), Puff(px, py, pz, 74, 17, 23))),
+               max(max(Puff(px, py, pz, 96, 13, 16), Puff(px, py, pz, 30 + t, 34 + 0.3 * t, 15)),
+                   Puff(px, py, pz, 56 - t, 36, 14)))
+}
+
+function Billows(px, py, pz, s, t) -> number {
+    return 0.6 * BillowShape(px, py, pz, t)
+           + 0.75 * (noise(px / 11 + s, py / 11 - 3, pz / 11)
+                     + 0.5 * noise(px / 5 + 1.7 + s, py / 5, pz / 5 + 3.9)
+                     + 0.25 * noise(px / 2.4 + 6.2, py / 2.4 + s, pz / 2.4 + 0.8)
+                     + 0.125 * noise(px / 1.1, py / 1.1 + 2.3, pz / 1.1 + s)
+                     - 0.9375)
+}
+
+primitive ExhaustCloud(seed, tower) -> cube {
+    return cube {
+        material ClearShell {
+            interior {
+                ior 1.0
+                medium {
+                    absorption [0.05, 0.065, 0.09]
+                    scattering [0.86, 0.82, 0.76]
+                    density function { max(0, Billows(x * 56 + 56, y * 30 + 30, z * 30, seed, tower)) }
+                    density 1.2
+                }
+            }
+        }
+        no shadow
+        scale [56, 30, 30]
+        translate [56, 30, 0]
+    }
+}
+
+// South, from the flame's shell out past the launcher's south end; north, out past the tower.
+object ExhaustCloud(3, 0) { rotate Y 180  translate [-24, -14.33, 0] }
+object ExhaustCloud(17, 12) { translate [16, -14.33, 0] }
+
+// -- The camera --------------------------------------------------------------------------------------------------
+//
+// 2.5 km out at a bearing of 115 from the pad, a man's height over the flats, a frame 380 m across at the pad.
+
+camera { location [-1057, -24, -2266]  look at [6, 76, 0]  field of view 8.7  exposure 0.6 }

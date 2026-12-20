@@ -5473,4 +5473,285 @@ public class TestShippedLibraries
         Assert.IsTrue(cold.Red < 0.05 && cold.Green < 0.05 && cold.Blue < 0.05, $"cold, the exhaust was {cold}");
         Assert.IsTrue(lit.Red > 0.6 && lit.Red > lit.Green && lit.Green > lit.Blue, $"lit, the exhaust was {lit}");
     }
+
+    /// <summary>
+    /// Renders what is named from the apollo library through <see cref="OrthographicView"/>, lit from above.
+    /// </summary>
+    private Canvas ApolloView(string names, IEnumerable<string> things, (double X, double Y, double Z) at,
+        (double X, double Y, double Z) back, string up, double size, int wide, int high)
+    {
+        File.Copy(
+            Shipped.First(path => Path.GetFileName(path) == "apollo.igl"),
+            Path.Combine(_directory, "apollo.igl"), true);
+
+        return OrthographicView($"import 'apollo' {{ {names} }}", things, at, back, up, size, wide, high,
+            "[0.3, -1, 0.2]");
+    }
+
+    /// <summary>
+    /// The rows of a picture from <see cref="ApolloView"/>, centered on `at` `high` pixels high `size` to a pixel, in
+    /// which nothing but the backdrop shows between the heights `from` and `to`.
+    /// </summary>
+    private static bool NothingBetween(Canvas picture, double at, double size, double from, double to)
+    {
+        int first = (int) Math.Round(picture.Height / 2.0 - (to - at) / size);
+        int last = (int) Math.Round(picture.Height / 2.0 - (from - at) / size);
+
+        for (int y = first; y < last; y++)
+        for (int x = 0; x < picture.Width; x++)
+        {
+            if (!IsTheBackdrop(picture.GetPixel(x, y)))
+                return false;
+        }
+
+        return true;
+    }
+
+    [TestMethod]
+    public void TestTheSaturnVIsItsOwnHeight()
+    {
+        // From its side, from the exits of its five F-1s, 5.80 under the plane of its hold-downs (its origin), to the
+        // tip of its escape tower's nose cone, 104.85 over it: 110.65, the 363 ft the press kit gives.  Ten
+        // centimeters to a pixel.  And its first stage is 33 ft (10.06) across, here at the middle of its fuel tank,
+        // two centimeters to a pixel.
+        const double Size = 0.1;
+        Canvas side = ApolloView("SaturnV", ["object SaturnV()"], (0, 50, 0), (0, 0, 1), "[0, 1, 0]", Size, 220,
+            1140);
+        (_, _, double bottom, double top) = ReachIn(side, 0, side.Width, Size);
+
+        Assert.AreEqual(-5.80, 50 + bottom, 0.12, "the exits of the F-1s");
+        Assert.AreEqual(104.85, 50 + top, 0.12, "the tip of the escape tower");
+
+        Canvas band = ApolloView("SaturnIC", ["object SaturnIC()"], (0, 10, 0), (0, 0, 1), "[0, 1, 0]", 0.02, 600,
+            40);
+        (double left, double right, _, _) = ReachIn(band, 0, band.Width, 0.02);
+
+        Assert.AreEqual(10.06, right - left, 0.05, "across the first stage");
+    }
+
+    [TestMethod]
+    public void TestTheSaturnVDrawsApartWhereItCameApart()
+    {
+        // Drawn four meters apart at each of the five planes it came apart at in flight, the escape tower's tip is
+        // 20 higher than stacked, and between the first stage's top, 36.85 over its hold-downs, and the interstage's
+        // foot four meters over that, there is nothing.  Ten centimeters to a pixel.
+        const double Size = 0.1;
+        Canvas side = ApolloView("SaturnV", ["object SaturnV(0, 4)"], (0, 60, 0), (0, 0, 1), "[0, 1, 0]", Size, 220,
+            1340);
+        (_, _, _, double top) = ReachIn(side, 0, side.Width, Size);
+
+        Assert.AreEqual(124.85, 60 + top, 0.12, "the tip of the escape tower");
+        Assert.IsTrue(NothingBetween(side, 60, Size, 37.2, 40.5), "the gap over the first stage should be empty");
+        Assert.IsFalse(NothingBetween(side, 60, Size, 41.2, 43.5), "the interstage should stand over the gap");
+    }
+
+    [TestMethod]
+    public void TestTheAdapterOpensAndThrowsItsPanelsAway()
+    {
+        // From its side: shut, 28 ft tall (8.53), 260 in across its foot (6.60); its upper panels swung out 45
+        // degrees on their hinges, as they opened to free the spacecraft, reaching far out past its foot either side;
+        // thrown away, only the fixed lower panels left, 84 in (2.13) tall.  Five centimeters to a pixel.
+        const double Size = 0.05;
+
+        (double Across, double Top) Reach(string open, string panels)
+        {
+            Canvas side = ApolloView("ApolloSLA", [$"object ApolloSLA({open}, {panels})"], (0, 5, 0), (0, 0, 1),
+                "[0, 1, 0]", Size, 400, 240);
+            (double left, double right, _, double top) = ReachIn(side, 0, side.Width, Size);
+
+            return (right - left, 5 + top);
+        }
+
+        (double across, double top) = Reach("0", "1");
+
+        Assert.AreEqual(6.60, across, 0.06, "across its foot, shut");
+        Assert.AreEqual(8.53, top, 0.06, "its top, shut");
+
+        (double openAcross, _) = Reach("45", "1");
+
+        Assert.IsTrue(openAcross > across + 5, $"opened 45 degrees, it was {openAcross:F2} across");
+
+        (double bareAcross, double bareTop) = Reach("0", "0");
+
+        Assert.AreEqual(6.60, bareAcross, 0.06, "across its foot, its panels gone");
+        Assert.AreEqual(2.13, bareTop, 0.06, "its top, its panels gone");
+    }
+
+    [TestMethod]
+    public void TestEagleIsTheSizeThePressKitGives()
+    {
+        // Its legs down, from its side, over the ground its footpads stand on: 31 ft (9.45) across them, and 22 ft 11
+        // in (6.98) tall, as the press kit gives them -- to the top of the rendezvous radar's dish, forward on the
+        // roof, its highest part but the EVA antenna's thin whip, which stands 10 cm higher.  (The contact probes
+        // hang under the pads, below the picture; landed, they lie bent along the ground, half a meter past the
+        // pads.)  Folded as it rode in the adapter, it fits inside the adapter's 260 in (6.60).  Two centimeters to
+        // a pixel.
+        const double Size = 0.02;
+
+        (double Across, double Top) Reach(string call)
+        {
+            Canvas side = ApolloView("ApolloLM", [$"object {call}"], (0, 4.02, 0), (0, 0, 1), "[0, 1, 0]", Size, 600,
+                400);
+            (double left, double right, _, _) = ReachIn(side, 0, side.Width, Size);
+            (int from, int to) = ColumnsOf(side.Width, Size, 1.6, 2.8);
+            (_, _, _, double top) = ReachIn(side, from, to, Size);
+
+            return (right - left, 4.02 + top);
+        }
+
+        (double across, double top) = Reach("ApolloLM()");
+
+        Assert.AreEqual(9.45, across, 0.06, "across its footpads");
+        Assert.AreEqual(6.98, top, 0.03, "the top of its radar's dish");
+
+        (double folded, _) = Reach("ApolloLM(0)");
+
+        Assert.IsTrue(folded < 6.5, $"folded, it was {folded:F2} across");
+    }
+
+    [TestMethod]
+    public void TestEaglesTankHousingTapersAtItsEnds()
+    {
+        // From above, +Z up the picture: the crew's left housing stands out 97 in (2.46) over the middle of its
+        // length, and its outer face draws in 19 in over the last 23.5 in at either end, as NASA's model's does, so
+        // that 0.70 to 0.80 m forward of the ascent stage's middle it reaches out 83.2 in (2.11) at most.  A
+        // centimeter to a pixel.
+        const double Size = 0.01;
+        Canvas above = ApolloView("ApolloLMAscent", ["object ApolloLMAscent()"], (0, 1, 0), (0, 1, 0), "[0, 0, 1]",
+            Size, 600, 600);
+
+        double Reach(double from, double to)
+        {
+            // The picture's right is +X, so the columns of -X from -to to -from.
+            (int first, int last) = ColumnsOf(above.Width, Size, -to, -from);
+            (_, _, _, double top) = ReachIn(above, first, last, Size);
+
+            return top;
+        }
+
+        Assert.AreEqual(2.46, Reach(-0.2, 0.2), 0.02, "the housing's middle");
+        Assert.AreEqual(2.11, Reach(0.70, 0.80), 0.02, "the housing's front end, drawn in");
+    }
+
+    [TestMethod]
+    public void TestTheEscapeTowerFliesAwayWhenJettisoned()
+    {
+        // From its side: half way through its flight away (`tower` 0.5) the tower has climbed 20 x 0.25 = 5 m and
+        // tipped 3 degrees about a point 5 m up it, its nose's tip 5.06 m over that point, so the tip stands 109.84
+        // over the hold-downs rather than 104.85; gone (`tower` 1), the vehicle's top is the tip of the docking probe
+        // on the command module's nose, 156 + 127 in over the service module's foot at 88.53: 95.73.  Ten
+        // centimeters to a pixel, the axis on a pixel's middle so that the probe's fine tip is seen.
+        const double Size = 0.1;
+
+        double Top(string call)
+        {
+            Canvas side = ApolloView("SaturnV", [$"object {call}"], (Size / 2, 55, 0), (0, 0, 1), "[0, 1, 0]", Size,
+                220, 1240);
+            (_, _, _, double top) = ReachIn(side, 0, side.Width, Size);
+
+            return 55 + top;
+        }
+
+        Assert.AreEqual(109.84, Top("SaturnV(0, 0, 1, 0, 1, 0.5)"), 0.12, "the tower's tip, flying away");
+        Assert.AreEqual(95.73, Top("SaturnV(0, 0, 1, 0, 1, 1)"), 0.12, "the tower gone, the docking probe's tip");
+    }
+
+    [TestMethod]
+    public void TestTheFirstStagesRetrorocketsFireUpAlongIt()
+    {
+        // From its side: the eight retrorockets in the fins' fairings, 7.18 m over the hold-downs, fire up and out
+        // along the stage for 17.8 m.  Lit, their smoke stands beside the stage 16 to 22 m up and 6 to 8 m out from
+        // its axis, where the stage, 5.03 m round, has nothing; cold, nothing stands there.  Ten centimeters to a
+        // pixel.
+        const double Size = 0.1;
+
+        bool Smoke(string retro)
+        {
+            Canvas side = ApolloView("SaturnIC", [$"object SaturnIC(0, {retro})"], (0, 15, 0), (0, 0, 1),
+                "[0, 1, 0]", Size, 240, 300);
+            (int first, int last) = ColumnsOf(side.Width, Size, 6, 8);
+            int high = (int) Math.Round(side.Height / 2.0 - (22 - 15) / Size);
+            int low = (int) Math.Round(side.Height / 2.0 - (16 - 15) / Size);
+
+            for (int x = first; x < last; x++)
+            for (int y = high; y < low; y++)
+            {
+                if (!IsTheBackdrop(side.GetPixel(x, y)))
+                    return true;
+            }
+
+            return false;
+        }
+
+        Assert.IsFalse(Smoke("0"), "cold, nothing should stand beside the stage");
+        Assert.IsTrue(Smoke("1"), "lit, the retrorockets' smoke should stand beside the stage");
+    }
+
+    [TestMethod]
+    public void TestColumbiasCommandModuleIsTheSizeTheDocumentsGive()
+    {
+        // Without its probe, from its side: 154 in (3.91) across its shoulder and 108.5 in (2.76) from its heat
+        // shield's lowest point, its origin, to its top.  A centimeter to a pixel.
+        const double Size = 0.01;
+        Canvas side = ApolloView("ApolloCM", ["object ApolloCM(0)"], (0, 1.4, 0), (0, 0, 1), "[0, 1, 0]", Size, 460,
+            320);
+        (double left, double right, double bottom, double top) = ReachIn(side, 0, side.Width, Size);
+
+        Assert.AreEqual(3.91, right - left, 0.03, "across its shoulder");
+        Assert.AreEqual(0, 1.4 + bottom, 0.02, "its heat shield's lowest point");
+        Assert.AreEqual(2.76, 1.4 + top, 0.02, "its top");
+    }
+
+    [TestMethod]
+    public void TestTheServiceModuleLightsItsEngine()
+    {
+        // From straight under it, the middle of its engine's bell, 117 in under its aft end and 93 across its exit:
+        // cold, nearly black; lit, glowing.  Two centimeters to a pixel.
+        const double Size = 0.02;
+
+        Color Middle(string thrust)
+        {
+            Canvas under = ApolloView("ApolloSM", [$"object ApolloSM(1, 0, {thrust})"], (0, -3, 0), (0, -1, 0),
+                "[1, 0, 0]", Size, 100, 100);
+            Color sum = Colors.Black;
+            int count = 0;
+
+            for (int y = 0; y < under.Height; y++)
+            for (int x = 0; x < under.Width; x++)
+            {
+                double r = Math.Sqrt(Math.Pow(x + 0.5 - 50, 2) + Math.Pow(y + 0.5 - 50, 2)) * Size;
+
+                if (r < 0.6)
+                {
+                    sum += under.GetPixel(x, y);
+                    count++;
+                }
+            }
+
+            return sum * (1.0 / count);
+        }
+
+        Color cold = Middle("0");
+        Color lit = Middle("1");
+
+        Assert.IsTrue(cold.Red < 0.08 && cold.Green < 0.08 && cold.Blue < 0.08, $"cold, the bell was {cold}");
+        Assert.IsTrue(lit.Red > 0.8 && lit.Green > 0.5, $"lit, the bell was {lit}");
+    }
+
+    [TestMethod]
+    public void TestTheLaunchersTowerStandsItsHeight()
+    {
+        // From its side: the barrel roof of the crane's machinery house, here over its far half, 398 ft (121.31) over
+        // the launcher's deck, its origin, as the press kit gives it; and the lightning mast over the house to its
+        // lamp's top, 431.4 ft (131.49).  A quarter of a meter to a pixel.
+        const double Size = 0.25;
+        Canvas side = ApolloView("ApolloMobileLauncher", ["object ApolloMobileLauncher()"], (10, 65, 0), (0, 0, 1),
+            "[0, 1, 0]", Size, 320, 560);
+        (int from, int to) = ColumnsOf(side.Width, Size, 18, 21);
+        (_, _, _, double roof) = ReachIn(side, from, to, Size);
+        (_, _, _, double mast) = ReachIn(side, 0, side.Width, Size);
+
+        Assert.AreEqual(121.31, 65 + roof, 0.3, "the top of the crane's house");
+        Assert.AreEqual(131.49, 65 + mast, 0.3, "the top of the lightning mast");
+    }
 }

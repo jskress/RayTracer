@@ -2120,6 +2120,12 @@ heightfield {
 The field is built over the unit square in X and Z, so it is nearly always translated to center it
 and then scaled to whatever size the scene wants.
 
+**Its material is read in that unit square too**, as any surface's is read in its own space.  A
+field scaled `[240, 1, 220]` stretches a pattern 240 times across it and not at all upward, so a
+pattern meant in meters wants the field's scale undone on it: `scale [0.04 / 240, 0.04, 0.04 / 220]`
+is four centimeters every way.  Left stretched, a fine `normal` changes almost only with height, and
+under a low light it lays dark streaks along the ground's contour lines, in rings round the camera.
+
 > **An image's heights run from 0 to 0.25, not from 0 to 1.**  A picture's brightness is quartered
 > on its way in, so a height field made from a white pixel stands a quarter of a unit tall.  This
 > matters most when a pigment is mapped by altitude: a `linear Y gradient` has a period of one in the

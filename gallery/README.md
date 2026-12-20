@@ -270,7 +270,7 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
 </details>
 
 <details>
-<summary><b>Stuff Invented Here</b> &mdash; 207 images</summary>
+<summary><b>Stuff Invented Here</b> &mdash; 213 images</summary>
 
 <details>
 <summary><b>Animation</b> &mdash; 11 images &middot; scenes that move, each a still and a movie</summary>
@@ -1697,7 +1697,7 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
 </details>
 
 <details>
-<summary><b>Showcase</b> &mdash; 25 images &middot; whole pictures, made for their own sake</summary>
+<summary><b>Showcase</b> &mdash; 31 images &middot; whole pictures, made for their own sake</summary>
 
 <table style="width: 100%; border: none;">
   <tr style="border: none;">
@@ -1706,6 +1706,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/a-viper-on-the-pad.igl">A Viper on the Pad</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/apollo-11-piece-by-piece.png">
+      <img alt="Apollo 11 Piece by Piece" height="120" src="Local/showcase/apollo-11-piece-by-piece.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/apollo-11-piece-by-piece.igl">Apollo 11 Piece by Piece</a>
     </td>
   </tr>
   <tr style="border: none;">
@@ -1730,6 +1738,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/down-the-launch-tube.igl">Down the Launch Tube</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/eagle-meets-columbia.png">
+      <img alt="Eagle Meets Columbia" height="120" src="Local/showcase/eagle-meets-columbia.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/eagle-meets-columbia.igl">Eagle Meets Columbia</a>
     </td>
   </tr>
   <tr style="border: none;">
@@ -1762,6 +1778,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/hogwarts-quidditch-match.igl">A Quidditch Match at Hogwarts</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/liftoff-from-pad-39a.png">
+      <img alt="Liftoff from Pad 39A" height="120" src="Local/showcase/liftoff-from-pad-39a.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/liftoff-from-pad-39a.igl">Liftoff from Pad 39A</a>
     </td>
   </tr>
   <tr style="border: none;">
@@ -1813,6 +1837,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </td>
   </tr>
   <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/staging-over-the-atlantic.png">
+      <img alt="Staging Over the Atlantic" height="120" src="Local/showcase/staging-over-the-atlantic.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/staging-over-the-atlantic.igl">Staging Over the Atlantic</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
     <td style="border: none;"><a href="Local/showcase/standard-orbit.png">
       <img alt="Standard Orbit" height="120" src="Local/showcase/standard-orbit.png" width="160"/>
     </a></td>
@@ -1861,6 +1893,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </td>
   </tr>
   <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-saturn-v-laid-apart.png">
+      <img alt="The Saturn V Laid Apart" height="120" src="Local/showcase/the-saturn-v-laid-apart.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-saturn-v-laid-apart.igl">The Saturn V Laid Apart</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
     <td style="border: none;"><a href="Local/showcase/the-tower-that-turns.png">
       <img alt="The Tower That Turns" height="120" src="Local/showcase/the-tower-that-turns.png" width="160"/>
     </a></td>
@@ -1874,6 +1914,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/the-trench-run.igl">The Trench Run</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/tranquility-base.png">
+      <img alt="Tranquility Base" height="120" src="Local/showcase/tranquility-base.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/tranquility-base.igl">Tranquility Base</a>
     </td>
   </tr>
   <tr style="border: none;">

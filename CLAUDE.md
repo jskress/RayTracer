@@ -358,6 +358,10 @@ side and the facet said no side; none when they lie near its plane, as the book'
 away from the eye on a facet facing it -- an eroded crest seen at a graze -- the normal is laid square to the eye, a
 hundredth of the eye's way added (`Intersection.PrepareUsing`).  Taken as met from inside, the normal turned into
 the ground and the place was lit as the hill's underside: ambient-only speckles along every smooth crest.
+A surface its material ROUGHENS is met alike, from the side its own unroughened face is met from (the base
+`Surface.FacetAt`, worked out again only when the tilted normal says inside): a bump leaning away from a grazing eye
+-- a crater's far wall on a moon seen from orbit -- turned the normal into the ground and shaded the place black,
+until 2026-12-19.  The other way about (a bump leaning toward an eye meeting the face from behind) is left alone.
 A height field's `erosion { rivers t  scree t  repose a  rain n  sea level h  with seed s }` (`Geometry/Erosion.cs`,
 the settings and a cache of the last four grounds worn, keyed by a hash of the heights and every setting, so an
 animation wears once; the work in `Geometry/ErodingGround*.cs`) wears the sampled grid in the field's WORLD size (its
@@ -986,6 +990,39 @@ from ahead; `vipers-and-raiders.igl` (17 min) fights over the-enterprise-in-orbi
 (15 min) stands one on concrete before a meadow, its wisps of cloud a `background layer` of stretched, bent noise
 over a physical sky (a layer's suns are those of the topmost of its pigments that has any, so the clouds leave the
 sky's sun its light).
+
+The `apollo` library (2026-12-18..20) is Apollo 11: every Saturn V stage (`SaturnIC` ... `SaturnIU`, `SaturnV(thrust,
+apart, plume, open, panels, tower, cover)`), `ApolloSLA`, `ApolloLES`, `ApolloCSM`/`CM`/`SM`,
+`ApolloLM`/`LMDescent`/`LMAscent`, `ApolloMobileLauncher` (in FEET, +X the tower) and what was set out at Tranquility
+Base.  Meters standing up the stack: +Y climbs, each piece's origin the middle of the face it stands on (drawn in
+inches at its makers' stations), +X the hatch side (Apollo +Z), and +Z the crew's LEFT (Apollo -Y): written the other
+way first, every craft came out its own mirror image.  In flight position I (-Z) faces the ground (the Flight
+Manual), so the hatch is to the left of the climb.  From the press kit, the News References, the Flight Manual
+(SA-504; no SA-506 one is online), AS-505's Technical Information Summary and AS-506's flight report, laid beside
+NASA's 3D models; never committed.  Every engine has its exhaust (the user's call, 2026-12-20), each a medium in a
+cone hugging its jet (`ApolloSolidPlume`: glowing smoke for retros, ullage and escape motors; `ApolloVacuumPlume`: a
+faint glow for the J-2s, the SPS and Eagle's two): the cones must neither overlap nor nest, and each one a ray passes
+costs a level of trace depth.  `tower` flies the escape tower away on its motor (20 t^2 m up, tipping 12 t^2 degrees,
+as its skewed nozzles turn it), gone at 1.  The CM's cone is a mirror: on black it is a black triangle.  The LM's
+foil is CRUMPLED (roughness 0.6-0.9, crackle): smoother, it mirrored black space and read dark where the photographs
+show it as bright as paint.  Its tank housings are NASA's model's octagonal prisms drawn in to small octagons at
+either end, black with seams of white fasteners, the left one's front end silver and a polished tube 6.4 in thick
+running from it to the midsection, which the photograph (AS11-44-6642) shows and no document names.  A material
+redefined in a scene AFTER `include` does not reach a library's primitives; try finishes in a copy of the library.
+Six showcase scenes: `tranquility-base.igl` (6 min) is AS11-40-5948 from where Armstrong stood (60 mm = 49.2
+degrees; ALSJ photogrammetry), the mare a height field whose material is read in its UNIT square (a 4 cm bump on a
+field scaled 240 m ran 10 m across: scale patterns by [s / 240, s, s / 220]); `liftoff-from-pad-39a.igl` (13 min at
+1920x1080) needs `trace depth 12` (haze slabs, cloud and flame boxes in a row each spend a level; at 4 it went dark)
+and its medium boxes must not nest; `staging-over-the-atlantic.igl` (1 min) is T+162.5 s, 67 km up, retros and
+ullage burning, under the-enterprise-in-orbit's planet at the Earth's size; `eagle-meets-columbia.igl` (2.5 min) is
+AS11-44-6642 from Columbia, the camera fit by the horizon and the rendezvous radar dish's size, the Moon a field
+function in km; `the-saturn-v-laid-apart.igl` (28 min) is the Apollo/Saturn V Center's hall (`SaturnV(0, 4, 1, 0, 0,
+0, 0)`; open 45 hid Eagle behind its petals, so `panels` 0, and the boost cover off to show Columbia); and
+`apollo-11-piece-by-piece.igl` (25 min) stands every piece upright on posts clearing its engines, before a GRAY
+background for the mirrors, in a MATTE cove (left glossy, its curve mirrored each light at the camera as a streak)
+under a key 170 m up (lower, the first stage's shadow climbed the wall behind the S-II).  An area light's jitter is
+FIXED per sample (one pattern for every point): a 5x5 key cast 25 copies of a soft shadow on a cove 50 m behind;
+12x12 hid them.
 
 A material's `subsurface { radius r  [thickness t] }` (`Core/Subsurface.cs`, `Core/Scene.Subsurface.cs`) is light
 that goes in, wanders and comes out elsewhere: wax, marble, skin, leaves.  `GetHitColor` shades such a hit with

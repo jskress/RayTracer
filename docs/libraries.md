@@ -2868,6 +2868,129 @@ with the Sun in its picture sees the craft from its dark side.  Light it as spac
 light of the stars and the galaxy, and `scale ambient by 0`.  A directional fill instead casts the bus's shadow
 hard across the dish, which no light from the whole sky could.
 
+#### Apollo
+
+Apollo 11 as it flew in July 1969: the Saturn V that launched it, the command and service modules Columbia, the
+lunar module Eagle, the launcher they stood on at Pad 39A, and what Armstrong and Aldrin set out at Tranquility
+Base.  Every stage and every craft is a primitive of its own, so each can be rendered alone.
+
+```
+import 'apollo' { SaturnV, ApolloLM }
+
+object SaturnV()
+object ApolloLM() { translate X 20 }
+```
+
+| | |
+| --- | --- |
+| `SaturnV` | The whole vehicle on its hold-downs, or its stages drawn apart. |
+| `SaturnIC` | The first stage, with the foot of the interstage it keeps. |
+| `SaturnInterstageI` | The interstage between the first and second stages, with the ullage rockets. |
+| `SaturnII` | The second stage. |
+| `SaturnInterstageII` | The cone between the second and third stages, which stays with the second. |
+| `SaturnIVB` | The third stage. |
+| `SaturnIU` | The instrument unit. |
+| `ApolloSLA` | The adapter the lunar module rode in, under the spacecraft. |
+| `ApolloLES` | The launch escape tower, with the boost protective cover over the command module. |
+| `ApolloCSM` | Columbia, the command and service modules docked as one, as it flew round the Moon. |
+| `ApolloCM`, `ApolloSM` | The command module and the service module apart. |
+| `ApolloLM` | Eagle, the lunar module. |
+| `ApolloLMDescent`, `ApolloLMAscent` | Its two stages apart. |
+| `ApolloFlag` | The flag as it stood at Tranquility Base. |
+| `ApolloPSEP`, `ApolloLRRR`, `ApolloTVCamera`, `ApolloSolarWind` | The seismometer, the laser reflector, the television camera and the solar wind sail. |
+| `ApolloMobileLauncher` | The mobile launcher: its base, its tower and their nine service arms, the hold-down arms and tail service masts. |
+| `MlPedestals` | The six mounts and four columns the launcher stood on at the pad. |
+
+**It is written in meters, standing up the stack**: `+Y` is the way the rocket climbs, the axis Apollo's own
+drawings call `+X`.  **Each piece's origin is the middle of the face it stands on in the stack**, so a piece
+rendered alone stands upright on the ground at its origin, and the whole vehicle is the pieces set one on
+another.  **Its `+X` is the side the crew's hatch is on**, the side Apollo calls `+Z` and the lunar module's front
+faces, so these craft face `+X` as the other spacecraft do; **its `+Z` is the crew's left**.  Each piece is drawn
+in inches at its makers' own stations and turned into meters at its end, so that every number in the library
+can be found where it came from.
+
+The pieces' origins, and what hangs under them:
+
+- `SaturnV` and `SaturnIC`: the plane of the hold-downs, station 113.31.  The F-1s' bells hang 5.80 under it,
+  and the fins reach 9.6 out.  The whole vehicle is 110.6 from the bells to the escape tower's tip (363 ft).
+- `SaturnII` and `SaturnIVB`: where each stands on its interstage.  Their J-2s hang 4.90 and 2.78 under it.
+- `ApolloSM` and `ApolloCSM`: the middle of the service module's aft end.  The main engine's bell hangs 2.97 under
+  it.
+- `ApolloCM`: the lowest point of its heat shield.
+- `ApolloLES`: the plane of the tower's feet.  The boost protective cover reaches 2.11 under it, over the command
+  module.
+- `ApolloLM` and `ApolloLMDescent`: the plane of the footpads' bottoms, with the legs down.  `ApolloLMAscent`: its
+  own bottom, the plane it parts from the descent stage on.
+
+The numbers, all of them optional, run from 0 to 1 unless said, so that each may be turned part way in an
+animation:
+
+- **`SaturnV(thrust, apart, plume, open, panels, tower, cover)`.**  `thrust` lights the first stage.  `apart` opens
+  a gap of that many meters at each plane the vehicle came apart at in flight, so that it can be laid out stage by
+  stage.  `plume` 0 lights the F-1s without the column of flame under them, for a scene to draw its own flame where
+  it meets something.  `open` swings the adapter's panels out that many degrees, and `panels` 0 leaves them off, as
+  they were thrown away.  Inside the adapter Eagle rides with its legs folded.  `tower` jettisons the escape
+  tower: part way, it climbs away on its lit jettison motor, about 20 m by the end of the motor's one-second burn,
+  tipping as the motor's slanted thrust turns it; at 1 it is gone.  `cover` 0 leaves the boost protective cover
+  off, so that Columbia shows under the tower.
+- **`SaturnIC(thrust, retro, plume)`, `SaturnInterstageI(ullage)`, `SaturnII(thrust)`, `SaturnInterstageII(retro)`,
+  `SaturnIVB(thrust, ullage)`.**  `thrust` lights each stage's engines.  `retro` fires the retrorockets that slow
+  a spent stage away from the rest, and `ullage` the small rockets that settle the next stage's propellants.
+- **`ApolloCSM(probe, hga, aim, thrust)`.**  `probe` 0 takes the docking probe off, as it was once the crew had
+  opened the tunnel.  `hga` swings the high-gain antenna out from its stowed place, and `aim` turns its dishes.
+  `thrust` lights the main engine.  `ApolloCM(probe)` and `ApolloSM(hga, aim, thrust)` take the same numbers.
+- **`ApolloLES(bpc, thrust)`.**  `bpc` 0 leaves the boost protective cover off.  `thrust` lights the jettison
+  motor's nozzles.
+- **`ApolloLM(legs, rise, descentThrust, ascentThrust, landed)`.**  `legs` 0 folds the legs, as Eagle rode in the
+  adapter.  `rise` lifts the ascent stage that many meters off the descent stage.  The two thrusts light each
+  stage's engine bell.  `landed` 1 makes the descent stage Tranquility Base's: the contact probes bent along the
+  ground, the equipment rack let down and its bay opened.
+- **`ApolloMobileLauncher(arms, lift, armsLow, armsHigh, crewArm)`.**  `arms` 1 has every service arm at the vehicle,
+  0 swung back against the tower.  `lift` 1 releases the hold-down arms and swings the tail service masts up, as
+  from the first inch of motion.  The last three override `arms` for the three low arms, the five inflight arms and
+  the crew access arm, which went back at different times.  At the moment of launch it is
+  `ApolloMobileLauncher(1, 0, 0, 1, 0)`.  Its origin is the vehicle's axis on the deck, and the tower stands on
+  `+X`.  The vehicle's hold-down points are 10 ft over the deck, so `SaturnV() { translate Y 3.048 }` stands the
+  vehicle on it.
+
+**Every engine has its exhaust.**  The solid motors -- the retrorockets, the ullage rockets, the escape tower's
+motors -- trail glowing smoke when lit, white-hot at the nozzle and thinning and spreading as it goes.  The J-2s,
+the service module's engine and Eagle's two give the faint glow that rocket exhaust gives in near vacuum.  Each
+exhaust is a medium inside a cone hugging its jet, and no two cones overlap: a ray inside two media at once is
+charged for only one.  Every cone a ray passes through costs a level of trace depth, so a scene that looks
+through one exhaust at another, or past several, needs `context { trace depth 12 }`.
+
+The sizes come from NASA's own documents:
+
+- the Apollo 11 press kit (release 69-83K);
+- North American Rockwell's *Command and Service Module News Reference*;
+- Grumman's lunar module *News Reference*;
+- the *Saturn V Flight Manual* (MSFC-MAN-504) and the Saturn V *News Reference*;
+- the flight evaluation report of AS-506, Apollo 11's own Saturn V, and Apollo 10's *Technical Information
+  Summary* (AS-505), for where the third stage's attitude-control modules stood.
+
+Each piece was laid beside NASA's own 3D models of the Saturn V and the lunar module, rendered from the same
+cameras.  NASA's photographs of Apollo 11 settle what the documents leave out: the paint, the foil, which way each
+part faces.  Where the things set out at Tranquility Base stood, how big each was and which way it faced is the
+*Apollo Lunar Surface Journal*'s photogrammetry of the site.  Where sources disagree, the documents win, then the
+photographs, then the models.  Nothing downloaded is part of this repository.
+
+**The command module's cone is a mirror**, aluminized Mylar laid in strips.  The service module is bare aluminum
+and much of the lunar module is wrapped in foil, both rougher mirrors.  A mirror shows what is round it, so
+against a black background they come out black.  Give them something to reflect, a gray backdrop or a room,
+unless the scene is in space.
+
+Six scenes in `gallery/Local/showcase` show them:
+
+- `liftoff-from-pad-39a.igl`: the launch from Pad 39A.
+- `staging-over-the-atlantic.igl`: the first stage falling away from the second 67 km up, its retrorockets and
+  the second stage's ullage rockets firing.
+- `tranquility-base.igl`: Eagle on the Moon, from where Armstrong stood for one of his photographs.
+- `eagle-meets-columbia.igl`: Eagle's ascent stage coming back to Columbia over the Moon, the Earth beyond, as
+  Collins photographed it.
+- `the-saturn-v-laid-apart.igl`: the vehicle laid along a hall, as at Kennedy's Apollo/Saturn V Center.
+- `apollo-11-piece-by-piece.igl`: every piece upright, side by side, at one scale.
+
 #### Star Trek
 
 Star Trek's ships.  For now that is the starship from the original series, the *Enterprise*.

@@ -1,0 +1,128 @@
+// Apollo 11 Piece by Piece
+//
+// Every piece of Apollo 11's Saturn V and its spacecraft standing upright side by side at one scale, in the order
+// they stacked, from the first stage on the left to the escape tower on the right: each on a black plinth with its
+// name, the stages whose engines hang under them on posts that clear the engines, and Eagle on its legs, in a
+// studio's pale cove.
+//
+// Every piece is the `apollo` library's; the plinths, the posts and the studio are the scene's own.
+
+import 'apollo' { SaturnIC, SaturnInterstageI, SaturnII, SaturnInterstageII, SaturnIVB, SaturnIU, ApolloSLA,
+                  ApolloLM, ApolloSM, ApolloCM, ApolloLES, MlBox }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    diffuse bounces 1  diffuse samples 32  diffuse cache
+    antialiasing depth 1
+    antialiasing threshold 0.25
+    info {
+        title 'Apollo 11 Piece by Piece'
+        author 'J. Stephen Kress'
+        description "Every piece of Apollo 11's Saturn V and spacecraft, upright side by side at one scale."
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [53.8, 27, -300]
+    look at [53.8, 19.5, 0]
+    field of view 25
+}
+
+Plinth = 1.6
+// The launch vehicle and spacecraft turned as one, so that each piece shows the side the stack would.
+Turn = 180
+
+// Matte: glossy, the curve of the cove mirrored each light toward the camera as a white streak.
+StudioWhite = material { pigment [0.78, 0.78, 0.79]  diffuse 0.85  specular 0 }
+PlinthBlack = material { pigment [0.035, 0.035, 0.04]  diffuse 0.8  specular 0.2  shininess 30 }
+PostBlack = material { pigment [0.05, 0.05, 0.055]  diffuse 0.7  specular 0.3  shininess 40 }
+LabelWhite = material { pigment [0.92, 0.92, 0.90]  diffuse 0.9 }
+
+// A plinth at x, `half` meters either way, its name on its front.
+primitive Stand(x, half, words) -> group {
+    return group {
+        object MlBox(x - half, 0, -half, x + half, Plinth, half) { material PlinthBlack }
+        text {
+            text words  font 'Arimo'
+            layout { text alignment center  horizontal position center  vertical position center }
+            scale [1.1, 0.05, 1.1]  rotate X -90  translate [x, Plinth / 2, -half]
+            material LabelWhite
+        }
+    }
+}
+
+// Four posts from the plinth's top up to `high`, `r` out from x, at turns `turn` + 90 k as the library counts.
+primitive Posts(x, r, high, turn) -> group {
+    return group {
+        for k in [0, 3] {
+            cylinder { min Y Plinth  max Y high  scale [0.22, 1, 0.22]  translate X r  rotate Y -(turn + 90 * k) }
+        }
+        translate X x
+        material PostBlack
+    }
+}
+
+// The studio: a floor curving up into a wall behind.
+object MlBox(-120, -0.1, -320, 240, 0, 40) { material StudioWhite }
+parametric {
+    u [-120, 240]
+    v [0, 1.5707963]
+    X { u }
+    Y { 24 - 24 * cos(v) }
+    Z { 40 + 24 * sin(v) }
+    accuracy 0.001
+    material StudioWhite
+}
+object MlBox(-120, 24, 64, 240, 140, 64.3) { material StudioWhite }
+
+// The pieces, in the order they stacked: each stage with engines stands 0.2 m over its plinth at its lowest.
+object Stand(0.0, 10.2, 'S-IC')
+object Posts(0.0, 4.83, Plinth + 6.0 - 0.236, -Turn)
+object SaturnIC() { rotate Y Turn  translate [0.0, Plinth + 6.0, 0] }
+
+object Stand(18.4, 5.7, 'INTERSTAGE')
+object SaturnInterstageI() { rotate Y Turn  translate [18.4, Plinth, 0] }
+
+object Stand(32.2, 5.6, 'S-II')
+object Posts(32.2, 5.03, Plinth + 5.1, -Turn)
+object SaturnII() { rotate Y Turn  translate [32.2, Plinth + 5.1, 0] }
+
+object Stand(45.9, 5.6, 'INTERSTAGE')
+object SaturnInterstageII() { rotate Y Turn  translate [45.9, Plinth, 0] }
+
+object Stand(58.2, 4.2, 'S-IVB')
+object Posts(58.2, 3.30, Plinth + 3.0, 22.5 - Turn)
+object SaturnIVB() { rotate Y Turn  translate [58.2, Plinth + 3.0, 0] }
+
+object Stand(68.6, 3.7, 'IU')
+object SaturnIU() { rotate Y Turn  translate [68.6, Plinth, 0] }
+
+object Stand(78.5, 3.7, 'SLA')
+object ApolloSLA() { rotate Y Turn  translate [78.5, Plinth, 0] }
+
+object Stand(89.9, 5.2, 'LM')
+object Posts(89.9, 4.25, Plinth + 1.6, 0)
+object ApolloLM(1) { rotate Y 90  translate [89.9, Plinth + 1.6, 0] }
+
+object Stand(100.4, 2.8, 'SM')
+object Posts(100.4, 1.6, Plinth + 3.2 - 0.1, 45)
+object ApolloSM(0) { rotate Y Turn  translate [100.4, Plinth + 3.2, 0] }
+
+object Stand(108.1, 2.4, 'CM')
+cylinder { min Y Plinth  max Y Plinth + 0.35  scale [0.9, 1, 0.9]  translate X 108.1  material PostBlack }
+object ApolloCM() { rotate Y Turn  translate [108.1, Plinth + 0.3, 0] }
+
+object Stand(115.4, 2.4, 'LES')
+object ApolloLES() { rotate Y Turn  translate [115.4, Plinth + 2.11, 0] }
+
+// A gray room round the studio, for the mirror-skinned modules to show, and two broad soft lights.  The key
+// hangs high enough that the first stage's shadow falls on the cove behind it: lower, it climbed the wall
+// behind the S-II.
+background [0.55, 0.55, 0.56]
+area light { location [-90, 170, -230]  axisU [50, 0, 0]  axisV [0, 40, 25]  steps 12  color [0.88, 0.87, 0.85] }
+area light { location [170, 50, -230]  axisU [40, 0, 0]  axisV [0, 30, 15]  steps 3  color [0.25, 0.25, 0.26] }

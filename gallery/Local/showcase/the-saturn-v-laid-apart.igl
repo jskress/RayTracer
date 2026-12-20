@@ -1,0 +1,206 @@
+// The Saturn V Laid Apart
+//
+// Apollo 11's launch vehicle laid along a hall on its side, as a Saturn V lies in the Apollo/Saturn V Center at
+// Kennedy: drawn apart at each plane it came apart at in flight, every piece on a cradle, the adapter's panels
+// thrown away from round Eagle.  Seen from high at the spacecraft's end of the hall, looking back along the stages
+// to the first stage's engines and the glass beyond them.
+//
+// The vehicle is the `apollo` library's; the hall, its cradles and its signs are the scene's own, after
+// photographs of the hall at Kennedy.
+
+import 'apollo' { SaturnV, MlBox, MlBar, LmRod }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    diffuse bounces 1  diffuse samples 32  diffuse cache
+    antialiasing depth 1
+    antialiasing threshold 0.25
+    denoise
+    info {
+        title 'The Saturn V Laid Apart'
+        author 'J. Stephen Kress'
+        description "Apollo 11's Saturn V laid apart stage by stage along a hall, as at Kennedy."
+        copyright true
+        software __software__
+    }
+}
+
+Apart = 4
+Axis = 7.5
+
+// Where station s of the vehicle lies along the hall, on the k-th piece out from the first stage.
+function Along(s, k) -> number { return (s - 113.31) * 0.0254 + k * Apart }
+
+camera {
+    location [146, 15, 12]
+    look at [62, 3.5, -1]
+    field of view 55
+}
+
+HallBlue = material { pigment [0.13, 0.42, 0.70]  diffuse 0.8  specular 0.25  shininess 30 }
+HallYellow = material { pigment [0.92, 0.70, 0.08]  diffuse 0.8  specular 0.3  shininess 40 }
+HallFloor = material {
+    pigment planks { plank size [6, 1000, 6]  seam size 0.015
+        [0, [0.10, 0.10, 0.10], 0.5, [0.19, 0.19, 0.20], 1, [0.25, 0.25, 0.26]] }
+    diffuse 0.8  roughness 0.45
+}
+HallWall = material {
+    pigment [0.30, 0.33, 0.37]  diffuse 0.8
+    normal planks { plank size [0.35, 1000, 1000]  seam size 0.06  depth 0.3 }
+}
+HallRoof = material { pigment [0.17, 0.18, 0.20]  diffuse 0.8 }
+HallSign = material { pigment [0.04, 0.07, 0.22]  diffuse 0.8  specular 0.2  shininess 20 }
+HallSignText = material { pigment [0.98, 0.78, 0.18]  diffuse 0.85  specular 0.2  shininess 20 }
+HallSteel = material { metal 'aluminum'  roughness 0.2 }
+HallDaylight = material { pigment [0.86, 0.91, 1.0]  emission 0.9  diffuse 0 }
+HallClerestory = material { pigment [0.86, 0.91, 1.0]  emission 1.0  diffuse 0 }
+HallShade = material { pigment [0.22, 0.22, 0.23]  diffuse 0.7  specular 0.4  shininess 30 }
+HallLampFace = material { pigment [1.0, 0.96, 0.88]  emission 6  diffuse 0 }
+
+// A cradle at x along the hall: a yellow ring round the vehicle, its inside r from the axis, on a blue frame
+// standing on the floor.
+primitive Cradle(x, r) -> group {
+    out = r + 0.3
+    side = out + 0.35
+    return group {
+        difference {
+            cylinder { min Y -0.22  max Y 0.22  scale [out, 1, out] }
+            cylinder { min Y -0.3  max Y 0.3  scale [r, 1, r] }
+            rotate Z -90
+            material HallYellow
+        }
+        group {
+            object MlBox(-0.18, -Axis, side - 0.18, 0.18, 0.4, side + 0.18)
+            object MlBox(-0.18, -Axis, -side - 0.18, 0.18, 0.4, -side + 0.18)
+            object MlBox(-0.18, -out - 0.55, -side, 0.18, -out - 0.2, side)
+            object MlBox(-0.12, -out - 0.2, -0.12, 0.12, -out + 0.05, 0.12)
+            object MlBox(-0.12, -0.12, out - 0.05, 0.12, 0.12, side)
+            object MlBox(-0.12, -0.12, -side, 0.12, 0.12, -out + 0.05)
+            object MlBox(-0.5, -Axis, side - 0.5, 0.5, -Axis + 0.05, side + 0.5)
+            object MlBox(-0.5, -Axis, -side - 0.5, 0.5, -Axis + 0.05, -side + 0.5)
+            material HallBlue
+        }
+        translate [x, Axis, 0]
+    }
+}
+
+// A pendant lamp hanging from a truss.
+primitive Lamp(x, z) -> group {
+    return group {
+        object LmRod([0, 0.25, 0], [0, 0.9, 0], 0.02) { material HallShade }
+        sphere { scale [0.42, 0.3, 0.42]  material HallShade }
+        disc { center [0, -0.31, 0]  normal [0, -1, 0]  radius 0.33  material HallLampFace  no shadow }
+        point light { location [0, -0.55, 0]  color [1.0, 0.95, 0.86]  fade distance 5 }
+        translate [x, 18.6, z]
+    }
+}
+
+// A roof truss across the hall at x, and the columns it stands on.
+primitive Truss(x) -> group {
+    return group {
+        object MlBox(x - 0.15, 21.4, HallLeft, x + 0.15, 21.7, HallRight)
+        object MlBox(x - 0.15, 19.4, HallLeft, x + 0.15, 19.7, HallRight)
+        for j in [0, 10] {
+            object MlBar(x, 19.55 + 2 * (j % 2), HallLeft + 3 * j,
+                         x, 21.55 - 2 * (j % 2), HallLeft + 3 + 3 * j, 0.16)
+        }
+        object MlBox(x - 0.3, 0, HallRight - 0.8, x + 0.3, 21.7, HallRight - 0.2)
+        object MlBox(x - 0.3, 0, HallLeft + 0.2, x + 0.3, 21.7, HallLeft + 0.8)
+        material HallBlue
+    }
+}
+
+// A sign standing on the walkway beside the piece at x, turned toward the hall's near end and leaning back:
+// two lines of yellow on dark blue, `wide` meters across, on two posts.
+primitive Sign(x, words, wide) -> group {
+    return group {
+        group {
+            object MlBox(-wide / 2, -0.8, -0.05, wide / 2, 0.8, 0.05) { material HallSign }
+            text {
+                text words  font 'Arimo'
+                layout { text alignment center  horizontal position center  vertical position center }
+                scale [0.55, 0.3, 0.55]  rotate X -90  rotate Y 180  translate Z 0.03
+                material HallSignText
+            }
+            rotate X -20
+            translate Y 2.0
+        }
+        object MlBox(-wide / 2 + 0.4, 0, -0.25, -wide / 2 + 0.52, 1.6, -0.13) { material HallSteel }
+        object MlBox(wide / 2 - 0.52, 0, -0.25, wide / 2 - 0.4, 1.6, -0.13) { material HallSteel }
+        rotate Y 35
+        translate [x, 0, 9.5]
+    }
+}
+
+// The rail along the walkway, posts every 2.5 m.
+primitive Rail(x0, x1, z) -> group {
+    return group {
+        object LmRod([x0, 1.05, z], [x1, 1.05, z], 0.025)
+        object LmRod([x0, 0.55, z], [x1, 0.55, z], 0.012)
+        for i in [0, floor((x1 - x0) / 2.5)] {
+            object LmRod([x0 + 2.5 * i, 0, z], [x0 + 2.5 * i, 1.05, z], 0.02)
+        }
+        material HallSteel
+    }
+}
+
+// The hall: its walls at z = HallLeft and HallRight, its roof 22 m up, daylight through the glass at its ends'
+// far end and the clerestory windows along its sides.
+HallLeft = -15
+HallRight = 18
+object MlBox(-30, -0.2, HallLeft, 150, 0, HallRight) { material HallFloor }
+object MlBox(-30, 0, HallRight, 150, 22, HallRight + 0.3) { material HallWall }
+object MlBox(-30, 0, HallLeft - 0.3, 150, 22, HallLeft) { material HallWall }
+object MlBox(150, 0, HallLeft, 150.3, 22, HallRight) { material HallWall }
+object MlBox(-30, 22, HallLeft - 0.3, 150.3, 22.3, HallRight + 0.3) { material HallRoof }
+object MlBox(-30.3, 0, HallLeft, -30, 22, HallRight) { material HallDaylight }
+for i in [0, 10] {
+    object MlBox(-29.9, 0, HallLeft + 3 * i - 0.08, -29.7, 22, HallLeft + 3 * i + 0.08) { material HallBlue }
+}
+for i in [0, 3] {
+    object MlBox(-29.9, 5.5 * i - 0.08, HallLeft, -29.7, 5.5 * i + 0.08, HallRight) { material HallBlue }
+}
+for i in [0, 14] {
+    object MlBox(-22 + 12 * i, 14.5, HallRight - 0.05, -14 + 12 * i, 19, HallRight) { material HallClerestory }
+    object MlBox(-22 + 12 * i, 14.5, HallLeft, -14 + 12 * i, 19, HallLeft + 0.05) { material HallClerestory }
+}
+for i in [0, 14] {
+    object Truss(-24 + 12 * i)
+}
+for z in [0, 8] {
+    object MlBox(-30, 21.7, HallLeft + 1 + 4 * z - 0.08, 150, 21.9, HallLeft + 1 + 4 * z + 0.08) {
+        material HallBlue
+    }
+}
+for i in [0, 13] {
+    for row in [0, 3] {
+        object Lamp(-18 + 12 * i, HallLeft + 5 + 7.7 * row)
+    }
+}
+
+// The vehicle, its first stage's foot toward the far end, its position II down, the escape tower's boost cover
+// left off so that Columbia shows under it.
+object SaturnV(0, Apart, 1, 0, 0, 0, 0) { rotate Z -90  translate Y Axis }
+
+object Rail(-24, 128, 7.5)
+
+// What each piece is.
+object Sign(Along(840, 0), 'FIRST STAGE\nS-IC', 5)
+object Sign(Along(2140, 2), 'SECOND STAGE\nS-II', 5)
+object Sign(Along(2980, 3), 'THIRD STAGE\nS-IVB', 5)
+object Sign(Along(3430, 3), 'LUNAR MODULE\nEAGLE', 5)
+object Sign(Along(3570, 4), 'COMMAND AND\nSERVICE MODULES', 6)
+
+// Its cradles.
+object Cradle(Along(480, 0), 5.05)
+object Cradle(Along(1545, 0), 5.05)
+object Cradle(Along(1745, 1), 5.05)
+object Cradle(Along(1790, 2), 5.05)
+object Cradle(Along(2500, 2), 5.05)
+object Cradle(Along(2860, 3), 3.51)
+object Cradle(Along(3190, 3), 3.32)
+object Cradle(Along(3659, 4), 1.98)
+object Cradle(Along(3845.4 + 230, 5), 0.35)
