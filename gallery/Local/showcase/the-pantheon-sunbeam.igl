@@ -1,0 +1,52 @@
+// The Pantheon's Sunbeam
+//
+// Inside the Pantheon as it stands today, about eleven on a June morning: the sun, let in by the one
+// opening at the top of the dome, stands on the wall across the room as a disc nine meters wide, and the dust in
+// the air shows the way it came.  The room has no other light: everything else in it is lit by what that one
+// patch, and the sky in the eye round it, throw back from the marble.
+//
+// The building and all that stands in it are the `rome` library's.
+
+import 'rome' { PantheonToday, PantheonChurch, PantheonEye }
+
+context {
+    parallel pixel scanner
+    width 1200
+    height 1500
+    angles are degrees
+    diffuse bounces 2  diffuse samples 3
+    reflection samples 1
+    denoise
+    // Every pixel looked at in five places and no closer: with light this grainy, looking closer is mostly
+    // looking at grain, and the time is better spent on the light.
+    antialiasing depth 0
+    info {
+        title 'The Pantheon\'s Sunbeam'
+        author 'J. Stephen Kress'
+        description 'The sun through the eye of the Pantheon\'s dome on a June morning, seen from beside the door.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [17.0, 1.75, 8.6]
+    look at [-3.4, 13.4, -0.4]
+    field of view 92
+    exposure 5.3
+}
+
+// The building looks 3.4 degrees west of north, and the azimuth is told from its own south.
+background physical sky { sun elevation 57  sun azimuth 63  turbidity 3  brightness 3 }
+sky light { samples 2 }
+
+object PantheonToday(4)
+object PantheonChurch()
+object PantheonEye()
+
+// The air: a little dust, all through the room.
+cylinder {
+    min Y 0.01  max Y 42.9  scale [21.6, 1, 21.6]
+    material { transparency 1  interior { ior 1  medium { scattering 0.0018  samples 4 } } }
+    no shadow
+}

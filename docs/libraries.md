@@ -3522,7 +3522,7 @@ stands across the pitch hide the crag.
 #### Rome
 
 The Colosseum, twice over: complete, as Titus opened it in AD 80, and as it stands today, with its square round it
-and the Arch of Constantine in front.
+and the Arch of Constantine in front.  And [the Pantheon](#the-pantheon), twice over as well.
 
 ```
 import 'rome' { Colosseum }
@@ -3651,6 +3651,104 @@ The other two are `gallery/Local/showcase/inside-the-colosseum.igl`, from the wa
 an hour and twenty minutes, and `games-day-at-the-colosseum.igl`, from the seats in AD 80, two and a half hours.
 Both ask for [`diffuse bounces`](context.md#bounced-light): part of the bowl is in shadow, and under the awning
 nearly all of it, and much of what lights the shade is the stone and the sand in the sun.
+
+##### The Pantheon
+
+The Pantheon is here twice too, on one plan: as Hadrian finished it, about AD 126, gilded and white in its
+colonnaded court, and as it stands today in the Piazza della Rotonda, bare brick outside and a church within.
+
+```
+import 'rome' { PantheonToday, PantheonSquare }
+
+object PantheonToday()
+object PantheonSquare()
+```
+
+| | |
+| --- | --- |
+| `Pantheon` | The building about AD 126, inside and out: stucco and marble over the brick, gilded bronze on the dome, the porch and its bronze trusses, the attic inside as it was first built. |
+| `PantheonToday` | The building as it stands: bare brick and lead, the attic of the 1750s with the two bays put back as they were, wooden trusses, the clamp holes in the gable. |
+| `PantheonEye` | The way in for the sky's light, for a scene seen from inside. |
+| `PantheonGods` | Statues for the shrines and recesses of `Pantheon`. |
+| `PantheonChurch` | What stands inside `PantheonToday`: the high altar and its stalls, altars and pictures, the tombs of the two kings and of Raphael, the benches. |
+| `PantheonForecourt` | The court of AD 126: its paving, the steps up to the porch, the colonnades down either side and the statues along them. |
+| `PantheonRomans` | People in the court and on the steps, a hundred and thirty unless another number is said. |
+| `PantheonSquare` | The Piazza della Rotonda: the paving, the fountain and its obelisk, the houses and the cafes. |
+| `PantheonSquareLights` | The lamps the square and the porch are lit with after dark. |
+
+**It is written in meters, about the middle of the room, on its floor**, with `+Y` up and `+Z` toward the door, the
+porch and the square, which is 3.4 degrees west of north; `+X` is east.  Everything is already in its place, so a
+scene moves nothing.  The room is 43.4 across, between walls 6.3 thick, and the edge of the eye 45.1 up.
+
+The numbers they take, all optional:
+
+- **`Pantheon(ajar, open)` and `PantheonToday(ajar, open)`.**  `ajar` is how many degrees the bronze doors stand
+  open, 78 unless said.  `open` 1 leaves away everything west of the building's axis but the floor, so that it shows
+  how it is made: the rooms hidden in the wall, the rings stepped over the dome, the concrete whose stone grows lighter
+  as it rises.
+- **`PantheonSquare(night, running)`.**  `night` 1 lights the windows, the shops and the lanterns' glass; the light
+  they throw is `PantheonSquareLights`.  `running` 0 turns the fountain off.
+
+**The room is lit by its eye**, nine meters across, and by nothing else.  A scene inside wants three things for it:
+
+```
+context { diffuse bounces 2  diffuse samples 8  denoise }
+
+import 'rome' { PantheonToday, PantheonChurch, PantheonEye }
+
+camera { location [17, 1.75, 8.6]  look at [-3.4, 13.4, -0.4]  field of view 92  exposure 5.3 }
+background physical sky { sun elevation 57  sun azimuth 63  turbidity 3  brightness 3 }
+sky light { samples 8 }
+
+object PantheonToday(4)
+object PantheonChurch()
+object PantheonEye()
+```
+
+- [`diffuse bounces`](context.md#bounced-light), since all but the sun's own disc is lit by what that disc throws
+  back.
+- Some [`exposure`](cameras.md#exposure) to see it by.
+- **`PantheonEye`**, a clear sheet across the eye marked [`portal`](surfaces.md#portal), so that a sky light looks
+  into the room through it.  Leave it out of a scene seen from outside: every place below the eye would spend three
+  in four of its looks at the sky on a hole it cannot see through, and come out speckled.
+
+A [physical sky](pigments-and-patterns.md#a-physical-sky) puts the sun's disc on the wall by itself.  Its azimuth is
+told from -Z, which here is the back of the building, 3.4 degrees east of south.  At noon on April 21 the sun stands
+59.9 degrees up, and its disc falls in the doorway.
+
+##### Where the Pantheon's measures come from
+
+**The heights, the walls and the orders are Desgodetz's** again, from the Pantheon's plates in [*Les edifices
+antiques de Rome*](https://archive.org/details/gri_33125012870172) (1682), at 0.32484 m to the Paris foot; what he
+drew but wrote no figure on was scaled off the plate.  **The dome is a modern survey's**, the [laser
+scan](https://isprs-archives.copernicus.org/articles/XL-5-W4/291/2015/) published by Aliberti, Canciani and Alonso
+Rodriguez in 2015: its sphere, the rows of its coffers and the slope of the wall round the eye.  **The first attic
+is laid out as Desgodetz drew it**, before it was taken down, in the marbles of the stretch put back in the 1930s,
+to the right of the apse, which both versions therefore have.  The square's houses, fountain and obelisk stand where
+[OpenStreetMap](https://www.openstreetmap.org/) has them.  None of these is reproduced here.
+
+**What is guessed, and what is missing:**
+
+- Which of the columns before the recesses are giallo antico and which pavonazzetto.
+- The width and the length of the forecourt.  Its paving, 1.30 below the porch's floor, and the yellow steps at
+  either end are from the published descriptions; 62 between its colonnades and 140 long are not, nor
+  is the colonnade across its far end.
+- What the first attic had over the crowns of the two great arches, where the plate is lost in the fold of the book.
+- Which god stood where, and what filled the gable: the eagle in its wreath is the usual reading of the holes its
+  clamps left.
+- The altars' pictures, the houses' windows and the shops are of the right kind, not copies of what is there.
+- Everything past the square and the court: neither has a city round it.
+
+##### What the Pantheon costs
+
+The two scenes outside it are quick at 1920 x 1080: `gallery/Local/showcase/the-pantheon-at-dusk.igl`, the square
+after sunset, takes ten and a half minutes, and `hadrians-pantheon.igl`, the court about AD 126, not quite fifteen.
+The two inside it are not: `the-pantheon-sunbeam.igl` takes an hour at 1200 x 1500, and `the-pantheon-april-21.igl`,
+the noon sun in the doorway, an hour and twenty-five minutes at 1920 x 1080.  **Everything outside the sun's disc is
+lit by what the disc throws back and by the little sky in the eye**, and a place finds both only by looking about it,
+so the light comes out grainy.  Both scenes therefore ask for `antialiasing depth 0`, five looks at each pixel and no
+more, since [depth is for edges, not for grain](context.md#anti-aliasing), and leave the grain to
+[`denoise`](context.md#denoising).
 
 #### Instruments
 

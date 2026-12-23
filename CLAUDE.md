@@ -1052,6 +1052,29 @@ were grown for it.  Four showcase scenes at 1920x1080: `the-colosseum-from-the-a
 `the-colosseum-by-night.igl` (48 min; 292 lamps after ACEA's scheme, so a light tree), `inside-the-colosseum.igl`
 (1 h 21 min) and `games-day-at-the-colosseum.igl` (2 h 31 min; both with bounces and `denoise`).
 
+The same library's Pantheon (2026-12-22) is twice too: `Pantheon(ajar, open)` about AD 126 with `PantheonGods()`,
+`PantheonForecourt()` and `PantheonRomans(many)`, and `PantheonToday(ajar, open)` with `PantheonChurch()`,
+`PantheonSquare(night, running)` and `PantheonSquareLights(share)`.  Meters about the rotunda's middle on its floor,
++Z toward the door, porch and square (3.44 degrees west of north), +X east; everything is already in place.  `open` 1
+leaves away all west of the axis but the floor and shows the chambers in the wall and the rings over the dome
+(`PanCut`).  From Desgodetz's plates (Paris foot 0.32484 m) and, for the dome, the 2012 scan (sphere 22.03 about y
+21.50, coffers' rows by elevation); the square is OpenStreetMap's.  **The eye is no portal in the building itself**:
+every place under a portal's plane is on its room's side, so outside three in four of the sky's samples went to a
+hole it cannot see and the court came out speckled; `PantheonEye()`, a clear `portal` disc, is for scenes inside.
+The attic is built of two units, a window's (`PanFirstAtticWindow`, +-1.74 m) and what stands between two
+(`PanFirstAtticPanels`, +-2.53, at the half bearings), which abut: Hadrian's runs on over the two arches, cut off by
+them (`PanFirstAtticArch`), and today's has two windows and one stretch of it (bearings 225-247.5) among Posi's own
+(`PanPosiWindow`, `PanPosiPanel`, `PanPosiArch`).  Until the full renders were looked at closely it was one unit a
+whole bay wide and lay across its neighbors.
+Guesses, said so in the docs: the court's width and length, which god stood where, which recess columns are giallo.
+Traps: only the floor mirrors (rough reflective marble cost ten times); a cloud or density function must be ONE
+expression.  Its lathed moldings found `RootFinding.RealRootsOf` failing on a cubic whose leading terms are next to
+nothing (a line or parabola drawn as a cubic): terms under 1e-10 of the largest anywhere on the interval are left out
+(`TermsThatCount`), the rest solved, and each root settled with every term by two guarded Newton steps (`Settled`).
+Four showcase scenes: `the-pantheon-at-dusk.igl` (10.5 min) and `hadrians-pantheon.igl` (15 min) at 1920x1080, and
+inside it `the-pantheon-sunbeam.igl` (59 min at 1200x1500) and `the-pantheon-april-21.igl` (1 h 25 min at 1920x1080),
+both two bounces, three looks each, `antialiasing depth 0` (five looks a pixel) and `denoise`.
+
 A material's `subsurface { radius r  [thickness t] }` (`Core/Subsurface.cs`, `Core/Scene.Subsurface.cs`) is light
 that goes in, wanders and comes out elsewhere: wax, marble, skin, leaves.  `GetHitColor` shades such a hit with
 `Material.WithoutDiffuse()` (swapped onto `Intersection.Material` for the light loop) and adds the walk's light; the

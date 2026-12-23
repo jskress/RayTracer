@@ -1,0 +1,61 @@
+// Hadrian's Pantheon
+//
+// The Pantheon when it was new, about AD 126, from down its court on a midsummer evening: gray and rose granite
+// from Egypt in the porch, stucco and marble over the brick, tiles of gilded bronze on the dome, and in the gable
+// the eagle and wreath its empty clamp holes are thought to have held.  From here, as whoever laid the court out
+// must have meant, it looks like a temple of the usual kind, with only a glint over the roof to say otherwise.
+//
+// The building, its court and the Romans are the `rome` library's.
+
+import 'rome' { Pantheon, PantheonForecourt, PantheonRomans }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    diffuse bounces 1  diffuse samples 6
+    reflection samples 2
+    denoise
+    antialiasing depth 1
+    antialiasing threshold 0.4
+    info {
+        title 'Hadrian\'s Pantheon'
+        author 'J. Stephen Kress'
+        description 'The Pantheon in its colonnaded court about AD 126, gilded, white and new.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [17.5, 1.0, 121]
+    look at [-1.5, 9.4, 48]
+    field of view 52
+    exposure 1.35
+}
+
+// Wisps of high cloud: noise drawn out across the sky, on a level sheet far overhead, thinning toward the horizon.
+function CloudSheet(u, v) -> number {
+    return 0.6 * noise(0.35 * u + 3, 0.5 * v, 1.7) + 0.27 * noise(0.9 * u, 1.9 * v + 5, 4.1)
+        + 0.13 * noise(2.6 * u, 5.2 * v, 8.3)
+}
+function HighCloud(x, y, z) -> number {
+    return clamp((CloudSheet(x / max(0.05, y), z / max(0.05, y)) - 0.52) * 4.0, 0, 0.999)
+        * clamp(y * 5 - 0.1, 0, 1)
+}
+
+// The porch looks north, and the sun comes round to it only on summer evenings: here near the solstice, some
+// 20 degrees north of west, raking across the columns from the right.
+background layer {
+    linear X gradient {
+        warp { X { HighCloud(x, y, z) } }
+        [0, color [1, 1, 1, 0], 0.05, color [1, 0.97, 0.92, 0], 1, color [1.15, 1.02, 0.88, 0.75]]
+    },
+    physical sky { sun elevation 18  sun azimuth 251  turbidity 2.8  brightness 3 }
+}
+sky light { samples 16 }
+
+object Pantheon(80)
+object PantheonForecourt()
+object PantheonRomans(120)

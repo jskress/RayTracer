@@ -1,0 +1,53 @@
+// The Pantheon at Dusk
+//
+// The Piazza della Rotonda half an hour after sunset, from the north end of the square: the porch lit from within
+// by lamps hidden behind its columns, the lanterns lit on the houses, the shops and cafes open.  The fountain is
+// Giacomo della Porta's of 1575, and the rock, the arms and the obelisk of Ramesses II over it Filippo Barigioni's
+// of 1711.
+//
+// The building, the square, its lamps and its people are the `rome` library's; the houses stand where the map has
+// them.
+
+import 'rome' { PantheonToday, PantheonSquare, PantheonSquareLights, PanSquarePeople }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    white balance 3900
+    // Nothing is lit but by the lamps and the last of the sky.
+    scale ambient by 0
+    light tree samples 12
+    antialiasing depth 1
+    antialiasing threshold 0.4
+    info {
+        title 'The Pantheon at Dusk'
+        author 'J. Stephen Kress'
+        description 'The Pantheon and its fountain from the north end of the Piazza della Rotonda after sunset.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [7.5, 3.9, 108.5]
+    look at [-2.5, 12.0, 50]
+    field of view 72
+    exposure 1.0
+}
+
+background linear Y gradient {
+    [
+        0,    [0.150, 0.170, 0.240],
+        0.12, [0.085, 0.120, 0.225],
+        0.45, [0.030, 0.055, 0.140],
+        1,    [0.012, 0.025, 0.075]
+    ]
+}
+sky light { samples 12 }
+
+object PantheonToday(70)
+object PantheonSquare(1)
+object PantheonSquareLights()
+object PanSquarePeople(190)
