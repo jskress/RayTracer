@@ -1,0 +1,3464 @@
+// Rome: the Flavian Amphitheater -- the Colosseum -- complete as Titus opened it in AD 80 and as it stands today,
+// with the square round it.
+//
+//     import 'rome' { Colosseum }
+//
+//     object Colosseum()
+//
+// **It is written in meters, about the middle of the arena on the ground**: +Y up, +X along the long axis toward
+// its east end (the Colosseum's long axis runs 110 degrees east of north), +Z toward the north side, which is the
+// side whose outer ring still stands.  Seen from above with north up, east is to the right.  An azimuth below runs
+// from +X toward +Z, as `rotate Y -a` carries +X.
+//
+// **The plan is an oval of eight arcs**, the curve Camillo Trevisan fitted to the Sapienza University of Rome's
+// survey ("Sullo schema geometrico costruttivo degli anfiteatri romani", Disegnare idee immagini 18/19, 2000):
+// fitted as eight-center ovals, the survey's six walls each come out 16.15 m longer than wide, so every ring of
+// the building is the same oval drawn in by so much, about the same eight centers.  His design (in Roman feet of
+// 0.29673 m) puts the end arcs' centers 90 ft from the middle, the side arcs' 108 ft, their radii 228 and 372 ft,
+// and a middle arc of 300 ft between.  Here the end arcs' centers stand 91.9 ft out and the middle arc's radius is
+// 304.3 ft, which puts every join between arcs on a pier: the 80 piers stand an equal 6.787 m apart along the
+// facade, an arch centered on each axis, so that each quarter of the oval holds six and a half bays on its end
+// arc, six on its middle arc and seven and a half on its side arc.  The facade's semi-axes are the survey's,
+// 94.32 by 78.17 m.  Every bay on one arc is then the bay beside it turned about that arc's center.
+//
+// **Its heights are Antoine Desgodetz's**, measured on the spot in 1676 (Les edifices antiques de Rome, 1682, ch.
+// XXI): four storeys of 11.48, 11.98, 11.75 and 14.13 m and a crowning band of 1.36 m, 50.70 m in all from the
+// foot of the plinth under its columns, which is 49.66 above the floor of the corridors; and his measures through
+// the outer wall, the two corridors and the pier rings agree with the survey within a centimeter.  The rest is
+// from Taylor and Cresy (The Architectural Antiquities of Rome, vol. 2, 1822) and Lanciani's Forma Urbis Romae
+// (1901), plate 29.  None of these is reproduced here.
+
+import 'trees' { UmbrellaPine, Cypress, Oak }
+import 'undergrowth' { Boxwood }
+import 'vehicles' { Car, Van }
+
+// -- The plan ----------------------------------------------------------------------------------------------------
+//
+// The north-east quarter: an arc about [RomeC1, 0, 0] from the long axis to RomeT1 degrees, an arc about
+// [RomeC2X, 0, -RomeC2Z] on to RomeT2, and an arc about [0, 0, -RomeC3] on to the short axis.  The other quarters
+// are its mirror images.  The radii are the facade's wall face; a ring `d` in from it is drawn in by `d`.
+RomeC1 = 27.266065
+RomeC2X = 8.878582
+RomeC2Z = 14.209692
+RomeC3 = 32.046840
+RomeR1 = 67.053935
+RomeR2 = 90.292155
+RomeR3 = 110.216840
+RomeT1 = 37.696547
+RomeT2 = 63.537809
+
+// The angle one bay takes on each arc: 6.787 m of facade.
+RomeA1 = RomeT1 / 6.5
+RomeA2 = (RomeT2 - RomeT1) / 6
+RomeA3 = (90 - RomeT2) / 7.5
+
+// The arc bay `j` of a quarter stands on (0 to 18 from the long axis round; -1 and 19 the bays on the axes): its
+// radius at the facade, a bay's angle on it, and the azimuth the bay begins at.
+function ColArcR(j) -> number { return j < 6 ? RomeR1 : (j < 12 ? RomeR2 : RomeR3) }
+function ColArcA(j) -> number { return j < 6 ? RomeA1 : (j < 12 ? RomeA2 : RomeA3) }
+function ColArcStart(j) -> number {
+    return j < 6 ? (j + 0.5) * RomeA1 : (j < 12 ? RomeT1 + (j - 6) * RomeA2 : RomeT2 + (j - 12) * RomeA3)
+}
+
+// How wide the arches open in a ring `r` out, its piers 2.1 m of every bay: the bays narrow toward the arena.
+function ColOpening(r, a) -> number { return r * (a degrees) - 2.1 }
+
+// -- Materials ---------------------------------------------------------------------------------------------------
+
+// Travertine, as cleaned between 2013 and 2016: ivory to honey, mottled.
+RomeTravertine = material {
+    pigment bozo { [0, [0.78, 0.72, 0.60], 0.5, [0.84, 0.78, 0.66], 1, [0.74, 0.67, 0.55]]  scale 0.9 }
+    specular 0.04  shininess 8
+}
+
+// White marble: the seats, the podium, the colonnade's capitals.
+RomeMarble = material {
+    pigment bozo { [0, [0.88, 0.87, 0.84], 0.6, [0.92, 0.91, 0.88], 1, [0.84, 0.83, 0.80]]  scale 1.5 }
+    specular 0.15  shininess 30
+}
+
+// The pine of the upper seats, weathered gray-brown.
+RomeWood = material {
+    pigment bozo { [0, [0.42, 0.33, 0.24], 1, [0.50, 0.40, 0.29]]  scale [0.3, 0.3, 3] }
+    specular 0.03  shininess 6
+}
+
+// Gray granite: the colonnade's shafts.
+RomeGranite = material {
+    pigment granite { [0, [0.52, 0.52, 0.53], 0.5, [0.62, 0.62, 0.63], 1, [0.40, 0.40, 0.42]]  scale 0.4 }
+    specular 0.2  shininess 40
+}
+
+// Terracotta roof tiles.
+RomeTile = material {
+    pigment bozo { [0, [0.62, 0.34, 0.22], 1, [0.70, 0.40, 0.26]]  scale 0.8 }
+    specular 0.05  shininess 10
+}
+
+// Gilded bronze, for the attic's shields.
+RomeGilt = material { metal 'gold'  roughness 0.35 }
+
+// Undyed linen, for the awning: about a quarter of the sun that falls on it goes in, wanders, and comes out below.
+RomeLinen = material {
+    pigment bozo { [0, [0.90, 0.85, 0.74], 1, [0.84, 0.78, 0.66]]  scale [3, 3, 0.4] }
+    subsurface { radius 0.0012  thickness 0.002 }
+    specular 0
+}
+
+// Tarred hemp, the awning's ropes.
+RomeRope = material { pigment [0.20, 0.16, 0.11]  specular 0.05  shininess 8 }
+
+// The arena's sand over its planks.
+RomeSand = material {
+    pigment granite { [0, [0.58, 0.48, 0.33], 0.5, [0.66, 0.56, 0.40], 1, [0.52, 0.42, 0.28]]  scale 0.9 }
+    specular 0.02  shininess 4
+}
+
+// -- Pieces ------------------------------------------------------------------------------------------------------
+
+// A piece of a ring about the origin: from `inner` to `outer` meters out, azimuths `a0` to `a1` degrees (no more
+// than about ten apart: each side is one cubic), from `y0` to `y1` up.
+primitive ColShell(inner, outer, a0, a1, y0, y1) -> extrusion {
+    k = 4 / 3 * tan(((a1 - a0) / 4) degrees)
+    c0 = cos(a0 degrees)
+    s0 = sin(a0 degrees)
+    c1 = cos(a1 degrees)
+    s1 = sin(a1 degrees)
+    return extrusion {
+        path {
+            move to outer * c0, outer * s0
+            line to inner * c0, inner * s0
+            curve inner * (c0 - k * s0), inner * (s0 + k * c0), inner * (c1 + k * s1), inner * (s1 - k * c1)
+                to inner * c1, inner * s1
+            line to outer * c1, outer * s1
+            curve outer * (c1 + k * s1), outer * (s1 - k * c1), outer * (c0 - k * s0), outer * (s0 + k * c0)
+                to outer * c0, outer * s0
+            close
+        }
+        min Y y0  max Y y1
+    }
+}
+
+// A box from x0 to x1, y0 to y1 and z0 to z1.
+primitive ColBox(x0, x1, y0, y1, z0, z1) -> cube {
+    return cube { scale [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2]
+                  translate [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] }
+}
+
+// The same box drawn in the space it stands in, for one whose pattern must be read there and not in the box's own.
+primitive ColBlock(x0, x1, y0, y1, z0, z1) -> extrusion {
+    return extrusion {
+        path {
+            move to x0, z0
+            line to x1, z0
+            line to x1, z1
+            line to x0, z1
+            close
+        }
+        min Y y0  max Y y1
+    }
+}
+
+// What an arch takes out of a wall: `wide` across, rising to its springing at `spring` and round over that,
+// running out along +X from `x0` to `x1`.
+primitive ColArchway(wide, spring, x0, x1, low = -1) -> union {
+    return union {
+        object ColBox(x0, x1, low, spring, -wide / 2, wide / 2)
+        cylinder { min Y x0  max Y x1  scale [wide / 2, 1, wide / 2]  rotate Z -90  translate Y spring }
+    }
+}
+
+
+// -- The facade --------------------------------------------------------------------------------------------------
+//
+// **Heights are above the floor of the ground storey's corridors**, which is the sill of its arches; the paving
+// outside lies two steps (0.38 m) lower.  Desgodetz draws the storeys from a plinth 1.04 m below that floor, so
+// his 11.48 m ground storey stands 10.44 m above it: a Tuscan order of 8.45 m and an entablature of 1.99, the
+// arches springing 5.03 m up and 7.24 m high.  The second storey is 11.98 m (a pedestal course 2.13, Ionic
+// columns 7.83, an entablature 2.02), the third 11.75 (1.95, Corinthian 7.80, 2.00), the attic 14.13 (a pedestal
+// course 2.61, Corinthian pilasters 8.38 on plinths 0.85, an entablature with consoles 2.24) and the crowning
+// band 1.36.  Every column is 0.886 m across, its axis 0.49 m out from the wall; each storey's wall face stands
+// 0.10 m behind the one below, its inner face plumb 2.65 m in from the lowest.  Arches are 4.41 m across on the
+// ground, 4.30 on the second storey and 4.42 on the third (Desgodetz, Colagrossi).
+
+// The ground storey's Tuscan column about its own axis, its base on the floor: plinth and abacus are boxes, laid
+// on with it.
+ColTuscan = lathe {
+    path {
+        move to 0, 0.18
+        line to 0.55, 0.18
+        curve 0.62, 0.21, 0.62, 0.36 to 0.53, 0.39
+        line to 0.48, 0.41
+        line to 0.443, 0.45
+        curve 0.443, 3.6, 0.425, 6.5 to 0.385, 7.86
+        line to 0.43, 7.88
+        line to 0.43, 7.96
+        line to 0.39, 7.98
+        line to 0.39, 8.10
+        curve 0.46, 8.13, 0.57, 8.20 to 0.60, 8.27
+        line to 0, 8.27
+    }
+}
+
+// The second storey's Ionic column up to its echinus, its plinth on the pedestal at 0; the volutes and abacus are
+// laid on with it.
+ColIonic = lathe {
+    path {
+        move to 0, 0.15
+        line to 0.56, 0.15
+        curve 0.61, 0.17, 0.61, 0.25 to 0.55, 0.27
+        line to 0.50, 0.29
+        curve 0.47, 0.31, 0.47, 0.33 to 0.51, 0.34
+        curve 0.54, 0.36, 0.53, 0.40 to 0.47, 0.41
+        line to 0.443, 0.43
+        curve 0.443, 3.2, 0.425, 5.9 to 0.385, 7.30
+        line to 0.43, 7.32
+        line to 0.43, 7.40
+        line to 0.39, 7.42
+        curve 0.46, 7.45, 0.52, 7.52 to 0.52, 7.60
+        line to 0, 7.60
+    }
+}
+
+// The third storey's Corinthian column up to its abacus.  Its capital's leaves were never carved (Taylor and
+// Cresy): two rows of them stand blocked out on the bell.
+ColCorinthian = lathe {
+    path {
+        move to 0, 0.15
+        line to 0.56, 0.15
+        curve 0.61, 0.17, 0.61, 0.25 to 0.55, 0.27
+        line to 0.50, 0.29
+        curve 0.47, 0.31, 0.47, 0.33 to 0.51, 0.34
+        curve 0.54, 0.36, 0.53, 0.40 to 0.47, 0.41
+        line to 0.443, 0.43
+        curve 0.443, 3.0, 0.425, 5.5 to 0.385, 6.80
+        line to 0.43, 6.82
+        line to 0.43, 6.90
+        line to 0.40, 6.92
+        curve 0.45, 6.98, 0.48, 7.08 to 0.48, 7.18
+        curve 0.48, 7.24, 0.44, 7.27 to 0.45, 7.30
+        curve 0.51, 7.36, 0.56, 7.44 to 0.57, 7.52
+        line to 0.53, 7.56
+        curve 0.55, 7.58, 0.61, 7.60 to 0.63, 7.62
+        line to 0, 7.62
+    }
+}
+
+// An entablature on a piece of wall whose face is `F` out and inner face `inner`, `a` degrees wide, from `y0` up
+// `h`: an architrave of two fasciae, a plain frieze and a cornice, cut to the piece.
+primitive ColEntablature(F, inner, a, y0, h) -> intersection {
+    s = h / 1.99
+    return intersection {
+        lathe {
+            path {
+                move to inner, y0
+                line to F + 0.53, y0
+                line to F + 0.53, y0 + 0.30 * s
+                line to F + 0.58, y0 + 0.32 * s
+                line to F + 0.58, y0 + 0.52 * s
+                line to F + 0.66, y0 + 0.56 * s
+                line to F + 0.66, y0 + 0.60 * s
+                line to F + 0.50, y0 + 0.62 * s
+                line to F + 0.50, y0 + 1.30 * s
+                line to F + 0.62, y0 + 1.34 * s
+                curve F + 0.74, y0 + 1.37 * s, F + 0.78, y0 + 1.44 * s to F + 0.90, y0 + 1.46 * s
+                line to F + 1.18, y0 + 1.52 * s
+                line to F + 1.18, y0 + 1.80 * s
+                line to F + 1.24, y0 + 1.86 * s
+                line to F + 1.24, y0 + h
+                line to inner, y0 + h
+                close
+            }
+        }
+        object ColShell(inner - 0.05, F + 1.3, 0, a, y0 - 0.05, y0 + h + 0.05)
+    }
+}
+
+// A pedestal course on a piece of wall: a base molding, a die and a cap, from `y0` up `h`.
+primitive ColStylobate(F, inner, a, y0, h) -> intersection {
+    return intersection {
+        lathe {
+            path {
+                move to inner, y0
+                line to F + 0.25, y0
+                line to F + 0.25, y0 + 0.10
+                curve F + 0.16, y0 + 0.12, F + 0.12, y0 + 0.20 to F + 0.10, y0 + 0.30
+                line to F + 0.10, y0 + h - 0.30
+                line to F + 0.16, y0 + h - 0.24
+                curve F + 0.20, y0 + h - 0.20, F + 0.24, y0 + h - 0.14 to F + 0.24, y0 + h - 0.10
+                line to F + 0.24, y0 + h
+                line to inner, y0 + h
+                close
+            }
+        }
+        object ColShell(inner - 0.05, F + 0.4, 0, a, y0 - 0.05, y0 + h + 0.05)
+    }
+}
+
+// The impost an arch `wide` across springs from at `spring`, on a piece of wall, and the archivolt round it.
+primitive ColImpost(F, inner, a, wide, spring) -> group {
+    return group {
+        difference {
+            object ColShell(inner, F + 0.08, 0, a, spring - 0.30, spring)
+            object ColArchway(wide, spring, inner - 1, F + 1) { rotate Y -a / 2 }
+        }
+        intersection {
+            difference {
+                cylinder { min Y F - 0.3  max Y F + 0.08  scale [wide / 2 + 0.45, 1, wide / 2 + 0.45]
+                    rotate Z -90 }
+                cylinder { min Y F - 0.4  max Y F + 0.2  scale [wide / 2, 1, wide / 2]  rotate Z -90 }
+            }
+            object ColBox(F - 0.4, F + 0.2, 0, wide / 2 + 0.5, -wide / 2 - 0.5, wide / 2 + 0.5)
+            translate Y spring
+            rotate Y -a / 2
+        }
+    }
+}
+
+// What stands on a pier of each storey, on the +X axis with the wall face `F` out.
+primitive ColTuscanPier(F) -> group {
+    return group {
+        object ColBox(F - 0.1, F + 1.09, 0, 0.18, -0.60, 0.60)
+        object ColTuscan { translate X F + 0.49 }
+        object ColBox(F - 0.1, F + 1.11, 8.27, 8.45, -0.62, 0.62)
+    }
+}
+
+primitive ColPedestal(F, y0, h, out) -> group {
+    return group {
+        object ColBox(F - 0.1, F + out, y0, y0 + h, -0.62, 0.62)
+        object ColBox(F - 0.1, F + out + 0.10, y0, y0 + 0.22, -0.72, 0.72)
+        object ColBox(F - 0.1, F + out + 0.09, y0 + h - 0.22, y0 + h, -0.71, 0.71)
+    }
+}
+
+primitive ColIonicPier(F, y0) -> group {
+    return group {
+        object ColPedestal(F, y0 - 2.13, 2.13, 1.11)
+        object ColIonic { translate [F + 0.49, y0, 0] }
+        cylinder { min Y -0.25  max Y 0.48  scale [0.21, 1, 0.21]  rotate Z -90
+            translate [F + 0.49, y0 + 7.50, 0.42] }
+        cylinder { min Y -0.25  max Y 0.48  scale [0.21, 1, 0.21]  rotate Z -90
+            translate [F + 0.49, y0 + 7.50, -0.42] }
+        object ColBox(F - 0.1, F + 1.03, y0 + 7.60, y0 + 7.83, -0.54, 0.54)
+    }
+}
+
+primitive ColCorinthianPier(F, y0) -> group {
+    return group {
+        object ColPedestal(F, y0 - 1.95, 1.95, 1.11)
+        object ColCorinthian { translate [F + 0.49, y0, 0] }
+        object ColBox(F - 0.1, F + 1.12, y0 + 7.62, y0 + 7.80, -0.63, 0.63)
+    }
+}
+
+// The attic's Corinthian pilaster, 0.95 m wide, on its plinth.
+primitive ColPilaster(F) -> group {
+    return group {
+        object ColBox(F - 0.1, F + 0.32, 36.78, 37.63, -0.62, 0.62)
+        object ColBox(F - 0.1, F + 0.27, 37.63, 37.93, -0.57, 0.57)
+        object ColBox(F - 0.1, F + 0.18, 37.93, 45.00, -0.475, 0.475)
+        object ColBox(F - 0.1, F + 0.22, 45.00, 45.45, -0.52, 0.52)
+        object ColBox(F - 0.1, F + 0.28, 45.45, 45.85, -0.58, 0.58)
+        object ColBox(F - 0.1, F + 0.33, 45.85, 46.01, -0.63, 0.63)
+    }
+}
+
+// One storey's arcade on a piece of wall `a` degrees wide: the wall from `sill` to `top` with an arch `wide`
+// across springing at `spring`.
+primitive ColArcade(F, inner, a, sill, top, wide, spring) -> difference {
+    return difference {
+        object ColShell(inner, F, 0, a, sill, top)
+        object ColArchway(wide, spring, inner - 1, F + 1, sill - 1) { rotate Y -a / 2 }
+    }
+}
+
+// The attic's entablature: an architrave, a frieze whose consoles (three a bay, one over each pilaster) carry the
+// cornice, and the crowning band; cut through by the three masts' slots that held the awning.
+primitive ColAtticTop(F, inner, a, crown = 1) -> difference {
+    return difference {
+        group {
+            object ColShell(inner, F + 0.14, 0, a, 46.01, 46.61)
+            object ColShell(inner, F + 0.02, 0, a, 46.61, 47.55)
+            for k in [0, 2] {
+                object ColBox(F - 0.1, F + 0.55, 46.85, 47.55, -0.23, 0.23) { rotate Y -k * a / 3 }
+            }
+            intersection {
+                lathe {
+                    path {
+                        move to inner, 47.55
+                        line to F + 0.60, 47.55
+                        curve F + 0.70, 47.58, F + 0.72, 47.68 to F + 0.80, 47.72
+                        line to F + 0.80, 48.10
+                        line to F + 0.84, 48.14
+                        line to F + 0.84, 48.25
+                        line to inner, 48.25
+                        close
+                    }
+                }
+                object ColShell(inner - 0.05, F + 1.0, 0, a, 47.5, 49.7)
+            }
+            if (crown > 0) {
+                object ColShell(inner, F + 0.06, 0, a, 48.25, 49.45)
+                object ColShell(inner, F + 0.16, 0, a, 49.45, 49.61)
+            }
+            if (crown < 0) {
+                for k in [0, 7] {
+                    object ColShell(inner + 0.4 * random(crown, k, 3), F + 0.04 - 0.4 * random(crown, k, 1),
+                        k * a / 8,
+                                    (k + 1) * a / 8, 48.2,
+                                    48.5 + 1.0 * noise((8 * crown - k) * 0.13, 3.3, 5.1) + 0.3 * random(crown, k,
+                                        2))
+                }
+            }
+        }
+        group {
+            for k in [0, 2] {
+                object ColBox(F + 0.17, F + 0.57, 44.2, 50, -0.20, 0.20) { rotate Y -(2 * k + 1) * a / 6 }
+            }
+        }
+    }
+}
+
+// What stands on a pier of the outer wall, its ground storey's face `R` out on the +X axis: the three orders'
+// columns and the attic's pilaster.
+primitive ColFacadePier(R) -> group {
+    return group {
+        object ColTuscanPier(R)
+        object ColIonicPier(R - 0.10, 12.57)
+        object ColCorinthianPier(R - 0.20, 24.37)
+        object ColPilaster(R - 0.30)
+    }
+}
+
+// The four storeys of the outer wall on an arc of radius `R` (its ground storey's face), `a` degrees wide about
+// the origin: the pier at azimuth 0 with its columns (or none, or one at each end, as `ends` is 0, 1 or 2) and
+// the arches in the middle.  A bay with a `big` window in the attic has none in the pedestal course under it.
+primitive ColFacade(R, a, ends = 1, big = 1, crown = 1) -> group {
+    inner = R - 2.65
+    F2 = R - 0.10
+    F3 = R - 0.20
+    F4 = R - 0.30
+    return group {
+        // The ground storey.
+        object ColArcade(R, inner, a, 0, 8.45, 4.41, 5.03)
+        object ColImpost(R, inner, a, 4.41, 5.03)
+        object ColEntablature(R, inner, a, 8.45, 1.99)
+        // The second.
+        object ColStylobate(F2, inner, a, 10.44, 2.13)
+        object ColArcade(F2, inner, a, 12.57, 20.40, 4.30, 16.92)
+        object ColImpost(F2, inner, a, 4.30, 16.92)
+        object ColEntablature(F2, inner, a, 20.40, 2.02)
+        // The third.
+        object ColStylobate(F3, inner, a, 22.42, 1.95)
+        object ColArcade(F3, inner, a, 24.37, 32.17, 4.42, 28.76)
+        object ColImpost(F3, inner, a, 4.42, 28.76)
+        object ColEntablature(F3, inner, a, 32.17, 2.00)
+        // The attic, its windows and the corbels the awning's masts stood in.
+        difference {
+            group {
+                object ColStylobate(F4, inner, a, 34.17, 2.61)
+                object ColShell(inner, F4, 0, a, 36.78, 46.01)
+            }
+            object ColBox(inner - 1, F4 + 1, 40.48, 43.15, -0.86, 0.86) { translate Y (big > 0 ? 0 : 100)
+                rotate Y -a / 2 }
+            object ColBox(inner - 1, F4 + 1, 35.30, 36.20, -0.65, 0.65) { translate Y (big > 0 ? 100 : 0)
+                rotate Y -a / 2 }
+        }
+        if (big > 0) {
+            difference {
+                object ColBox(F4 - 0.1, F4 + 0.05, 40.21, 43.42, -1.13, 1.13)
+                object ColBox(F4 - 1, F4 + 1, 40.48, 43.15, -0.86, 0.86)
+                rotate Y -a / 2
+            }
+        }
+        for k in [0, 2] {
+            object ColBox(F4 - 0.1, F4 + 0.50, 43.60, 44.20, -0.25, 0.25) { rotate Y -(2 * k + 1) * a / 6 }
+        }
+        object ColAtticTop(F4, inner, a, crown)
+        // What stands on the pier at each end.
+        if (ends >= 1) {
+            object ColFacadePier(R)
+        }
+        if (ends >= 2) {
+            object ColFacadePier(R) { rotate Y -a }
+        }
+    }
+}
+
+// -- The corridors -----------------------------------------------------------------------------------------------
+//
+// Behind the facade, two more rings of travertine piers: B, 7.67 to 9.77 m in from its face, and C, 14.03 to
+// 15.83, with a corridor between each ring and the next on each of three storeys (Desgodetz; Taylor and Cresy,
+// plates CXVI-CXXIV).  Their floors are the sills of the facade's arches.  On the second storey the inner
+// corridor is lower than the outer, with a mezzanine over it; above the third, the outer corridor's vault carries
+// the floor of the portico behind the attic, 36.2 m up, and ring C ends 31.5 m up in the parapet the wooden seats
+// rose from.
+
+// A barrel vault over a curved corridor between `r0` and `r1` out, springing at `spring`, filled to `top` (or,
+// under the seats, to `top` at `r0` and `top1` at `r1`).
+primitive ColVault(r0, r1, spring, top, a, top1 = -1) -> intersection {
+    t1 = top1 < 0 ? top : top1
+    h = (r1 - r0) / 2
+    m = r0 + h
+    k = 0.5523 * h
+    return intersection {
+        lathe {
+            path {
+                move to r0, spring
+                curve r0, spring + k, m - k, spring + h to m, spring + h
+                curve m + k, spring + h, r1, spring + k to r1, spring
+                line to r1, t1
+                line to r0, top
+                close
+            }
+        }
+        object ColShell(r0 - 0.05, r1 + 0.05, 0, a, spring - 0.05, max(top, t1) + 0.05)
+    }
+}
+
+// Rings B and C and the vaults over the corridors either side of B, on a bay `a` degrees wide of an arc whose
+// facade face is `R` out.  Each ring's arches stand on the facade's arch's middle line.
+primitive ColCorridors(R, a, door = 1) -> group {
+    rA = R - 2.65
+    rB1 = R - 7.67
+    rB0 = R - 9.77
+    rC1 = R - 14.03
+    rC0 = R - 15.83
+    wB = ColOpening(R - 8.7, a)
+    wC = ColOpening(R - 14.9, a)
+    return group {
+        difference {
+            object ColShell(rB0, rB1, 0, a, 0, 36.2)
+            object ColArchway(wB, 9.0 - wB / 2, rB0 - 1, rB1 + 1) { rotate Y -a / 2 }
+            object ColArchway(wB, 17.25 - wB / 2, rB0 - 1, rB1 + 1, 12.57) { rotate Y -a / 2 }
+            object ColArchway(wB, 30.4 - wB / 2, rB0 - 1, rB1 + 1, 24.37) { rotate Y -a / 2 }
+        }
+        difference {
+            object ColShell(rC0, rC1, 0, a, 0, 31.5)
+            object ColArchway(wC, 7.30 - wC / 2, rC0 - 1, rC1 + 1) { rotate Y -a / 2 }
+            object ColArchway(wC, 17.25 - wC / 2, rC0 - 1, rC1 + 1, 12.57) { rotate Y -a / 2 }
+            object ColBox(rC0 - 1, rC1 + 1, 24.37, 27.30, -0.70, 0.70) { translate Y (door > 0 ? 0 : 100)
+                rotate Y -a / 2 }
+            object ColBox(rC0 - 1, rC1 + 1, 25.60, 26.70, -0.55, 0.55) { translate Y (door > 0 ? 100 : 0)
+                rotate Y -a / 2 }
+        }
+        // A door's cornice.
+        if (door > 0) {
+            object ColBox(rC0 - 0.25, rC0 + 0.1, 27.30, 27.55, -1.0, 1.0) { rotate Y -a / 2 }
+        }
+        object ColVault(rB1, rA, 9.00, 12.57, a)
+        object ColVault(rB1, rA, 20.45, 24.37, a)
+        object ColVault(rB1, rA, 31.00, 36.20, a)
+        object ColVault(rC1, rB0, 9.00, 12.57, a)
+        object ColVault(rC1, rB0, 17.25, 20.40, a)
+        object ColVault(rC1, rB0, 21.60, 24.37, a)
+        object ColVault(rC1, rB0, 30.97, 33.60, a)
+    }
+}
+
+// -- The cavea ---------------------------------------------------------------------------------------------------
+//
+// Inward of ring C the seats rest on four more rings and the radial walls between them: D, 29.16 to 30.35 m in
+// from the facade's face; E, 34.76 to 35.95; F, 42.87 to 44.06; and G, the wall behind the podium, 47.59 to
+// 50.75. Between D and E runs the third corridor, its vault 12.3 m high; between F and G the fourth, low and
+// paved with marble.  Between C and D and between E and F, a radial wall from every pier encloses the stairs.
+//
+// The marble seats were 17 inches high and 2 feet 5 inches deep, 48 rows over 116 feet (Taylor and Cresy): here
+// 47 steps of 0.431 m by 0.743, from the podium 4.1 m up at the back of ring G to the floor of the third storey
+// at ring C.  Three of them are the podium's back, three the back of each walkway and the last two the walkway
+// along ring C.  The tiers are eight rows, fifteen and fourteen, each walkway's back 1.29 m high, the vomitoria
+// opening on to the walkways through the three rows above them and under the rows behind.
+
+ColRise = 0.431277
+ColTread = 0.742979
+
+// How high a step's edge stands `d` meters in from the facade's face.
+function ColNose(d) -> number { return 4.1 + (50.75 - d) * ColRise / ColTread }
+
+// The seats' steps outward from the back of the podium, as an SVG path's relative moves; and an aisle's, each step
+// two, and each tier's back three.
+ColStep = 'v 0.431277 h 0.742979 '
+ColStep2 = ColStep + ColStep
+ColStep4 = ColStep2 + ColStep2
+ColStep8 = ColStep4 + ColStep4
+ColWalkway = 'v 0.431277 h 2.228937 v 1.293831 h 0.742979 '
+ColSteps = 'h 1.485957 v 1.293831 h 0.742979 ' + ColStep4 + ColStep2 + ColStep + ColWalkway + ColStep8 + ColStep4 +
+           ColStep2 + ColWalkway + ColStep8 + ColStep4 + ColStep + 'v 0.862553 h 1.485957 '
+ColAisleStep = 'v 0.215639 h 0.371489 v 0.215639 h 0.371489 '
+ColAisleStep2 = ColAisleStep + ColAisleStep
+ColAisleStep4 = ColAisleStep2 + ColAisleStep2
+ColAisleStep8 = ColAisleStep4 + ColAisleStep4
+ColAisleBack = 'v 0.431277 h 0.247660 v 0.431277 h 0.247660 v 0.431277 h 0.247660 '
+ColAisleWalkway = 'v 0.215639 h 0.371489 v 0.215639 h 1.857447 ' + ColAisleBack
+ColAisleSteps = 'h 1.485957 ' + ColAisleBack + ColAisleStep4 + ColAisleStep2 + ColAisleStep + ColAisleWalkway +
+                ColAisleStep8 + ColAisleStep4 + ColAisleStep2 + ColAisleWalkway + ColAisleStep8 + ColAisleStep4 +
+                ColAisleStep + 'v 0.431277 h 0.742979 v 0.431277 h 0.742979 '
+
+// Everything under the line `y0` high at `x0` along +X, rising `s` a meter.
+primitive ColUnder(x0, y0, s) -> cube {
+    return cube { scale [400, 100, 400]  translate Y -100  rotate Z toDegrees(atan(s))  translate [x0, y0, 0] }
+}
+
+// Ring D's arches go in pairs, two 7.8 m high and two 5.9 with a small window over each, mirrored about both axes
+// (read off the ring as it stands): whether bay `j` of the quarter has a tall one.
+function ColTall(j) -> number {
+    return j < 1 || j == 3 || j == 4 || j == 7 || j == 8 || j == 11 || j == 12 || j == 15 || j > 17 ? 1 : 0
+}
+
+// Ring D over bay `j`, up to `top`.
+primitive ColRingD(R, a, j, top) -> difference {
+    w = (j < 0 ? 0.84 : 0.62) * (R - 29.75) * (a degrees)
+    crown = ColTall(j) > 0 ? 7.8 : 5.9
+    return difference {
+        object ColShell(R - 30.35, R - 29.16, 0, a, 0, top)
+        object ColArchway(w, crown - w / 2, R - 31.4, R - 28.1) { rotate Y -a / 2 }
+        object ColBox(R - 31.4, R - 28.1, 7.9, 9.3, -0.55, 0.55) {
+            translate Y (ColTall(j) > 0 ? 100 : 0)  rotate Y -a / 2
+        }
+    }
+}
+
+// The cavea on a bay `a` degrees wide of an arc whose facade face is `R` out: the seats, rings D to G, the radial
+// wall at the bay's pier and the vaults of the third and fourth corridors.  A bay either opens its vomitoria
+// (`vom`) or has an aisle up its middle: each wedge of seats spans two bays, a vomitorium in its middle.
+primitive ColCavea(R, a, vom = 0, j = 0) -> group {
+    rin = R - 50.75
+    s = ColRise / ColTread
+    m = a / 2
+    shut = vom > 0 ? 0 : 100
+    open = vom > 0 ? 100 : 0
+    return group {
+        difference {
+            intersection {
+                lathe { path { svg 'M ' + rin + ' 1.8 V 4.1 ' + ColSteps + 'V 22.07 L ' + rin + ' 1.8 Z' } }
+                object ColShell(rin - 0.01, R - 15.82, 0, a, 0, 25)
+            }
+            object ColBox(R - 41.10, R - 36.0, 8.844, 11.044, -0.9, 0.9) { translate Y shut  rotate Y -m }
+            object ColBox(R - 27.73, R - 21.4, 16.607, 18.807, -0.9, 0.9) { translate Y shut  rotate Y -m }
+            object ColBox(rin - 1, R - 15.8, 4.11, 30, -0.65, 0.65) { translate Y open  rotate Y -m }
+        }
+        if (vom == 0) {
+            intersection {
+                lathe { path { svg 'M ' + rin + ' 1.8 V 4.1 ' + ColAisleSteps + 'V 22.07 L ' + rin + ' 1.8 Z' } }
+                object ColShell(rin - 0.01, R - 15.82, 0, a, 0, 25)
+                object ColBox(rin - 1, R - 15.8, 0, 30, -0.65, 0.65) { rotate Y -m }
+            }
+        }
+        // The rings, each up into the seats.
+        object ColRingD(R, a, j, ColNose(29.16) - 1.2)
+        difference {
+            object ColShell(R - 35.95, R - 34.76, 0, a, 0, ColNose(34.76) - 1.2)
+            object ColArchway(2.2, 2.9, R - 37.0, R - 33.7) { rotate Y -m }
+        }
+        difference {
+            object ColShell(R - 44.06, R - 42.87, 0, a, 0, ColNose(42.87) - 1.2)
+            object ColArchway(2.0, 2.4, R - 45.1, R - 41.8) { rotate Y -m }
+        }
+        object ColShell(rin, R - 47.59, 0, a, 0, 4.1)
+        // The radial walls between C and D and between E and F, under the seats.
+        intersection {
+            group {
+                object ColBox(R - 29.2, R - 15.8, 0, 30, -0.45, 0.45)
+                object ColBox(R - 42.9, R - 35.9, 0, 30, -0.45, 0.45)
+            }
+            object ColUnder(rin, 2.9, s)
+        }
+        // The vaults of the third corridor, 12.3 m high, and of the fourth.
+        object ColVault(R - 34.76, R - 30.35, 10.1, ColNose(34.76) - 1.2, a, ColNose(30.35) - 1.2)
+        object ColVault(R - 47.59, R - 44.06, 3.0, ColNose(47.59) - 1.2, a, ColNose(44.06) - 1.2)
+        // The vomitoria's landings.
+        if (vom > 0) {
+            object ColBox(R - 40.9, R - 36.0, 8.434, 8.840, -0.95, 0.95) { rotate Y -m }
+            object ColBox(R - 27.5, R - 21.4, 16.197, 16.603, -0.95, 0.95) { rotate Y -m }
+        }
+        // The paving, under all.
+        object ColShell(rin, R, 0, a, -0.38, 0)
+    }
+}
+
+// -- The top of the cavea ----------------------------------------------------------------------------------------
+//
+// Over ring C a cornice and a parapet, and behind them the upper seats, eleven rows of wood up to the colonnade
+// that stood on ring B's line, its lean-to roof reaching back to the attic (Taylor and Cresy, plate CXXIII, the
+// colonnade restored from fragments found on the spot).
+
+// The colonnade's columns, 8 m of granite on a marble base with a marble capital, about their own axis.
+ColPorticoColumn = lathe {
+    path {
+        move to 0, 0
+        line to 0.52, 0
+        line to 0.52, 0.14
+        curve 0.56, 0.17, 0.55, 0.26 to 0.46, 0.28
+        line to 0.40, 0.32
+        curve 0.40, 3.0, 0.38, 5.8 to 0.34, 7.10
+        line to 0.38, 7.13
+        line to 0.38, 7.20
+        curve 0.44, 7.40, 0.50, 7.70 to 0.56, 7.88
+        line to 0.56, 8.0
+        line to 0, 8.0
+    }
+}
+
+// The top of the cavea on a bay `a` degrees wide of an arc whose facade face is `R` out.
+primitive ColSummum(R, a) -> group {
+    rC = R - 15.83
+    return group {
+        // Ring C's cornice and parapet.
+        intersection {
+            lathe {
+                path {
+                    move to rC + 1.8, 31.5
+                    line to rC - 0.35, 31.5
+                    line to rC - 0.35, 31.72
+                    line to rC - 0.1, 31.80
+                    line to rC - 0.1, 32.95
+                    line to rC + 0.45, 32.95
+                    line to rC + 0.45, 31.93
+                    line to rC + 1.8, 31.93
+                    close
+                }
+            }
+            object ColShell(rC - 0.5, rC + 2, 0, a, 31, 33.2)
+            material RomeMarble
+        }
+        // The wooden seats.
+        intersection {
+            lathe {
+                path {
+                    svg 'M ' + (rC + 0.45) +
+                        ' 31.5 V 31.93 h 0.62 v 0.43 h 0.62 v 0.43 h 0.62 v 0.43 h 0.62 v 0.43 ' +
+                        'h 0.62 v 0.43 h 0.62 v 0.43 h 0.62 v 0.43 h 0.62 v 0.43 h 0.62 v 0.43 h 0.62 v 0.43 ' +
+                        'h 0.62 ' +
+                        'V 33.6 H ' + (rC + 1.8) + ' V 31.5 Z'
+                }
+            }
+            object ColShell(rC + 0.44, R - 9.0, 0, a, 31, 37)
+            material RomeWood
+        }
+        // The colonnade, its entablature and roof.
+        object ColPorticoColumn { translate X R - 8.72  material RomeGranite }
+        intersection {
+            lathe {
+                path {
+                    move to R - 9.4, 44.2
+                    line to R - 8.0, 44.2
+                    line to R - 8.0, 44.75
+                    line to R - 2.65, 47.2
+                    line to R - 2.65, 47.6
+                    line to R - 8.0, 45.15
+                    line to R - 9.55, 45.15
+                    line to R - 9.55, 44.85
+                    line to R - 9.4, 44.75
+                    close
+                }
+            }
+            object ColShell(R - 9.6, R - 2.6, 0, a, 44, 48)
+            material RomeTile
+        }
+    }
+}
+
+// -- Dressed for the games ---------------------------------------------------------------------------------------
+//
+// As the coins of Titus show it: a statue in every arch of the second and third storeys, standing on the
+// pedestals whose stumps Taylor and Cresy found in arches 30 and 33; a gilded shield on the attic over every bay
+// without a big window; and the velarium, the linen awning the sailors of the fleet worked from 240 masts
+// standing in the attic's corbels.  How it hung is not known: here it is a sheet sagging from the top of the
+// attic toward a ring rope over the edge of the arena, on three ropes a bay, drawn in as far as `awning` says
+// (one covers the seats).
+
+// A draped figure 3 m high, standing on the origin facing +X, its right arm lowered or (`raised`) holding a spear.
+primitive ColStatue(raised = 0) -> group {
+    return group {
+        lathe {
+            path {
+                move to 0, 0
+                line to 0.27, 0
+                curve 0.27, 0.35, 0.21, 0.70 to 0.19, 1.00
+                curve 0.21, 1.20, 0.23, 1.32 to 0.25, 1.42
+                curve 0.18, 1.50, 0.08, 1.50 to 0.06, 1.54
+                line to 0, 1.54
+            }
+            scale [0.85, 1, 1]
+        }
+        sphere { scale [0.10, 0.125, 0.10]  translate Y 1.66 }
+        tube { discontinuous  radius 0.05 at [0, 1.40, 0.24]  radius 0.045 at [0.18, 1.12, 0.29]
+            radius 0.04 at [0.34, 1.10, 0.20] }
+        if (raised > 0) {
+            tube { discontinuous  radius 0.05 at [0, 1.40, -0.24]  radius 0.045 at [0.05, 1.70, -0.32]
+                radius 0.04 at [0.08, 2.02, -0.30] }
+            cylinder { min Y 0  max Y 2.6  scale [0.025, 1, 0.025]  translate [0.08, 0, -0.30] }
+        } else {
+            tube { discontinuous  radius 0.05 at [0, 1.40, -0.24]  radius 0.045 at [0.02, 1.08, -0.28]
+                radius 0.04 at [0.05, 0.84, -0.24] }
+        }
+        scale 1.3
+    }
+}
+
+// The dressing of a bay `a` degrees wide of an arc whose facade face is `R` out: its statues, its shield (unless
+// the attic has a `big` window), its three masts and its share of the awning.
+primitive ColDressing(R, a, big, awning) -> group {
+    F2 = R - 0.10
+    F3 = R - 0.20
+    F4 = R - 0.30
+    // How far in the cloth is drawn, on the ropes' own curve.
+    ca = cos(a degrees)
+    sa = sin(a degrees)
+    k = 4 / 3 * tan((a / 4) degrees)
+    c0 = R - 3
+    c3 = R - 3 - 42 * awning
+    c1 = c0 - 14 * awning
+    c2 = c3 + 14 * awning
+    e0 = 49.3
+    e3 = pow(1 - awning, 2) * 49.3 + 2 * awning * (1 - awning) * 42.15 + awning * awning * 40.0
+    e1 = e0 - 7.15 * awning * 2 / 3
+    e2 = e3 + (49.3 - 7.15 * awning - e3) * 2 / 3
+    return group {
+        group {
+            object ColBox(F2 - 1.6, F2 - 0.4, 12.57, 13.57, -0.6, 0.6)
+            object ColStatue(0) { translate [F2 - 1.0, 13.57, 0] }
+            object ColBox(F3 - 1.6, F3 - 0.4, 24.37, 25.37, -0.6, 0.6)
+            object ColStatue(1) { translate [F3 - 1.0, 25.37, 0] }
+            rotate Y -a / 2
+            material RomeMarble
+        }
+        if (big == 0) {
+            group {
+                sphere { scale [0.12, 1.1, 1.1]  translate [F4, 41.8, 0] }
+                sphere { scale [0.12, 0.28, 0.28]  translate [F4 + 0.1, 41.8, 0] }
+                rotate Y -a / 2
+                material RomeGilt
+            }
+        }
+        for k in [0, 2] {
+            group {
+                cylinder { min Y 44.2  max Y 57  scale [0.17, 1, 0.17]  translate X F4 + 0.2  material RomeWood }
+                strand {
+                    width 0.07 at [F4 + 0.2, 56.8, 0]
+                    width 0.07 at [R - 0.3, 49.9, 0]
+                    width 0.07 at [R - 3.0, 49.53, 0]
+                    width 0.07 at [R - 13.5, 46.12, 0]
+                    width 0.07 at [R - 24.0, 43.48, 0]
+                    width 0.07 at [R - 34.5, 41.5, 0]
+                    width 0.07 at [R - 45.0, 40.15, 0]
+                    material RomeRope
+                }
+                rotate Y -(2 * k + 1) * a / 6
+            }
+        }
+        strand {
+            width 0.12 at [R - 45, 40.15, 0]
+            width 0.12 at [(R - 45) * cos(a degrees), 40.15, (R - 45) * sin(a degrees)]
+            material RomeRope
+        }
+        if (awning > 0) {
+            // One cloth a bay, sagging between the ring of rope and the masts: a patch, its radial curve the same
+            // as the ropes', its other an arc.
+            patch {
+                points
+                    [c0, e0, 0], [c0, e0, c0 * k],
+                    [c0 * (ca + k * sa), e0, c0 * (sa - k * ca)], [c0 * ca, e0, c0 * sa],
+                    [c1, e1, 0], [c1, e1, c1 * k],
+                    [c1 * (ca + k * sa), e1, c1 * (sa - k * ca)], [c1 * ca, e1, c1 * sa],
+                    [c2, e2, 0], [c2, e2, c2 * k],
+                    [c2 * (ca + k * sa), e2, c2 * (sa - k * ca)], [c2 * ca, e2, c2 * sa],
+                    [c3, e3, 0], [c3, e3, c3 * k],
+                    [c3 * (ca + k * sa), e3, c3 * (sa - k * ca)], [c3 * ca, e3, c3 * sa]
+                uSteps 4  vSteps 2
+                material RomeLinen
+            }
+        }
+    }
+}
+
+// A whole bay, from the facade in through ring C.
+primitive ColBay(R, a, ends = 1, big = 1, dressed = 0, awning = 0, j = 0) -> group {
+    return group {
+        object ColFacade(R, a, ends, big)
+        object ColCorridors(R, a, 1 - big)
+        object ColCavea(R, a, 1 - big, j)
+        object ColSummum(R, a)
+        if (dressed > 0) {
+            object ColDressing(R, a, big, awning)
+        }
+    }
+}
+
+// -- The arena ---------------------------------------------------------------------------------------------------
+//
+// The arena is the survey's innermost curve, 79.28 by 45.48 m (Trevisan), taken here as an ellipse.  Its wall
+// stands 4.1 m to the podium, whose front is capped by a cornice and a parapet, with a gate through it at each
+// end of the long axis.  Under the arena floor lay the hypogeum, 6.1 m deep (Lanciani's plan): a ring of cells
+// under its edge, two curved walls within that, and straight walls along the long axis between them, every wall
+// pierced by doors.
+
+RomeArenaA = 39.64
+RomeArenaB = 22.74
+
+// Places on arcs of the plan, and their cubics' handles, in plan coordinates (x east, z north).
+function ColPX(cx, r, a) -> number { return cx + r * cos(a degrees) }
+function ColPZ(cz, r, a) -> number { return cz + r * sin(a degrees) }
+function ColQX(cx, r, a, k) -> number { return cx + r * cos(a degrees) - k * r * sin(a degrees) }
+function ColQZ(cz, r, a, k) -> number { return cz + r * sin(a degrees) + k * r * cos(a degrees) }
+
+// An ellipse `ea` by `eb` about the middle, from `y0` to `y1`.
+primitive ColEllipse(ea, eb, y0, y1) -> extrusion {
+    k = 0.552285
+    return extrusion {
+        path {
+            move to ea, 0
+            curve ea, k * eb, k * ea, eb to 0, eb
+            curve -k * ea, eb, -ea, k * eb to -ea, 0
+            curve -ea, -k * eb, -k * ea, -eb to 0, -eb
+            curve k * ea, -eb, ea, -k * eb to ea, 0
+            close
+        }
+        min Y y0  max Y y1
+    }
+}
+
+// The plan's oval drawn in `d` meters from the facade's face, from `y0` to `y1`: eight arcs as twelve cubics.
+primitive ColOval(d, y0, y1) -> extrusion {
+    r1 = RomeR1 - d
+    r2 = RomeR2 - d
+    r3 = RomeR3 - d
+    t1 = RomeT1
+    t2 = RomeT2
+    k1 = 4 / 3 * tan((t1 / 4) degrees)
+    k2 = 4 / 3 * tan(((t2 - t1) / 4) degrees)
+    k3 = 4 / 3 * tan(((90 - t2) / 4) degrees)
+    c1 = RomeC1
+    x2 = RomeC2X
+    z2 = RomeC2Z
+    c3 = RomeC3
+    return extrusion {
+        path {
+            move to c1 + r1, 0
+            curve ColQX(c1, r1, 0, k1), ColQZ(0, r1, 0, k1), ColQX(c1, r1, t1, -k1), ColQZ(0, r1, t1, -k1)
+                to ColPX(c1, r1, t1), ColPZ(0, r1, t1)
+            curve ColQX(x2, r2, t1, k2), ColQZ(-z2, r2, t1, k2), ColQX(x2, r2, t2, -k2), ColQZ(-z2, r2, t2, -k2)
+                to ColPX(x2, r2, t2), ColPZ(-z2, r2, t2)
+            curve ColQX(0, r3, t2, k3), ColQZ(-c3, r3, t2, k3), ColQX(0, r3, 90, -k3), ColQZ(-c3, r3, 90, -k3)
+                to 0, r3 - c3
+            curve ColQX(0, r3, 90, k3), ColQZ(-c3, r3, 90, k3), ColQX(0, r3, 180 - t2, -k3),
+                ColQZ(-c3, r3, 180 - t2, -k3) to ColPX(0, r3, 180 - t2), ColPZ(-c3, r3, 180 - t2)
+            curve ColQX(-x2, r2, 180 - t2, k2), ColQZ(-z2, r2, 180 - t2, k2), ColQX(-x2, r2, 180 - t1, -k2),
+                ColQZ(-z2, r2, 180 - t1, -k2) to ColPX(-x2, r2, 180 - t1), ColPZ(-z2, r2, 180 - t1)
+            curve ColQX(-c1, r1, 180 - t1, k1), ColQZ(0, r1, 180 - t1, k1), ColQX(-c1, r1, 180, -k1),
+                ColQZ(0, r1, 180, -k1) to -c1 - r1, 0
+            curve ColQX(-c1, r1, 180, k1), ColQZ(0, r1, 180, k1), ColQX(-c1, r1, 180 + t1, -k1),
+                ColQZ(0, r1, 180 + t1, -k1) to ColPX(-c1, r1, 180 + t1), ColPZ(0, r1, 180 + t1)
+            curve ColQX(-x2, r2, 180 + t1, k2), ColQZ(z2, r2, 180 + t1, k2), ColQX(-x2, r2, 180 + t2, -k2),
+                ColQZ(z2, r2, 180 + t2, -k2) to ColPX(-x2, r2, 180 + t2), ColPZ(z2, r2, 180 + t2)
+            curve ColQX(0, r3, 180 + t2, k3), ColQZ(c3, r3, 180 + t2, k3), ColQX(0, r3, 270, -k3),
+                ColQZ(c3, r3, 270, -k3) to 0, c3 - r3
+            curve ColQX(0, r3, 270, k3), ColQZ(c3, r3, 270, k3), ColQX(0, r3, 360 - t2, -k3),
+                ColQZ(c3, r3, 360 - t2, -k3) to ColPX(0, r3, 360 - t2), ColPZ(c3, r3, 360 - t2)
+            curve ColQX(x2, r2, 360 - t2, k2), ColQZ(z2, r2, 360 - t2, k2), ColQX(x2, r2, 360 - t1, -k2),
+                ColQZ(z2, r2, 360 - t1, -k2) to ColPX(x2, r2, 360 - t1), ColPZ(z2, r2, 360 - t1)
+            curve ColQX(c1, r1, 360 - t1, k1), ColQZ(0, r1, 360 - t1, k1), ColQX(c1, r1, 360, -k1),
+                ColQZ(0, r1, 360, -k1) to c1 + r1, 0
+            close
+        }
+        min Y y0  max Y y1
+    }
+}
+
+// The podium, from the back of ring G to the arena wall, standing on the hypogeum's floor; its cornice and
+// parapet; a gate through it at each end.
+primitive ColPodium() -> group {
+    ea = RomeArenaA
+    eb = RomeArenaB
+    return group {
+        difference {
+            object ColOval(50.74, -6.1, 4.1)
+            object ColEllipse(ea, eb, -7, 5)
+            object ColBox(ea - 1, ea + 5, -0.1, 3.4, -2.0, 2.0)
+            object ColBox(-ea - 5, -ea + 1, -0.1, 3.4, -2.0, 2.0)
+        }
+        difference {
+            group {
+                object ColEllipse(ea + 0.04, eb + 0.04, 3.50, 3.70)
+                object ColEllipse(ea - 0.18, eb - 0.18, 3.70, 3.95)
+                object ColEllipse(ea - 0.26, eb - 0.26, 3.95, 4.10)
+            }
+            object ColEllipse(ea - 0.01, eb - 0.01, 3, 5)
+            object ColBox(ea - 1, ea + 5, -0.1, 4.5, -2.0, 2.0)
+            object ColBox(-ea - 5, -ea + 1, -0.1, 4.5, -2.0, 2.0)
+        }
+        difference {
+            object ColEllipse(ea + 0.55, eb + 0.55, 4.1, 5.2)
+            object ColEllipse(ea + 0.05, eb + 0.05, 4, 6)
+        }
+    }
+}
+
+// How high a wall of the hypogeum stands at one place: to the arena's planks, or worn down as it is today
+// (`worn`).
+function ColHypTop(worn, key, k) -> number {
+    return worn > 0 ? -0.3 - 0.35 * random(key, k) - (random(key, k, 1) > 0.9 ? 1.6 * random(key, k, 2) : 0) : -0.4
+}
+
+// The same of a cross wall between two of them, which stand lower.
+function ColHypCross(worn, key, k) -> number {
+    return worn > 0 ? (random(key, k, 1) > 0.85 ? -3.6 : -0.9 - 1.6 * random(key, k)) : -0.4
+}
+
+// A straight wall of the hypogeum along the long axis at `z`, from -`reach` to `reach`, a door through every
+// third length.
+primitive ColHypWall(z, reach, worn, key) -> group {
+    n = floor(2 * reach / 2.3)
+    d = 2 * reach / n
+    return group {
+        for k in [0, n - 1] {
+            object ColBlock(-reach + k * d, -reach + (k + 1) * d, mod(k, 3) == 1 ? -3.4 : -6.2, ColHypTop(worn,
+                key, k),
+                          -0.36, 0.36)
+        }
+        translate Z z
+    }
+}
+
+// A curved wall of it, an ellipse `ea` by `eb` in 56 lengths.
+primitive ColHypCurve(ea, eb, worn, key) -> group {
+    return group {
+        for k in [0, 55] {
+            x0 = ea * cos((k * 360 / 56) degrees)
+            z0 = eb * sin((k * 360 / 56) degrees)
+            x1 = ea * cos(((k + 1) * 360 / 56) degrees)
+            z1 = eb * sin(((k + 1) * 360 / 56) degrees)
+            long = sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0))
+            object ColBlock(-long / 2 - 0.05, long / 2 + 0.05, mod(k, 7) == 3 ? -3.4 : -6.2, ColHypTop(worn, key,
+                k), -0.36, 0.36) {
+                rotate Y -toDegrees(atan2(z1 - z0, x1 - x0))
+                translate [(x0 + x1) / 2, 0, (z0 + z1) / 2]
+            }
+        }
+    }
+}
+
+// The hypogeum, 6.1 m deep under the arena, its walls placed from above: a passage down the middle 3.7 m wide;
+// either side of it two pairs of walls, cross walls between each pair where the lifts ran; and round those three
+// curved walls and the ring of cells under the arena's edge.  Whole, or (`worn`) as it stands open today.
+primitive ColHypogeum(worn = 0) -> group {
+    ea = RomeArenaA
+    eb = RomeArenaB
+    return group {
+        object ColEllipse(ea + 0.1, eb + 0.1, -6.5, -6.1)
+        for side in [0, 1] {
+            s = 2 * side - 1
+            object ColHypWall(s * 2.2, 28, worn, 10 + side)
+            object ColHypWall(s * 5.3, 28, worn, 20 + side)
+            object ColHypWall(s * 8.6, 21, worn, 30 + side)
+            object ColHypWall(s * 11.2, 21, worn, 40 + side)
+            for k in [0, 21] {
+                object ColBlock(-24.4 + k * 2.3, -24.0 + k * 2.3, -6.2, ColHypCross(worn, 50 + side, k), 2.3,
+                    5.2) {
+                    scale [1, 1, s]
+                }
+            }
+            for k in [0, 16] {
+                object ColBlock(-18.6 + k * 2.3, -18.2 + k * 2.3, -6.2, ColHypCross(worn, 60 + side, k), 8.7,
+                    11.1) {
+                    scale [1, 1, s]
+                }
+            }
+        }
+        object ColHypCurve(ea - 7.7, eb - 7.7, worn, 71)
+        object ColHypCurve(ea - 5.0, eb - 5.0, worn, 72)
+        object ColHypCurve(ea - 2.6, eb - 2.6, worn, 73)
+        intersection {
+            group {
+                for k in [0, 39] {
+                    object ColBlock(0, 60, -6.2, -0.4, -0.45, 0.45) { rotate Y -(k + 0.5) * 9 }
+                }
+            }
+            difference {
+                object ColEllipse(ea + 0.05, eb + 0.05, -6.3, 0)
+                object ColEllipse(ea - 2.6, eb - 2.6, -7, 1)
+            }
+        }
+    }
+}
+
+// -- As it stands today ------------------------------------------------------------------------------------------
+//
+// What stands was measured bay by bay from aerial photographs taken in September 2021 (Kasa Fue, Wikimedia
+// Commons, CC BY-SA 4.0), through cameras fitted to the plan above, with one by Aeroshot.it and one of the east
+// buttress by Paolo Villa; none of them is reproduced here.  **Bays are numbered 0 to 79 counterclockwise from
+// the east axis**: bay b runs from pier b to pier b + 1, so arches XX to LVII are bays 0 to 38 but the north
+// axis's, which is 19; the west axis is bay 39, the south 59 and the east 79.
+//
+// The outer ring stands from arch XXIII to LIV (bays 3 to 35), the first two of its arches bricked up behind
+// Stern's buttress of 1807, a raking wall of brick; at the other end Valadier's of 1826 carries the arches on in
+// brick, three on the ground, two over them and one over those.  Round the south both outer rings are gone, and
+// the outside of the building is ring C, raised in brick about 30 m high.  The seats are gone but for the
+// concrete some of them lay on.
+
+// The stuff of the ruin, a different piece of it for each bay `b`: a material is read in the space it is given in,
+// which for these is the bay's own, X out from the arc's center and Z along the wall; a wall drawn on its side and
+// turned up has its height along Z, and its brick is laid `lying` 90 degrees over.
+
+// Roman brick, weathered: patched, stained and bleached.
+primitive RomeBrickOf(b, lying = 0) -> material {
+    return material blend facing {
+        [0.80, material {
+            pigment layer {
+                bozo {
+                    [0, [0.12, 0.12, 0.12, 0.55], 0.35, [0.12, 0.12, 0.12, 0], 0.72, [0.61, 0.68, 0.74, 0],
+                     1, [0.61, 0.68, 0.74, 0.65]]
+                    scale [0.9, 2.6, 0.9]  translate [13 * b, 0, 17 * b]  rotate X lying
+                },
+                granite {
+                    [0, [0.26, 0.17, 0.11, 0.5], 0.40, [0.26, 0.17, 0.11, 0.1], 0.55, [0.66, 0.52, 0.40, 0.1],
+                     1, [0.66, 0.52, 0.40, 0.55]]
+                    scale [3.2, 1.6, 3.2]  translate [31 * b, 0, 7 * b]  rotate X lying
+                },
+                planks {
+                    plank size [0.30, 0.055, 1000]  seam size 0.012
+                    warp { X { z + x + 5 * b } Y { y } Z { 0 } }
+                    [0, [0.32, 0.29, 0.26], 0.5, [0.40, 0.26, 0.16], 0.7, [0.54, 0.38, 0.26], 0.9, [0.58, 0.46,
+                        0.36],
+                     1, [0.47, 0.43, 0.40]]
+                    rotate X lying
+                }
+            }
+            normal granite { depth 0.08  scale 1.2 }
+            specular 0.02  shininess 4
+        },
+         0.92, material {
+             pigment granite {
+                 [0, [0.31, 0.26, 0.20], 0.45, [0.50, 0.42, 0.34], 0.6, [0.58, 0.50, 0.41], 1, [0.38, 0.32, 0.26]]
+                 scale 1.3  translate [9 * b, 0, 5 * b]
+             }
+             specular 0.01  shininess 4
+         }]
+    }
+}
+
+// The restorers' brick of 1807 and 1826, paler and more even.
+primitive RomeNewBrick(lying = 0) -> material {
+    return material {
+        pigment layer {
+        bozo {
+            [0, [0.24, 0.20, 0.20, 0.35], 0.4, [0.24, 0.20, 0.20, 0], 1, [0.84, 0.80, 0.80, 0.3]]
+            scale [1.5, 4, 1.5]  rotate X lying
+        },
+        planks {
+            plank size [0.30, 0.055, 1000]  seam size 0.012
+            warp { X { z + x } Y { y } Z { 0 } }
+            [0, [0.51, 0.44, 0.42], 0.5, [0.63, 0.49, 0.44], 1, [0.78, 0.65, 0.60]]
+            rotate X lying
+        }
+    }
+    specular 0.02  shininess 4
+    }
+}
+
+// Roman concrete: lumps of tufa in gray mortar, worn round.
+primitive RomeRubbleOf(b, sx = 1, sz = 1) -> material {
+    return material {
+        pigment layer {
+            bozo {
+                [0, [0.18, 0.17, 0.14, 0.6], 0.4, [0.18, 0.17, 0.14, 0], 0.7, [0.73, 0.66, 0.59, 0], 1, [0.73,
+                    0.66, 0.59, 0.6]]
+                scale [1.7 / sx, 1.7, 1.7 / sz]  translate [19 * b, 0, 11 * b]
+            },
+            // Weeds in its hollows.
+            bozo {
+                [0, [0.20, 0.21, 0.10, 0.6], 0.18, [0.20, 0.21, 0.10, 0.25], 0.27, [0.20, 0.22, 0.08, 0]]
+                scale [0.9 / sx, 0.9, 0.9 / sz]  translate [5 * b, 3, 23 * b]
+            },
+            granite {
+                [0, [0.31, 0.26, 0.22], 0.4, [0.52, 0.45, 0.39], 0.6, [0.62, 0.54, 0.48], 1, [0.39, 0.33, 0.29]]
+                scale [1.1 / sx, 1.1, 1.1 / sz]  translate [7 * b, 0, 3 * b]
+            }
+        }
+        normal granite { depth 0.2  scale [1.8 / sx, 1.8, 1.8 / sz] }
+        specular 0.01  shininess 4
+    }
+}
+
+// The hypogeum's tufa and brick, brown and damp, its walls' tops broken down to the rubble inside them.
+RomeTufa = material blend facing {
+    [0.80, material {
+        pigment layer {
+            bozo {
+                [0, [0.13, 0.11, 0.07, 0.6], 0.4, [0.13, 0.11, 0.07, 0], 0.7, [0.56, 0.47, 0.37, 0],
+                 1, [0.56, 0.47, 0.37, 0.6]]
+                scale 2.1
+            },
+            planks {
+                plank size [0.48, 0.24, 1000]  seam size 0.025
+                warp { X { x + z } Z { 0 } }
+                [0, [0.20, 0.16, 0.12], 0.5, [0.34, 0.25, 0.17], 0.75, [0.46, 0.35, 0.25], 1, [0.52, 0.43, 0.33]]
+            }
+        }
+        specular 0.02  shininess 4
+    },
+     0.92, material {
+        pigment layer {
+            // Weeds along them.
+            bozo {
+                [0, [0.20, 0.21, 0.10, 0.7], 0.24, [0.20, 0.21, 0.10, 0.3], 0.34, [0.20, 0.22, 0.08, 0]]
+                scale 0.9
+            },
+            granite {
+                [0, [0.24, 0.19, 0.14], 0.4, [0.42, 0.34, 0.26], 0.6, [0.52, 0.44, 0.35], 1, [0.31, 0.25, 0.19]]
+                scale 0.8
+            }
+        }
+        normal granite { depth 0.2  scale 1.2 }
+        specular 0.01  shininess 4
+    }]
+}
+
+// Travertine that lost the iron clamps between its blocks to the Middle Ages: courses of blocks each of its own
+// shade, rain down their faces, and holes dug at the joints.
+primitive RomeStoneOf(b) -> material {
+    return material blend facing {
+        [0.80, material {
+            pigment layer {
+                bozo {
+                    [0, [0.19, 0.16, 0.14, 0.65], 0.30, [0.19, 0.16, 0.14, 0.2], 0.45, [0.19, 0.16, 0.14, 0]]
+                    scale [0.8, 5, 0.8]  translate [23 * b, 0, 29 * b]
+                },
+                leopard {
+                    warp {
+                        X { 1.5708 + 9 * (noise(0.22 * z + 40 * b, 0.16 * y, 7) - 0.5) }
+                        Y { y + 9 * (noise(0.21 * z, 0.13 * y, 9 * b) - 0.5) }
+                        Z { z + 9 * (noise(0.17 * z, 0.19 * y, 9 * b + 50) - 0.5) }
+                    }
+                    [0, [0.17, 0.14, 0.11, 0], 0.76, [0.17, 0.14, 0.11, 0], 0.86, [0.17, 0.14, 0.11, 0.9],
+                     1, [0.12, 0.10, 0.08, 1]]
+                    scale [1, 0.12, 0.16]
+                },
+                planks {
+                    plank size [1.5, 0.62, 1000]  seam size 0.045
+                    warp { X { z + 3 * b } Y { y } Z { 0 } }
+                    [0, [0.27, 0.22, 0.20], 0.35, [0.47, 0.40, 0.36], 0.5, [0.56, 0.49, 0.45], 0.75, [0.72, 0.64,
+                        0.60],
+                     1, [0.81, 0.73, 0.70]]
+                }
+            }
+            normal granite { depth 0.08  scale 1.5 }
+            specular 0.03  shininess 6
+        },
+         // Its ledges, gray with lichen.
+         0.90, material {
+            pigment granite {
+                [0, [0.31, 0.28, 0.26], 0.45, [0.52, 0.47, 0.45], 0.6, [0.62, 0.56, 0.55], 1, [0.37, 0.32, 0.30]]
+                scale 1.4  translate [9 * b, 0, 5 * b]
+            }
+            specular 0.02  shininess 4
+        }]
+    }
+}
+
+// Worn travertine lying flat.
+RomeStoneTop = material {
+    pigment granite {
+        [0, [0.36, 0.33, 0.30], 0.45, [0.60, 0.55, 0.52], 0.6, [0.72, 0.65, 0.63], 1, [0.43, 0.38, 0.35]]
+        scale 1.4
+    }
+    specular 0.02  shininess 4
+}
+
+// The ground inside, stone and beaten earth.
+RomePaving = material {
+    pigment bozo { [0, [0.42, 0.38, 0.33], 0.5, [0.54, 0.49, 0.43], 1, [0.46, 0.41, 0.35]]  scale 0.8 }
+    specular 0.02  shininess 4
+}
+
+// The arena's new floor, and the brown iron of its railing.
+RomeDeck = material {
+    pigment bozo { [0, [0.50, 0.46, 0.41], 1, [0.58, 0.54, 0.49]]  scale 1.5 }
+    specular 0.03  shininess 8
+}
+RomeRust = material { pigment [0.22, 0.10, 0.05]  specular 0.1  shininess 12 }
+
+// The terraces' beaten terracotta.
+RomeTerrace = material {
+    pigment bozo { [0, [0.57, 0.43, 0.36], 1, [0.69, 0.57, 0.49]]  scale 1.7 }
+    specular 0.02  shininess 4
+}
+
+// Which bay of the north-east quarter bay `b` mirrors: 0 to 18, 19 for the two on the short axis, -1 on the long.
+function ColQuarterOf(b) -> number { return b < 20 ? b : (b < 40 ? 38 - b : (b < 60 ? b - 40 : 78 - b)) }
+
+// How high ring C stands over each bay; whether its brick has a window there; whether a small arch opens under it.
+function ColRingCTop(b) -> number {
+    return b < 3 || b == 79 ? 27 : (b < 36 ? 30 : (b == 36 ? 27 : (b < 39 ? 26.2 : (b == 39 ? 24.6 : (b < 52 ?
+        30.2 :
+        (b < 58 ? 24.7 : (b < 63 ? 30.6 : (b == 63 ? 26 : (b == 64 ? 23 : (b < 78 ? 30.5 : 26))))))))))
+}
+function ColRingCWindow(b) -> number {
+    return (b > 3 && b < 52) || b == 59 || b == 61 || b == 62 || b == 66 || b == 68 || b == 70 || b == 71 ||
+        b == 73 || b == 75 || b == 77 ? 1 : 0
+}
+function ColRingCArch(b) -> number { return b == 62 || b == 64 || b == 68 || b == 71 || b == 75 ? 1 : 0 }
+
+// How far in from the facade the concrete of the upper seats still reaches over a bay (15.8 where none is left).
+function ColUpperReach(b) -> number {
+    return (b > 14 && b < 21) || (b > 21 && b < 26) || (b > 35 && b < 39) || b == 40 ? 26.3 :
+        (b > 25 && b < 36 ? 17.2 + 5.5 * random(b, 3) : (b == 21 ? 17.2 : 15.8))
+}
+
+// Whether the lower seats' concrete is left over a bay.
+function ColLowerSlab(b) -> number {
+    return b < 7 || (b > 11 && b < 18) || (b > 19 && b < 33) ? 1 : 0
+}
+
+// Whether a block of the podium stands in a bay.
+function ColPodiumLeft(b) -> number {
+    return (b > 6 && b < 18) || (b > 19 && b < 33) || (b > 34 && b < 38) || (b > 40 && b < 45) ||
+        (b > 45 && b < 57) || (b > 60 && b < 78) ? 1 : 0
+}
+
+// How high a worn wall's top stands at the `n`th of its seven places, from `h0` at its foot to `h1`.
+function ColWorn(h0, h1, n, worn, key) -> number { return h0 + (h1 - h0) * n / 6 - worn * random(key, n + 1) }
+
+// A radial wall standing on the +X axis, `thick` across: brick from `r0` to `r1` out, its foot at `y0`, its top
+// from `h0` high at `r0` to `h1` at `r1`, worn by up to `worn` meters as `key` says, and over the brick the
+// core's rubble, worn round; `b` is the bay whose stuff it is made of.
+primitive ColRuinWall(r0, r1, y0, h0, h1, thick, worn, key, b) -> group {
+    d = (r1 - r0) / 6
+    r = thick / 2
+    x1 = r0 + d * (0.7 + 0.6 * random(key, 11))
+    x2 = r0 + d * (1.7 + 0.6 * random(key, 12))
+    x3 = r0 + d * (2.7 + 0.6 * random(key, 13))
+    x4 = r0 + d * (3.7 + 0.6 * random(key, 14))
+    x5 = r0 + d * (4.7 + 0.6 * random(key, 15))
+    y0h = ColWorn(h0, h1, 0, worn, key) - r
+    y1h = ColWorn(h0, h1, 1, worn, key) - r
+    y2h = ColWorn(h0, h1, 2, worn, key) - r
+    y3h = ColWorn(h0, h1, 3, worn, key) - r
+    y4h = ColWorn(h0, h1, 4, worn, key) - r
+    y5h = ColWorn(h0, h1, 5, worn, key) - r
+    y6h = ColWorn(h0, h1, 6, worn, key) - r
+    return group {
+        extrusion {
+            path {
+                move to r0, y0
+                line to r1, y0
+                line to r1, y6h
+                line to x5, y5h
+                line to x4, y4h
+                line to x3, y3h
+                line to x2, y2h
+                line to x1, y1h
+                line to r0 + r * 0.5, y0h
+                line to r0, y0h - r
+                close
+            }
+            min Y -r  max Y r
+            rotate X -90
+        }
+        // Its core, broken off along the top.
+        heightfield {
+            function {
+                h0 + (h1 - h0) * x - y0 + 0.35 + worn * (noise(1.3 * (r1 - r0) * x, 0.37 * key, 1) - 0.9)
+                    + 0.55 * (noise(3.1 * (r1 - r0) * x, 0.53 * key, 3.1 * thick * z) - 0.5)
+                    + 0.22 * (noise(9 * (r1 - r0) * x, 0.71 * key, 9 * thick * z) - 0.5)
+                    - 0.45 * pow(abs(2 * z - 1), 3) - 1.1 * pow(1 - x, 12)
+            }
+            samples 72
+            smooth
+            translate [0, 0, -0.5]
+            scale [r1 - r0 - 0.04, 1, thick - 0.05]
+            translate [r0 + 0.02, y0, 0]
+            material RomeRubbleOf(b, r1 - r0, thick)
+        }
+        material RomeBrickOf(b, 90)
+    }
+}
+
+// A strip of the concrete the seats lay on, along the +X axis from `r0` to `r1` out, its top from `h0` to `h1`
+// high, `deep` thick, `wide` across at its outer end, broken at its inner end and worn as `key` says.
+primitive ColRuinSlab(r0, r1, h0, h1, deep, wide, worn, key, b) -> extrusion {
+    d = (r1 - r0) / 6
+    e = r0 + 0.8 * random(key, 21)
+    return extrusion {
+        path {
+            move to e + 0.3 * random(key, 22), h0 - deep
+            line to r1, h1 - deep
+            line to r1, ColWorn(h0, h1, 6, worn, key)
+            line to r0 + d * (4.7 + 0.6 * random(key, 15)), ColWorn(h0, h1, 5, worn, key)
+            line to r0 + d * (3.7 + 0.6 * random(key, 14)), ColWorn(h0, h1, 4, worn, key)
+            line to r0 + d * (2.7 + 0.6 * random(key, 13)), ColWorn(h0, h1, 3, worn, key)
+            line to r0 + d * (1.7 + 0.6 * random(key, 12)), ColWorn(h0, h1, 2, worn, key)
+            line to r0 + d * (1.0 + 0.3 * random(key, 11)), ColWorn(h0, h1, 1, worn, key)
+            line to e, ColWorn(h0, h1, 0, worn, key)
+            close
+        }
+        min Y -wide / 2  max Y wide / 2
+        rotate X -90
+        material RomeRubbleOf(b)
+    }
+}
+
+// The top of the seats' concrete `r` meters from an arc's center and `s` along it: a slope worn into hollows, the
+// steps the marble stood on still to be told here and there, its lower edge broken back.
+function ColSeatsTop(r0, r1, h0, h1, r, s) -> number {
+    return h0 + (h1 - h0) * (r - r0) / (r1 - r0)
+        + 0.50 * (noise(0.6 * r, 3, 0.6 * s) - 0.5) + 0.26 * (noise(2.3 * r, 5, 2.3 * s) - 0.5)
+        + 0.10 * (noise(8 * r, 7, 8 * s) - 0.5)
+        + 0.26 * (smoothstep(0.40, 0.60, mod(r / 0.73, 1)) - mod(r / 0.73, 1)) * smoothstep(0.38, 0.60,
+            noise(0.3 * r, 9, 0.3 * s))
+        - 6 * smoothstep(r0 + 0.25 + 1.3 * noise(1, 2, 0.8 * s), r0 + 1.3 * noise(1, 2, 0.8 * s), r)
+}
+
+// That concrete over a whole bay, `deep` through, with a light well down through it where `well` is 1.
+primitive ColRuinSeats(r0, r1, h0, h1, deep, a, b, well = 0) -> difference {
+    x0 = r0 * cos(a degrees) - 0.2
+    zw = r1 * sin(a degrees) + 0.4
+    return difference {
+        intersection {
+            heightfield {
+                function {
+                    ColSeatsTop(r0, r1, h0, h1, sqrt(pow(x0 + (r1 - x0) * x, 2) + pow(zw * z - 0.2, 2)),
+                                r1 * (atan2(zw * z - 0.2, x0 + (r1 - x0) * x) + b * (a degrees))) - (h0 - 8)
+                }
+                samples 96
+                smooth
+                scale [r1 - x0, 1, zw]
+                translate [x0, h0 - 8, -0.2]
+            }
+            object ColShell(r0, r1 - 0.01, 0, a, h0 - 9, h1 + 3) { material RomeRubbleOf(b) }
+            extrusion {
+                path {
+                    move to r0 - 0.1, h0 - deep
+                    line to r1 + 0.1, h1 - deep
+                    line to r1 + 0.1, h1 + 4
+                    line to r0 - 0.1, h1 + 4
+                    close
+                }
+                min Y -20  max Y 20
+                rotate X -90
+                material RomeRubbleOf(b)
+            }
+        }
+        object ColBlock(r0 - 2, r0 + (r1 - r0) * 0.36, h0 - 5, h1 + 3, 1.3, 2.7) {
+            translate Y (well > 0 ? 0 : 200)  material RomeRubbleOf(b)
+        }
+        material RomeRubbleOf(b, r1 - x0, zw)
+    }
+}
+
+// A brick pier's raking end, standing on the +X axis between `r0` and `r1` out and running off along -Z: `foot`
+// meters long at `y0`, `head` at `y1`.
+primitive ColRaking(r0, r1, foot, head, y0, y1) -> extrusion {
+    return extrusion {
+        path {
+            move to 0.1, y0
+            line to -foot, y0
+            line to -head, y1
+            line to 0.1, y1
+            close
+        }
+        min Y r0  max Y r1
+        rotate X -90  rotate Y -90
+    }
+}
+
+// The outer ring where it stands (bays 3 to 35), and what the two buttresses add to it.
+primitive ColRuinFacade(b, j, R, a) -> group {
+    big = j < 19 && mod(j, 2) == 0 ? 1 : 0
+    return group {
+        if (b > 2 && b < 36) {
+            object ColFacade(R, a, j == 19 ? 2 : 1, big, b < 8 ? 0 : -b) { material RomeStoneOf(b) }
+            // The attic's inside is brick.
+            difference {
+                object ColShell(R - 2.80, R - 2.60, 0, a, 34.3, 46)
+                object ColBox(R - 4, R, 40.48, 43.15, -0.86, 0.86) { translate Y (big > 0 ? 0 : 100)
+                    rotate Y -a / 2 }
+                object ColBox(R - 4, R, 35.30, 36.20, -0.65, 0.65) { translate Y (big > 0 ? 100 : 0)
+                    rotate Y -a / 2 }
+                material RomeBrickOf(b)
+            }
+        }
+        // Arches XXIII and XXIV, bricked up.
+        if (b == 3 || b == 4) {
+            object ColShell(R - 2.0, R - 0.42, 0.02, a - 0.02, 0.01, 32) { material RomeNewBrick() }
+        }
+        // Stern's buttress, set back at the second cornice.
+        if (b == 3) {
+            group { extrusion {
+                path {
+                    move to 0.3, -0.4
+                    line to -16.5, -0.4
+                    line to -9.93, 22.0
+                    line to -9.05, 22.4
+                    line to -1.5, 47.4
+                    line to 0.3, 47.9
+                    close
+                }
+                min Y R - 2.65  max Y R - 0.35
+                rotate X -90  rotate Y -90
+            } material RomeNewBrick(90) }
+            group { object ColBox(R - 0.36, R - 0.28, 7.6, 9.2, -6.6, -3.9)  material RomeMarble }
+        }
+        // Valadier's: the attic's raked end over bay 36, and his arches.
+        if (b == 35) {
+            group { extrusion {
+                path {
+                    move to 0.2, 34.17
+                    line to -6.3, 34.17
+                    line to -6.3, 37.2
+                    line to -5.2, 38.0
+                    line to -0.4, 49.2
+                    line to 0.2, 49.2
+                    close
+                }
+                min Y R - 2.65  max Y R - 0.35
+                rotate X -90  rotate Y -90
+            } material RomeNewBrick(90) }
+        }
+        if (b > 35 && b < 39) {
+            group {
+                object ColArcade(R, R - 2.65, a, 0, 8.45, 4.41, 5.03)
+                object ColImpost(R, R - 2.65, a, 4.41, 5.03)
+                object ColEntablature(R, R - 2.65, a, 8.45, 1.99)
+                object ColTuscanPier(R)
+                if (b == 38) {
+                    object ColRaking(R - 2.4, R - 0.2, 3.2, 1.0, -0.38, 10.0)
+                }
+                if (b < 38) {
+                    object ColStylobate(R - 0.1, R - 2.65, a, 10.44, 2.13)
+                    object ColArcade(R - 0.1, R - 2.65, a, 12.57, 20.40, 4.30, 16.92)
+                    object ColImpost(R - 0.1, R - 2.65, a, 4.30, 16.92)
+                    object ColEntablature(R - 0.1, R - 2.65, a, 20.40, 2.02)
+                    object ColIonicPier(R - 0.1, 12.57)
+                }
+                if (b == 37) {
+                    object ColRaking(R - 2.4, R - 0.3, 3.0, 1.0, 10.44, 21.5)
+                }
+                if (b == 36) {
+                    object ColStylobate(R - 0.2, R - 2.65, a, 22.42, 1.95)
+                    object ColArcade(R - 0.2, R - 2.65, a, 24.37, 32.17, 4.42, 28.76)
+                    object ColImpost(R - 0.2, R - 2.65, a, 4.42, 28.76)
+                    object ColEntablature(R - 0.2, R - 2.65, a, 32.17, 2.00)
+                    object ColCorinthianPier(R - 0.2, 24.37)
+                    object ColRaking(R - 2.4, R - 0.4, 3.0, 0.9, 22.42, 33.4)
+                }
+                material RomeNewBrick()
+            }
+        }
+    }
+}
+
+// Rings B and C and the corridors' vaults, as far as they stand.
+primitive ColRuinCorridors(b, R, a) -> group {
+    rA = R - 2.65
+    rB1 = R - 7.67
+    rB0 = R - 9.77
+    rC1 = R - 14.03
+    rC0 = R - 15.83
+    top = ColRingCTop(b)
+    wB = ColOpening(R - 8.7, a)
+    wC = ColOpening(R - 14.9, a)
+    bare = b < 3 || b > 38 ? 1 : 0
+    topB = b == 38 ? 12.57 : (b > 12 && b < 27 ? 32.5 : 24.37)
+    return group {
+        // Ring C: travertine to the third floor, brick over it.
+        difference {
+            group {
+                object ColShell(rC0, rC1, 0, a, -0.38, min(top, 24.4))
+                if (bare > 0) {
+                    object ColShell(rC1 - 0.2, rC1 + 0.18, 0, a, 5.25, 5.60)
+                    object ColShell(rC1 - 0.2, rC1 + 0.25, 0, a, 10.10, 10.60)
+                    object ColShell(rC1 - 0.2, rC1 + 0.18, 0, a, 15.75, 16.10)
+                    object ColShell(rC1 - 0.2, rC1 + 0.22, 0, a, 20.60, 21.00)
+                    object ColBlock(rC1 - 0.2, rC1 + 0.35, -0.38, 22.3 + 2 * random(b, 7), -0.62, 0.62)
+                }
+            }
+            object ColArchway(wC, 7.30 - wC / 2, rC0 - 1, rC1 + 1, 0) { rotate Y -a / 2 }
+            object ColArchway(wC, 17.80 - wC / 2, rC0 - 1, rC1 + 1, 12.60) { rotate Y -a / 2 }
+            object ColArchway(1.7, 22.9, rC0 - 1, rC1 + 1, 21.6) {
+                translate Y (ColRingCArch(b) > 0 ? 0 : 100)  rotate Y -a / 2
+            }
+            material RomeStoneOf(b)
+        }
+        // The stubs of the vaults that sprang from it, round the south.
+        if (bare > 0) {
+            group {
+                for n in [0, 5] {
+                    if (random(b, n, 74) > 0.2) {
+                        object ColBlock(rC1 - 0.2, rC1 + 0.2 + 1.2 * random(b, n, 71),
+                                      n < 3 ? 7.4 + 0.7 * n : 14.9 + 0.8 * (n - 3),
+                                      (n < 3 ? 7.4 + 0.7 * n : 14.9 + 0.8 * (n - 3)) + 0.82,
+                                          -0.5 - 0.7 * random(b, n, 72),
+                                      0.5 + 0.7 * random(b, n, 73))
+                    }
+                }
+                material RomeStoneOf(b)
+            }
+        }
+        if (top > 24.5) {
+            difference {
+                object ColShell(rC0 + 0.3, rC1 - 0.25, 0, a, 24.4, top)
+                object ColBox(rC0 - 1, rC1 + 1, 26.0, 28.7, -0.65, 0.65) {
+                    translate Y (ColRingCWindow(b) > 0 ? 0 : 100)  rotate Y -a / 2
+                }
+                material RomeBrickOf(b)
+            }
+        }
+        // Ring B and the vaults, on the north side only.
+        if (bare == 0) {
+            difference {
+                object ColShell(rB0, rB1, 0, a, 0, topB)
+                object ColArchway(wB, 9.0 - wB / 2, rB0 - 1, rB1 + 1) { rotate Y -a / 2 }
+                object ColArchway(wB, 17.25 - wB / 2, rB0 - 1, rB1 + 1, 12.57) { rotate Y -a / 2 }
+                object ColArchway(wB, 30.4 - wB / 2, rB0 - 1, rB1 + 1, 24.5) { rotate Y -a / 2 }
+                material RomeStoneOf(b)
+            }
+            group {
+                object ColVault(rB1, rA, 9.00, 12.57, a)
+                object ColVault(rC1, rB0, 9.00, 12.57, a)
+                if (b < 38) {
+                    object ColVault(rB1, rA, 20.45, 24.37, a)
+                    object ColVault(rC1, rB0, 17.25, 20.40, a)
+                    object ColVault(rC1, rB0, 21.60, 24.37, a)
+                }
+                if (b > 12 && b < 27) {
+                    object ColVault(rB1, rA, 31.00, 35.2, a)
+                    object ColShell(rB0, rB1 + 0.05, 0, a, 32.5, 34.4)
+                }
+                material RomeRubbleOf(b)
+            }
+            object ColShell(rC1 - 0.2, rA, 0, a, b == 38 ? 12.57 : 24.37,
+                b == 38 ? 12.65 : 24.45) { material RomeTerrace }
+            object ColShell(rC0, R, 0, a, -0.38, 0) { material RomeStoneOf(b) }
+        }
+        // The brick wall that closes the corridors behind Stern's buttress.
+        if (b == 3) {
+            difference {
+                object ColBlock(R - 14.03, R - 2.6, 0, 24.3, 0, 1.2)
+                group {
+                    object ColArchway(3.6, 6.4, -1, 2, 0) { rotate Y 90  translate X R - 5.16 }
+                    object ColArchway(3.0, 6.4, -1, 2, 0) { rotate Y 90  translate X R - 11.9 }
+                    object ColArchway(3.6, 17.6, -1, 2, 12.6) { rotate Y 90  translate X R - 5.16 }
+                    object ColArchway(3.0, 15.4, -1, 2, 12.6) { rotate Y 90  translate X R - 11.9 }
+                }
+                material RomeBrickOf(b)
+            }
+        }
+    }
+}
+
+// What is left of the cavea over a bay: the seats' concrete, the radial walls, the walkway, ring D, the lower
+// walls, ring F and the podium.
+primitive ColRuinCavea(b, j, R, a) -> group {
+    s = ColRise / ColTread
+    reach = ColUpperReach(b)
+    slab = ColLowerSlab(b)
+    axis = j < 0 || j == 19 ? 1 : 0
+    wU = (R - 26) * (a degrees) - 1.1
+    wF = (R - 43.4) * (a degrees)
+    hU = ColNose(26.6) + 0.9
+    bare = reach > 24 ? 0 : 1
+    return group {
+        // The upper seats' concrete, and the arches along its foot.
+        if (reach > 16) {
+            object ColRuinSeats(R - reach, R - 15.7, ColNose(reach) + 0.3, ColNose(15.7) - 0.1, 1.4, a, b)
+        }
+        if (reach > 26) {
+            difference {
+                object ColShell(R - 26.4, R - 25.5, 0, a, 12.6, ColNose(26.4) - 0.6)
+                object ColArchway(wU * 0.85, 15.9 - wU * 0.42, R - 27.5, R - 24, 12) { rotate Y -a / 2 }
+                material RomeBrickOf(b)
+            }
+        }
+        // Against ring C, the arches that carried the third floor.
+        if (reach < 26) {
+            difference {
+                object ColShell(R - 17.0, R - 15.7, 0, a, 18.6, 23.1)
+                object ColArchway((R - 16.4) * (a degrees) - 1.0, 21.9 - ((R - 16.4) * (a degrees) - 1.0) / 2,
+                                  R - 18, R - 15, 12) { rotate Y -a / 2 }
+                material RomeRubbleOf(b)
+            }
+        }
+        // The radial walls, brick over a rubble core, lower where the concrete still lies on them.
+        if (j > -1) {
+            object ColRuinWall(R - 26.8 + 1.6 * bare * random(b, 61), R - 15.7, 12.5, hU - 1.0 * (1 - bare),
+                               23.4 - 1.2 * (1 - bare), 1.15, 0.5 + 0.9 * bare, b, b)
+            group { object ColBlock(R - 29.2, R - 15.8, 0, 12.3, -0.5, 0.5)  material RomeBrickOf(b) }
+        }
+        if (j == 19) {
+            object ColRuinWall(R - 26.8, R - 15.7, 12.5, hU, 23.0, 1.15, 0.7, b + 80, b) { rotate Y -a }
+        }
+        // The twin arches of travertine left standing at the walkway's edge.
+        if (b > 49 && b < 53) {
+            difference {
+                object ColShell(R - 26.2, R - 24.9, 0, a, 12.6, 17.8)
+                object ColArchway(wU, 16.6 - wU / 2, R - 27.5, R - 24, 12) { rotate Y -a / 2 }
+                material RomeStoneOf(b)
+            }
+        }
+        // The walkway, and ring D under its edge.
+        object ColShell(R - 29.2, R - 15.8, 0, a, 12.2, 12.7) { material RomeTerrace }
+        object ColRingD(R, a, j, 9.95) { material RomeBrickOf(b) }
+        object ColShell(R - 30.48, R - 29.5, 0, a, 9.95, 10.22) { material RomeMarble }
+        object ColShell(R - 30.30, R - 29.2, 0, a, 10.22, 12.7) { material RomeBrickOf(b) }
+        object ColShell(R - 29.75, R - 29.2, 0, a, 12.7, 13.4) { material RomeBrickOf(b) }
+        // The lower seats' concrete, a light well through it here and there.
+        if (slab > 0) {
+            object ColRuinSeats(R - 44.3, R - 35.2, 5.6, 5.6 + 9.1 * s, 1.2, a, b,
+                                b == 16 || b == 22 || b == 26 || b == 30 ? 1 : 0)
+        }
+        // The radial walls under it.
+        if (axis == 0 && !(b > 32 && b < 46)) {
+            object ColRuinWall(R - 43.4, R - 36.6, -0.1, 6.2 - 0.9 * slab, 10.0 - 0.9 * slab, 1.15, 0.7, b + 200,
+                b)
+        }
+        if (axis == 0 && b > 32 && b < 46) {
+            object ColRuinWall(R - 43.4 - random(b, 31), R - 36.4, -0.1, 2 + 3 * random(b, 32), 6 + 4 * random(b,
+                33), 1.1, 0.9,
+                               b + 200, b)
+        }
+        // Ring F, its doors in every bay.
+        if (axis == 0 && (slab > 0 || b > 46)) {
+            difference {
+                object ColShell(R - 44.06, R - 42.87, 0, a, 0, slab > 0 ? 4.9 : 6.0 + 0.4 * random(b, 41))
+                object ColBox(R - 45, R - 42, -1, 3.4, -wF * 0.33, wF * 0.33) { rotate Y -a / 2 }
+                material RomeRubbleOf(b)
+            }
+        }
+        // The podium's cores.
+        if (ColPodiumLeft(b) > 0) {
+            for n in [0, 1] {
+                if (random(b, n, 50) > 0.12) {
+                    object ColRuinSlab(R - 50.3 + 0.6 * random(b, n, 51), R - 46.4 - 0.9 * random(b, n, 52),
+                                       1.9 + 0.5 * random(b, n, 53), 2.7 + 0.8 * random(b, n, 54), 3.5,
+                                       (R - 46.6) * ((a / 2) degrees) * (0.90 + 0.12 * random(b, n, 55)), 0.5,
+                                       10 * b + n + 2000, b) { rotate Y -a * (n + 0.5) / 2 }
+                }
+            }
+        }
+        // The paving inside ring D.
+        object ColShell(R - 50.75, R - 29.2, 0, a, -0.38, 0) { material RomePaving }
+        if (b < 3 || b > 38) {
+            object ColShell(R - 29.2, R - 14.0, 0, a, -0.38, 0) { material RomePaving }
+        }
+        // The marble seats put back in 1933, by the east gate.
+        if (b > 1 && b < 7) {
+            for row in [0, 7] {
+                for k in [0, 5] {
+                    if (random(b, row, k) > 0.18) {
+                        object ColShell(R - 49.9 + row * ColTread, R - 49.9 + (row + 0.93) * ColTread,
+                            a * (k + 0.04) / 6,
+                                        a * (k + 0.92) / 6, 1.0, 2.1 + row * ColRise) { material RomeMarble }
+                    }
+                }
+            }
+            intersection {
+                lathe {
+                    path {
+                        move to R - 50.2, 0
+                        line to R - 43.9, 0
+                        line to R - 43.9, 5.0
+                        line to R - 50.2, 1.6
+                        close
+                    }
+                }
+                object ColShell(R - 50.3, R - 43.8, 0, a, -0.1, 6)
+                material RomeBrickOf(b)
+            }
+        }
+    }
+}
+
+// Bay `b` of the ruin, set in its place.
+primitive ColRuinBay(b) -> group {
+    j = ColQuarterOf(b)
+    R = ColArcR(j)
+    a = ColArcA(j)
+    return group {
+        object ColRuinFacade(b, j, R, a)
+        object ColRuinCorridors(b, R, a)
+        object ColRuinCavea(b, j, R, a)
+        rotate Y -ColArcStart(j)
+        translate [j < 6 ? RomeC1 : (j < 12 ? RomeC2X : 0), 0, j < 6 ? 0 : (j < 12 ? -RomeC2Z : -RomeC3)]
+        scale [b > 19 && b < 60 ? -1 : 1, 1, b > 39 ? -1 : 1]
+    }
+}
+
+// The edge of the arena today, its floor put back at the east end, and the cross on the north side.
+primitive ColRuinArena() -> group {
+    ea = RomeArenaA
+    eb = RomeArenaB
+    return group {
+        difference {
+            object ColOval(50.6, -6.1, 0.25)
+            object ColEllipse(ea, eb, -7, 5)
+            object ColBox(ea - 1, ea + 5, -0.01, 3.4, -2.0, 2.0)
+            object ColBox(-ea - 5, -ea + 1, -0.01, 3.4, -2.0, 2.0)
+            material RomeRubbleOf(90)
+        }
+        intersection {
+            object ColEllipse(ea - 0.02, eb - 0.02, -0.35, 0.02)
+            object ColBox(21, 60, -1, 1, -30, 30)
+            material RomeDeck
+        }
+        group { object ColBox(15.6, 21.0, -0.35, 0.02, -20.6, -15.2)  material RomeDeck }
+        // The seats at its south-east side.
+        intersection {
+            group {
+                for k in [0, 5] {
+                    difference {
+                        object ColEllipse(ea + 0.8 + 0.8 * k, eb + 0.8 + 0.8 * k, 0.3, 0.75 + 0.42 * k)
+                        object ColEllipse(ea + 0.05 + 0.8 * k, eb + 0.05 + 0.8 * k, 0, 6)
+                    }
+                }
+            }
+            extrusion {
+                path {
+                    move to 0, 0
+                    line to 50, -13
+                    line to 50, -50
+                    line to 27.5, -50
+                    close
+                }
+                min Y 0  max Y 6
+            }
+            material RomeRust
+        }
+        // The railing along the floor's edge.
+        group {
+            for k in [0, 27] {
+                object ColBox(20.95, 21.05, 0, 1.1, -19.25 + k * 1.42, -19.17 + k * 1.42)
+            }
+            object ColBox(20.93, 21.07, 1.02, 1.12, -19.3, 19.3)
+            object ColBox(20.97, 21.03, 0.52, 0.58, -19.3, 19.3)
+            object ColBox(20.93, 21.07, -0.40, 0.03, -19.3, 19.3)
+            material RomeRust
+        }
+        group {
+            group { object ColBox(1.0, 3.0, 0, 1.5, 25.0, 27.0)  material RomeStoneTop }
+            group { object ColBox(1.85, 2.15, 1.5, 6.6, 25.85, 26.15)  material RomeRust }
+            group { object ColBox(0.7, 3.3, 5.1, 5.4, 25.85, 26.15)  material RomeRust }
+        }
+    }
+}
+
+// -- The whole ---------------------------------------------------------------------------------------------------
+
+// The north-east quarter, from the first pier north of the east axis to the last before the north axis, each bay
+// set on its arc; big windows in the attic over every other bay, starting with the first.
+primitive ColQuarterFacade(dressed, awning) -> group {
+    return group {
+        for j in [0, 18] {
+            object ColBay(ColArcR(j), ColArcA(j), 1, 1 - mod(j, 2), dressed, awning, j) {
+                rotate Y -ColArcStart(j)
+                translate [j < 6 ? RomeC1 : (j < 12 ? RomeC2X : 0), 0, j < 6 ? 0 : (j < 12 ? -RomeC2Z : -RomeC3)]
+            }
+        }
+    }
+}
+
+// The bays on the east and north axes: no column on the east one, whose piers are its neighbors', and one at each
+// side of the north one, the piers that stand where the side arcs meet.
+primitive ColAxisBays(dressed, awning) -> group {
+    return group {
+        object ColBay(RomeR1, RomeA1, 0, 0, dressed, awning, -1) { rotate Y RomeA1 / 2  translate X RomeC1 }
+        object ColBay(RomeR3, RomeA3, 2, 0, dressed, awning, 19) { rotate Y -(90 - RomeA3 / 2)
+            translate Z -RomeC3 }
+    }
+}
+
+// The Colosseum: `dressed` for the games or not, its awning drawn `awning` of the way over the seats.
+primitive Colosseum(dressed = 0, awning = 0) -> group {
+    return group {
+        object ColQuarterFacade(dressed, awning)
+        object ColQuarterFacade(dressed, awning) { scale [-1, 1, 1] }
+        object ColQuarterFacade(dressed, awning) { rotate Y 180 }
+        object ColQuarterFacade(dressed, awning) { scale [1, 1, -1] }
+        object ColAxisBays(dressed, awning)
+        object ColAxisBays(dressed, awning) { rotate Y 180 }
+        object ColPodium()
+        object ColHypogeum()
+        if (dressed > 0) {
+            object ColEllipse(RomeArenaA - 0.01, RomeArenaB - 0.01, -0.4, 0) { material RomeSand }
+        }
+        material RomeTravertine
+    }
+}
+
+// The Colosseum as it stands.
+primitive ColosseumToday() -> group {
+    return group {
+        for b in [0, 79] {
+            object ColRuinBay(b)
+        }
+        object ColRuinArena()
+        group { object ColHypogeum(1)  material RomeTufa }
+        material RomeStoneTop
+    }
+}
+
+// -- The Arch of Constantine -------------------------------------------------------------------------------------
+//
+// Dedicated in AD 315, 145 m from the middle of the arena, its faces nearly along the Colosseum's long axis.  Its
+// measures are Desgodetz's (ch. XX, plates I and II), in modules of half a column's diameter, 0.442 m: 24.7 m
+// wide and 6.63 deep, 21.4 high; the middle arch 6.5 m wide springing 8.47 up, the side ones 3.35 and 5.98.  It
+// stands on its paving about its own middle, its faces toward -Z and +Z.
+
+// Luna and Proconnesian marble, gray where the rain runs.
+RomeArchMarble = material {
+    pigment layer {
+        bozo {
+            [0, [0.20, 0.18, 0.16, 0.7], 0.32, [0.20, 0.18, 0.16, 0.25], 0.5, [0.20, 0.18, 0.16, 0]]
+            scale [0.7, 4, 0.7]
+        },
+        granite {
+            [0, [0.50, 0.46, 0.40], 0.45, [0.70, 0.67, 0.60], 0.6, [0.77, 0.74, 0.67], 1, [0.56, 0.51, 0.44]]
+            scale 2.2
+        }
+    }
+    specular 0.06  shininess 12
+}
+
+// Giallo antico, the columns; pavonazzetto, the captives; porphyry, round the roundels.
+RomeGiallo = material {
+    pigment granite {
+        [0, [0.52, 0.42, 0.28], 0.5, [0.68, 0.57, 0.40], 1, [0.58, 0.44, 0.28]]
+        scale 0.8
+    }
+    specular 0.12  shininess 24
+}
+RomePavonazzetto = material {
+    pigment granite {
+        [0, [0.34, 0.26, 0.28], 0.4, [0.66, 0.61, 0.58], 1, [0.72, 0.68, 0.64]]
+        scale 0.7
+    }
+    specular 0.10  shininess 20
+}
+RomePorphyry = material {
+    pigment granite { [0, [0.24, 0.14, 0.14], 0.5, [0.34, 0.22, 0.20], 1, [0.42, 0.33, 0.29]]  scale 0.8 }
+    specular 0.10  shininess 20
+}
+
+// The dedication's stone, lettered as its bronze letters' beds still read, on the side toward -Z.
+RomeArchInscribed = material RomeArchMarble {
+    decal { path { text { text 'IMP·CAES·FL·CONSTANTINO·MAXIMO'  font 'Merriweather'
+        layout { horizontal position center } } }
+            color [0.16, 0.13, 0.10]  planar  min Y 0  max Y 6  scale 0.37  rotate X -90  translate [0, 19.42, 0] }
+    decal { path { text { text 'P·F·AVGVSTO·S·P·Q·R'  font 'Merriweather'
+        layout { horizontal position center } } }
+            color [0.16, 0.13, 0.10]  planar  min Y 0  max Y 6  scale 0.37  rotate X -90  translate [0, 19.02, 0] }
+    decal { path { text { text 'QVOD INSTINCTV DIVINITATIS MENTIS'  font 'Merriweather'
+        layout { horizontal position center } } }
+            color [0.16, 0.13, 0.10]  planar  min Y 0  max Y 6  scale 0.37  rotate X -90  translate [0, 18.62, 0] }
+    decal { path { text { text 'MAGNITVDINE CVM EXERCITV SVO'  font 'Merriweather'
+        layout { horizontal position center } } }
+            color [0.16, 0.13, 0.10]  planar  min Y 0  max Y 6  scale 0.37  rotate X -90  translate [0, 18.22, 0] }
+    decal { path { text { text 'TAM DE TYRANNO QVAM DE OMNI EIVS'  font 'Merriweather'
+        layout { horizontal position center } } }
+            color [0.16, 0.13, 0.10]  planar  min Y 0  max Y 6  scale 0.37  rotate X -90  translate [0, 17.82, 0] }
+    decal { path { text { text 'FACTIONE VNO TEMPORE IVSTIS'  font 'Merriweather'
+        layout { horizontal position center } } }
+            color [0.16, 0.13, 0.10]  planar  min Y 0  max Y 6  scale 0.37  rotate X -90  translate [0, 17.42, 0] }
+    decal { path { text { text 'REMPVBLICAM VLTVS EST ARMIS'  font 'Merriweather'
+        layout { horizontal position center } } }
+            color [0.16, 0.13, 0.10]  planar  min Y 0  max Y 6  scale 0.37  rotate X -90  translate [0, 17.02, 0] }
+    decal { path { text { text 'ARCVM TRIVMPHIS INSIGNEM DICAVIT'  font 'Merriweather'
+        layout { horizontal position center } } }
+            color [0.16, 0.13, 0.10]  planar  min Y 0  max Y 6  scale 0.37  rotate X -90  translate [0, 16.62, 0] }
+}
+
+// Where its four columns stand along a face.
+function RomeArchAxis(n) -> number { return n == 0 ? -10.917 : (n == 1 ? -4.692 : (n == 2 ? 4.692 : 10.917)) }
+
+// A figure of a relief, `tall` high, standing out of a wall at z = 0 toward -Z, posed as `key` says.
+primitive RomeReliefFigure(tall, key) -> group {
+    lean = 0.10 * (random(key, 1) - 0.5)
+    reach = 0.06 + 0.16 * random(key, 2)
+    lift = 0.52 + 0.30 * random(key, 3)
+    return group {
+        sphere { scale [0.058, 0.070, 0.05]  translate [lean, 0.90, -0.03] }
+        sphere { scale [0.105, 0.165, 0.06]  translate [lean * 0.7, 0.68, -0.02] }
+        sphere { scale [0.100, 0.200, 0.06]  translate [lean * 0.3, 0.42, -0.02] }
+        tube {
+            discontinuous
+            radius 0.045 at [0.05, 0.40, -0.03]  radius 0.038 at [0.06 + 0.05 * random(key, 4), 0.20, -0.05]
+            radius 0.030 at [0.06, 0.01, -0.03]
+        }
+        tube {
+            discontinuous
+            radius 0.045 at [-0.05, 0.40, -0.03]  radius 0.038 at [-0.05 - 0.05 * random(key, 5), 0.20, -0.04]
+            radius 0.030 at [-0.07, 0.01, -0.03]
+        }
+        tube {
+            discontinuous
+            radius 0.032 at [0.09, 0.78, -0.03]  radius 0.028 at [0.09 + reach, lift, -0.06]
+            radius 0.024 at [0.10 + reach * 1.4, lift + 0.22 * (random(key, 6) - 0.3), -0.06]
+        }
+        scale tall
+    }
+}
+
+// A relief `wide` by `tall` on a wall at z = 0: `rows` ranks of `count` figures, the ranks behind standing higher.
+primitive RomeRelief(wide, tall, count, rows, key) -> group {
+    return group {
+        for row in [0, rows - 1] {
+            for n in [0, count - 1] {
+                object RomeReliefFigure(tall * (rows > 1 ? 0.60 : 0.95) * (0.92 + 0.1 * random(key, row, n)),
+                                        key * 100 + row * 31 + n) {
+                    scale [random(key, n, row + 9) > 0.5 ? 1 : -1, 1, 1]
+                    translate [-wide / 2 + wide * (n + 0.35 + 0.3 * random(key, n, row + 5)) / count,
+                               tall * (0.02 + 0.33 * row), 0.05 * row]
+                }
+            }
+        }
+    }
+}
+
+// Half a ring, from `r0` to `r1` round, over a springing at the origin, from `z0` to `z1` deep.
+primitive RomeArchBand(r0, r1, z0, z1) -> extrusion {
+    k = 0.552285
+    return extrusion {
+        path {
+            move to r1, 0
+            curve r1, k * r1, k * r1, r1 to 0, r1
+            curve -k * r1, r1, -r1, k * r1 to -r1, 0
+            line to -r0, 0
+            curve -r0, k * r0, -k * r0, r0 to 0, r0
+            curve k * r0, r0, r0, k * r0 to r0, 0
+            close
+        }
+        min Y -z1  max Y -z0
+        rotate X -90
+    }
+}
+
+// What stands before each pier of it on the -Z side, about the column's axis: the pedestal, the column, the
+// entablature broken forward over it, and the captive in the attic.
+primitive RomeArchOrder() -> group {
+    return group {
+        object ColBox(-0.98, 0.98, 0, 0.96, -0.92, 1.1)
+        object ColBox(-0.86, 0.86, 0.96, 1.18, -0.80, 1.1)
+        object ColBox(-0.74, 0.74, 1.18, 1.45, -0.70, 1.1)
+        object ColBox(-0.63, 0.63, 1.45, 3.42, -0.60, 1.1)
+        object ColBox(-0.76, 0.76, 3.42, 3.62, -0.72, 1.1)
+        object ColBox(-0.92, 0.92, 3.62, 3.86, -0.86, 1.1)
+        object ColBox(-0.66, 0.66, 3.86, 4.39, -0.64, 0.64)
+        object RomeReliefFigure(1.75, 7) { translate [0, 1.55, -0.60] }
+        object ColCorinthian { scale [1, 1.0842, 1]  translate Y 4.39  material RomeGiallo }
+        // The pilaster behind it.
+        object ColBox(-0.44, 0.44, 4.39, 11.75, 0.92, 1.1)
+        object ColBox(-0.52, 0.52, 11.75, 12.65, 0.86, 1.1)
+        // The entablature over it.
+        object ColBox(-0.50, 0.50, 12.652, 13.20, -0.50, 1.1)
+        object ColBox(-0.58, 0.58, 13.20, 13.377, -0.58, 1.1)
+        object ColBox(-0.50, 0.50, 13.377, 13.966, -0.50, 1.1)
+        object ColBox(-0.68, 0.68, 13.966, 14.22, -0.68, 1.1)
+        object ColBox(-1.00, 1.00, 14.22, 14.50, -1.00, 1.1)
+        object ColBox(-1.32, 1.32, 14.50, 14.83, -1.32, 1.1)
+        // The captive.
+        object ColBox(-0.71, 0.71, 14.83, 16.16, -0.62, 1.2)
+        object ColBox(-0.80, 0.80, 16.16, 16.33, -0.70, 1.2)
+        object ColStatue(0) { scale 1.28  rotate Y 90  translate [0, 16.33, 0.1]  material RomePavonazzetto }
+        object ColBox(-0.62, 0.62, 16.33, 20.08, 0.98, 1.2)
+        object ColBox(-0.95, 0.95, 20.08, 20.456, 0.62, 1.2)
+        object ColBox(-0.70, 0.70, 20.456, 21.42, 0.95, 1.4)
+    }
+}
+
+// One face of it, toward -Z.
+primitive RomeArchFace() -> group {
+    return group {
+        for n in [0, 3] {
+            object RomeArchOrder() { translate [RomeArchAxis(n), 0, -4.352] }
+        }
+        object RomeArchBand(3.25, 3.95, -3.42, -3.2) { translate Y 8.467 }
+        object ColBox(-0.32, 0.32, 11.60, 12.66, -3.62, -3.2)
+        object ColBlock(-3.88, 3.88, 16.45, 19.95, -3.26, -3.1) { material RomeArchInscribed }
+        for side in [0, 1] {
+            s = 2 * side - 1
+            group {
+                object RomeArchBand(1.673, 2.20, -3.40, -3.2) { translate [7.807, 5.976, 0] }
+                object ColBox(7.57, 8.05, 7.50, 8.32, -3.58, -3.2)
+                object ColBox(5.46, 10.15, 8.30, 8.46, -3.44, -3.2)
+                object RomeRelief(4.6, 0.95, 19, 1, 3 + side) { translate [7.807, 8.47, -3.316] }
+                object ColBox(5.46, 10.15, 9.44, 9.54, -3.42, -3.2)
+                object ColBox(5.46, 10.15, 9.54, 12.07, -3.335, -3.2) { material RomePorphyry }
+                for r in [0, 1] {
+                    group {
+                        torus { radii 1.11, 0.10  rotate X 90 }
+                        cylinder { min Y 0  max Y 0.06  scale [1.05, 1, 1.05]  rotate X -90 }
+                        object RomeRelief(1.5, 1.5, 4, 1, 11 + side * 2 + r) { translate [0, -0.72, -0.06] }
+                        translate [7.807 - 1.25 + 2.5 * r, 10.81, -3.34]
+                    }
+                }
+                // The attic's panels.
+                for r in [0, 1] {
+                    group {
+                        object ColBox(-1.10, 1.10, 16.70, 16.82, -3.36, -3.1)
+                        object ColBox(-1.10, 1.10, 20.00, 20.10, -3.36, -3.1)
+                        object ColBox(-1.13, -1.02, 16.70, 20.10, -3.36, -3.1)
+                        object ColBox(1.02, 1.13, 16.70, 20.10, -3.36, -3.1)
+                        object RomeRelief(1.95, 3.1, 5, 2, 21 + side * 2 + r) { translate [0, 16.84, -3.19] }
+                        translate X 7.807 - 1.16 + 2.32 * r
+                    }
+                }
+                // The Victories over the middle arch.
+                group {
+                    object RomeReliefFigure(2.7, 41 + side)
+                    sphere { scale [0.85, 0.32, 0.10]  rotate Z 35  translate [0.55, 2.0, 0] }
+                    rotate Z 52  translate [3.95, 9.6, -3.32]
+                }
+                scale [s, 1, 1]
+            }
+        }
+    }
+}
+
+primitive ArchOfConstantine() -> group {
+    return group {
+        difference {
+            object ColBlock(-12.36, 12.36, 0, 12.70, -3.316, 3.316)
+            object ColArchway(6.5, 8.467, -5, 5) { rotate Y 90 }
+            object ColArchway(3.346, 5.976, -5, 5) { rotate Y 90  translate X -7.807 }
+            object ColArchway(3.346, 5.976, -5, 5) { rotate Y 90  translate X 7.807 }
+        }
+        // The bases, cornices and imposts that run round each pier.
+        for n in [0, 3] {
+            group {
+                object ColBox(-1.80, 1.80, 0, 0.96, -3.68, 3.68)
+                object ColBox(-1.62, 1.62, 0.96, 1.40, -3.50, 3.50)
+                object ColBox(-1.60, 1.60, 3.44, 3.86, -3.48, 3.48)
+                translate X RomeArchAxis(n)
+            }
+        }
+        for side in [0, 1] {
+            group {
+                object ColBox(9.38, 9.48 + 0.4, 5.514, 5.976, -3.48, 3.48)
+                object ColBox(12.30, 12.55, 5.514, 5.976, -3.48, 3.48)
+                object ColBox(5.75, 6.25, 5.514, 5.976, -3.48, 3.48)
+                object ColBox(3.07, 3.72, 7.883, 8.467, -3.56, 3.56)
+                scale [2 * side - 1, 1, 1]
+            }
+        }
+        // The entablature.
+        object ColBox(-12.41, 12.41, 12.652, 13.20, -3.37, 3.37)
+        object ColBox(-12.50, 12.50, 13.20, 13.377, -3.46, 3.46)
+        object ColBox(-12.36, 12.36, 13.377, 13.966, -3.316, 3.316)
+        object ColBox(-12.54, 12.54, 13.966, 14.22, -3.50, 3.50)
+        object ColBox(-12.86, 12.86, 14.22, 14.50, -3.82, 3.82)
+        object ColBox(-13.18, 13.18, 14.50, 14.83, -4.14, 4.14)
+        // The attic.
+        object ColBox(-12.30, 12.30, 14.83, 16.16, -3.30, 3.30)
+        object ColBlock(-12.16, 12.16, 16.16, 20.08, -3.18, 3.18)
+        object ColBox(-12.30, 12.30, 19.95, 20.10, -3.30, 3.30)
+        object ColBox(-12.55, 12.55, 20.10, 20.456, -3.60, 3.60)
+        object ColBox(-12.05, 12.05, 20.456, 21.34, -3.05, 3.05)
+        object ColBox(-12.12, 12.12, 21.34, 21.42, -3.12, 3.12)
+        object RomeArchFace()
+        object RomeArchFace() { rotate Y 180 }
+        material RomeArchMarble
+    }
+}
+
+// -- The square --------------------------------------------------------------------------------------------------
+//
+// What stands round the Colosseum, set out from the same photographs carried down onto the ground, and from
+// OpenStreetMap's distances: the paved square, the lawn over the Meta Sudans with its ring of footings, the Arch,
+// the platform of Hadrian's Temple of Venus and Roma to the west, the roads and the pines.  Its ground lies 0.40
+// m under the floor of the corridors.
+
+// Basalt setts, laid in a fan too fine to see from the air.
+RomeSetts = material {
+    pigment layer {
+        granite {
+            [0, [0.10, 0.10, 0.10, 0.5], 0.4, [0.10, 0.10, 0.10, 0.1], 0.6, [0.42, 0.39, 0.35, 0.1], 1, [0.42,
+                0.39, 0.35, 0.5]]
+            scale 9
+        },
+        planks {
+            plank size [0.13, 1000, 0.13]  seam size 0.03
+            [0, [0.12, 0.11, 0.10], 0.5, [0.18, 0.175, 0.17], 1, [0.29, 0.28, 0.27]]
+        }
+    }
+    specular 0.06  shininess 14
+}
+RomeAsphalt = material {
+    pigment granite { [0, [0.075, 0.077, 0.082], 0.5, [0.105, 0.107, 0.112], 1, [0.14, 0.14, 0.145]]  scale 7 }
+    specular 0.05  shininess 12
+}
+RomeRoadPaint = material { pigment [0.62, 0.62, 0.60]  specular 0.03  shininess 8 }
+
+// A Roman lawn at the end of the summer, and bare earth.
+RomeLawn = material {
+    pigment layer {
+        granite {
+            [0, [0.16, 0.17, 0.07, 0.6], 0.36, [0.16, 0.17, 0.07, 0.2], 0.46, [0.16, 0.17, 0.07, 0]]
+            scale 11
+        },
+        granite {
+            [0, [0.25, 0.20, 0.11], 0.5, [0.38, 0.31, 0.18], 1, [0.30, 0.24, 0.14]]
+            scale 1.3
+        }
+    }
+    normal granite { depth 0.5  scale 0.6 }
+    specular 0
+}
+RomeEarth = material {
+    pigment granite { [0, [0.24, 0.17, 0.11], 0.5, [0.36, 0.27, 0.18], 1, [0.44, 0.34, 0.24]]  scale 4 }
+    normal granite { depth 0.4  scale 0.7 }
+    specular 0
+}
+
+// Travertine slabs, newly laid.
+RomeNewPaving = material {
+    pigment planks {
+        plank size [1.6, 1000, 0.8]  seam size 0.03
+        [0, [0.34, 0.30, 0.25], 0.5, [0.55, 0.50, 0.42], 1, [0.70, 0.65, 0.56]]
+    }
+    specular 0.05  shininess 10
+}
+
+// The ground of a bay outside ring C round the south, where both outer rings are gone: the travertine paving laid
+// in 2026 over the corridors and the walk outside, a block 0.4 m high where each lost pier of rings A and B
+// stood; over arches LXV to LXXI (bays 47 to 53) it was left open to the footings.
+primitive RomeSouthBay(b) -> group {
+    j = ColQuarterOf(b)
+    R = ColArcR(j)
+    a = ColArcA(j)
+    open = b > 46 && b < 54 ? 1 : 0
+    return group {
+        if (open > 0) {
+            object ColShell(R - 14.0, R + 3.4, 0, a, -0.6, -0.36) { material RomeEarth }
+        } else {
+            object ColShell(R - 14.0, R + 3.4, 0, a, -0.6, -0.02) { material RomeNewPaving }
+        }
+        if (j > -1) {
+            group {
+                object ColBlock(R - 2.65, R + 0.9, -0.5, open > 0 ? -0.1 : 0.38, -1.2, 1.2)
+                object ColBlock(R - 9.77, R - 7.67, -0.5, open > 0 ? -0.1 : 0.38, -1.05, 1.05)
+                material RomeStoneTop
+            }
+        }
+        rotate Y -ColArcStart(j)
+        translate [j < 6 ? RomeC1 : (j < 12 ? RomeC2X : 0), 0, j < 6 ? 0 : (j < 12 ? -RomeC2Z : -RomeC3)]
+        scale [b > 19 && b < 60 ? -1 : 1, 1, b > 39 ? -1 : 1]
+    }
+}
+
+// -- Its ground --
+
+// The Via Celio Vibenna, round the south and east; and the road along the foot of the Colle Oppio.
+RomeSouthRoad = path {
+    move to -75.0, -190.0
+    curve -73.7, -184.5, -71.7, -166.7 to -67.0, -157.0
+    curve -62.3, -147.3, -54.0, -139.0 to -47.0, -132.0
+    curve -40.0, -125.0, -32.8, -120.0 to -25.0, -115.0
+    curve -17.2, -110.0, -11.7, -106.2 to 0.0, -102.0
+    curve 11.7, -97.8, 30.0, -95.0 to 45.0, -90.0
+    curve 60.0, -85.0, 79.2, -77.8 to 90.0, -72.0
+    curve 100.8, -66.2, 103.3, -62.8 to 110.0, -55.0
+    curve 116.7, -47.2, 125.0, -37.5 to 130.0, -25.0
+    curve 135.0, -12.5, 138.3, 4.2 to 140.0, 20.0
+    curve 141.7, 35.8, 140.0, 61.7 to 140.0, 70.0
+    line to 155.0, 70.0
+    curve 155.0, 63.3, 155.8, 43.3 to 155.0, 30.0
+    curve 154.2, 16.7, 153.7, 4.2 to 150.0, -10.0
+    curve 146.3, -24.2, 139.3, -43.0 to 133.0, -55.0
+    curve 126.7, -67.0, 119.2, -75.0 to 112.0, -82.0
+    curve 104.8, -89.0, 101.2, -91.8 to 90.0, -97.0
+    curve 78.8, -102.2, 60.8, -108.0 to 45.0, -113.0
+    curve 29.2, -118.0, 7.5, -122.3 to -5.0, -127.0
+    curve -17.5, -131.7, -22.5, -135.5 to -30.0, -141.0
+    curve -37.5, -146.5, -45.3, -151.8 to -50.0, -160.0
+    curve -54.7, -168.2, -56.7, -185.0 to -58.0, -190.0
+    close
+}
+RomeNorthRoad = path {
+    move to -300.0, 111.0
+    curve -283.3, 109.7, -226.7, 105.7 to -200.0, 103.0
+    curve -173.3, 100.3, -159.2, 96.8 to -140.0, 95.0
+    curve -120.8, 93.2, -99.2, 91.2 to -85.0, 92.0
+    curve -70.8, 92.8, -65.8, 97.9 to -55.0, 100.0
+    curve -44.2, 102.1, -30.3, 103.6 to -20.0, 104.5
+    curve -9.7, 105.4, -3.8, 105.8 to 7.0, 105.5
+    curve 17.8, 105.2, 33.7, 103.6 to 45.0, 103.0
+    curve 56.3, 102.4, 59.2, 103.2 to 75.0, 102.0
+    curve 90.8, 100.8, 126.7, 98.0 to 140.0, 96.0
+    curve 153.3, 94.0, 152.5, 91.0 to 155.0, 90.0
+    line to 155.0, 72.0
+    curve 152.5, 72.7, 149.2, 74.3 to 140.0, 76.0
+    curve 130.8, 77.7, 110.8, 80.7 to 100.0, 82.0
+    curve 89.2, 83.3, 84.7, 83.2 to 75.0, 84.0
+    curve 65.3, 84.8, 54.5, 86.2 to 42.0, 87.0
+    curve 29.5, 87.8, 12.0, 89.2 to 0.0, 89.0
+    curve -12.0, 88.8, -20.0, 87.2 to -30.0, 86.0
+    curve -40.0, 84.8, -41.7, 83.5 to -60.0, 82.0
+    curve -78.3, 80.5, -124.2, 78.2 to -140.0, 77.0
+    curve -155.8, 75.8, -143.3, 73.2 to -155.0, 75.0
+    curve -166.7, 76.8, -185.8, 83.8 to -210.0, 87.5
+    curve -234.2, 91.2, -285.0, 95.4 to -300.0, 97.0
+    close
+}
+// The lawn over the Meta Sudans, and the dry grass and bare earth between the paving and the road.
+RomeMetaLawn = path {
+    move to -131.0, -3.0
+    line to -124.0, -3.0
+    curve -123.3, -6.7, -122.3, -18.5 to -120.0, -25.0
+    curve -117.7, -31.5, -113.5, -37.2 to -110.0, -42.0
+    curve -106.5, -46.8, -102.0, -50.7 to -99.0, -54.0
+    curve -96.0, -57.3, -93.2, -60.7 to -92.0, -62.0
+    line to -92.5, -74.0
+    line to -135.0, -76.0
+    line to -137.0, -36.0
+    line to -137.0, -5.0
+    close
+}
+RomeSouthLawn = path {
+    move to -82.0, -100.0
+    line to -15.0, -97.5
+    curve -15.8, -99.6, -17.2, -106.1 to -20.0, -110.0
+    curve -22.8, -113.9, -26.7, -116.5 to -32.0, -121.0
+    curve -37.3, -125.5, -44.8, -130.2 to -52.0, -137.0
+    curve -59.2, -143.8, -71.2, -157.8 to -75.0, -162.0
+    close
+}
+RomeEarthCorner = path {
+    move to -66.0, -82.5
+    line to -41.0, -95.0
+    line to -79.0, -96.0
+    close
+}
+RomeSouthVerge = path {
+    move to 10.0, -97.5
+    curve 15.8, -95.9, 32.5, -92.4 to 45.0, -88.0
+    curve 57.5, -83.6, 75.2, -76.5 to 85.0, -71.0
+    curve 94.8, -65.5, 97.8, -62.2 to 104.0, -55.0
+    curve 110.2, -47.8, 119.0, -32.5 to 122.0, -28.0
+    line to 118.0, -26.0
+    curve 115.0, -27.8, 107.2, -31.0 to 100.0, -37.0
+    curve 92.8, -43.0, 84.2, -54.8 to 75.0, -62.0
+    curve 65.8, -69.2, 55.8, -75.0 to 45.0, -80.0
+    curve 34.2, -85.0, 15.8, -90.0 to 10.0, -92.0
+    close
+}
+RomeArchPaving = path {
+    move to -129.0, -84.0
+    line to -97.5, -79.5
+    line to -95.0, -98.0
+    line to -130.0, -103.0
+    close
+}
+RomeCaelianFoot = path {
+    move to -20.0, -141.0
+    curve -17.0, -139.5, -13.2, -135.8 to -2.0, -132.0
+    curve 9.2, -128.2, 31.3, -123.0 to 47.0, -118.0
+    curve 62.7, -113.0, 80.5, -107.3 to 92.0, -102.0
+    curve 103.5, -96.7, 108.3, -93.5 to 116.0, -86.0
+    curve 123.7, -78.5, 131.7, -69.3 to 138.0, -57.0
+    curve 144.3, -44.7, 151.3, -19.5 to 154.0, -12.0
+    line to 170.0, -14.0
+    line to 170.0, -199.0
+    line to -20.0, -199.0
+    close
+}
+RomePlatformPlan = path {
+    move to -311.0, -50.0
+    line to -156.0, -50.0
+    line to -156.0, 50.0
+    line to -311.0, 50.0
+    close
+}
+// The middles of the roads, for their dashes.
+RomeSouthRoadMiddle = path {
+    move to -66.5, -190.0
+    curve -65.2, -184.8, -63.2, -167.4 to -58.5, -158.5
+    curve -53.8, -149.6, -45.8, -142.8 to -38.5, -136.5
+    curve -31.2, -130.2, -25.2, -125.8 to -15.0, -121.0
+    curve -4.8, -116.2, 8.8, -112.1 to 22.5, -107.5
+    curve 36.2, -102.9, 54.4, -98.6 to 67.5, -93.5
+    curve 80.6, -88.4, 92.0, -83.4 to 101.0, -77.0
+    curve 110.0, -70.6, 115.0, -64.9 to 121.5, -55.0
+    curve 128.0, -45.1, 135.7, -30.8 to 140.0, -17.5
+    curve 144.3, -4.2, 146.2, 10.4 to 147.5, 25.0
+    curve 148.8, 39.6, 147.5, 62.5 to 147.5, 70.0
+}
+RomeNorthRoadMiddle = path {
+    move to -300.0, 104.0
+    curve -283.3, 102.5, -226.7, 98.0 to -200.0, 95.0
+    curve -173.3, 92.0, -159.2, 87.3 to -140.0, 86.0
+    curve -120.8, 84.7, -99.2, 86.2 to -85.0, 87.0
+    curve -70.8, 87.8, -65.8, 89.7 to -55.0, 91.0
+    curve -44.2, 92.3, -30.3, 94.0 to -20.0, 95.0
+    curve -9.7, 96.0, -3.8, 97.0 to 7.0, 97.0
+    curve 17.8, 97.0, 33.7, 95.7 to 45.0, 95.0
+    curve 56.3, 94.3, 59.2, 94.5 to 75.0, 93.0
+    curve 90.8, 91.5, 129.2, 87.2 to 140.0, 86.0
+}
+// The dig of the Ludus Magnus: its floor, the walls that hold the street back, and the pavement round them.
+RomeLudusFloor = path {
+    move to 165.3, 53.3
+    line to 251.9, 49.6
+    line to 250.6, 78.8
+    line to 245.8, 92.0
+    line to 163.6, 83.6
+    close
+}
+RomeLudusWalls = path {
+    move to 164.9, 52.9
+    line to 252.3, 49.2
+    line to 251.0, 78.9
+    line to 246.1, 92.4
+    line to 163.2, 83.9
+    close
+    move to 163.8, 83.4
+    line to 245.7, 91.8
+    line to 250.4, 78.8
+    line to 251.7, 49.8
+    line to 165.5, 53.5
+    close
+}
+RomeLudusPavement = path {
+    move to 160.8, 48.7
+    line to 256.9, 44.6
+    line to 255.4, 79.8
+    line to 249.1, 97.2
+    line to 158.5, 87.9
+    close
+    move to 163.3, 83.8
+    line to 246.0, 92.3
+    line to 250.9, 78.9
+    line to 252.2, 49.3
+    line to 165.0, 53.0
+    close
+}
+
+// A dash of a road's paint, `long` along +X.
+primitive RomeDash(long) -> cube { return cube { scale [long / 2, 0.004, 0.07]  material RomeRoadPaint } }
+
+// The footing of the Meta Sudans, the fountain of the Flavians that was cleared away in 1936: its core, its
+// basin's ring and the strips of older walls laid out in the grass north of it.
+primitive RomeMetaFooting() -> group {
+    return group {
+        for ring in [0, 1] {
+            difference {
+                cylinder { min Y -0.6  max Y -0.27  scale [ring > 0 ? 10.7 : 4.0, 1, ring > 0 ? 10.7 : 4.0] }
+                cylinder { min Y -1  max Y 1  scale [ring > 0 ? 9.9 : 3.3, 1, ring > 0 ? 9.9 : 3.3] }
+            }
+        }
+        cylinder { min Y -0.6  max Y -0.05  scale [0.8, 1, 0.8] }
+        for k in [0, 3] {
+            object ColBox(-9 + k * 4.6, -8.3 + k * 4.6, -0.6, -0.26, 13, 24 - k * 1.5)
+        }
+        object ColBox(-9, 5.6, -0.6, -0.26, 17.4, 18.0)
+        translate [-123.6, 0, -58.8]
+        material RomeStoneTop
+    }
+}
+
+// The square's ground and roads, with a hole for the works under the arena.
+primitive RomeGround() -> group {
+    return group {
+        difference {
+            object ColBlock(-330, 170, -5.4, -0.40, -200, 118)
+            object ColEllipse(39.6, 22.7, -12, 5)
+            material RomeSetts
+        }
+        // The curb of travertine that rings the building.
+        difference {
+            object ColOval(-17.9, -0.6, -0.36)
+            object ColOval(-17.4, -1, 1)
+            material RomeNewPaving
+        }
+        for b in [20, 59] {
+            object RomeSouthBay(b < 22 ? b + 58 : b + 20)
+        }
+        extrusion { path RomeSouthRoad  min Y -0.6  max Y -0.385  material RomeAsphalt }
+        extrusion { path RomeNorthRoad  min Y -0.6  max Y -0.385  material RomeAsphalt }
+        field { of RomeDash(3)  along RomeSouthRoadMiddle  spacing 7.5  translate Y -0.383 }
+        field { of RomeDash(3)  along RomeNorthRoadMiddle  spacing 7.5  translate Y -0.383 }
+        extrusion { path RomeMetaLawn  min Y -0.6  max Y -0.32  material RomeLawn }
+        extrusion { path RomeSouthLawn  min Y -0.6  max Y -0.28  material RomeLawn }
+        extrusion { path RomeSouthVerge  min Y -0.6  max Y -0.28  material RomeLawn }
+        extrusion { path RomeCaelianFoot  min Y -0.6  max Y -0.26  material RomeLawn }
+        extrusion { path RomeEarthCorner  min Y -0.6  max Y -0.30  material RomeEarth }
+        extrusion { path RomeArchPaving  min Y -0.6  max Y -0.36  material RomeNewPaving }
+        object RomeMetaFooting()
+        // The crossing at the east.
+        for k in [0, 12] {
+            object ColBox(-2, 2, -0.5, -0.38, -0.25, 0.25) {
+                rotate Y -37  translate [111 + (k - 6) * 0.63, 0, -69 - (k - 6) * 0.84]
+                material RomeRoadPaint
+            }
+        }
+        // The low walls and the rail between the square and the road.
+        field {
+            of ColBox(-1.02, 1.02, -0.45, 0.55, -0.22, 0.22) { material RomeStoneTop }
+            along RomeSouthVerge  spacing 2
+        }
+    }
+}
+
+// -- The hills and the city --------------------------------------------------------------------------------------
+
+// How high the land stands over the square, at x and z: the Colle Oppio to the north, the Caelian to the
+// south-east, the Palatine to the south-west and the Velia to the west, the valley of the Via San Gregorio and
+// the Via Labicana left between them.
+function RomeWithin(x, z, x0, x1, z0, z1) -> number {
+    return smoothstep(x0, x0 + 3, x) * smoothstep(x1, x1 - 3, x) * smoothstep(z0, z0 + 3, z) * smoothstep(z1,
+        z1 - 3, z)
+}
+
+// Inside the dig of the Ludus Magnus, 1, and outside it, 0: its five sides as OpenStreetMap has them.
+function RomeInTheDig(x, z) -> number {
+    return smoothstep(161, 164, x) * smoothstep(253.5, 250.5, x + 0.045 * (z - 50))
+        * smoothstep(-3, 0, z - 53.5 + 0.0429 * (x - 165.5)) * smoothstep(3, 0, z - 83.4 - 0.1026 * (x - 163.8))
+}
+
+// Under the square, which has a ground of its own, the land lies out of the way.
+function RomeHills(x, z) -> number {
+    return -0.6 + 5.5 * smoothstep(108, 128, z) * smoothstep(210, 130, x) + 14 * smoothstep(125, 300, z)
+        + 16 * smoothstep(-20, 60, x) * smoothstep(-150, -300, z)
+        + 24 * smoothstep(-165, -235, x) * smoothstep(-105, -190, z)
+        + 6 * smoothstep(-330, -420, x) * smoothstep(-120, -60, z)
+        + 12 * smoothstep(300, 900, x) + 0.5 * noise(x / 40, 0.5, z / 40)
+        - 16 * max(RomeWithin(x, z, -160, 160, -190, 107), RomeWithin(x, z, -320, -150, -104, 107))
+        - 6 * RomeInTheDig(x, z)
+}
+
+// Where the city's streets are, 1, and where its parks are, 0.
+function RomeStreetsAt(x, z) -> number {
+    return max(max(smoothstep(158, 164, x) * smoothstep(-90, -78, z), smoothstep(-0.1, 0.1,
+        (z - 190 - (150 - x) * 0.55) / 60)),
+               smoothstep(395, 405, x))
+}
+
+RomeParkland = material {
+    pigment layer {
+        granite {
+            [0, [0.10, 0.14, 0.05, 0.9], 0.40, [0.10, 0.14, 0.05, 0.4], 0.52, [0.10, 0.14, 0.05, 0]]
+            scale [1 / 60, 25, 1 / 60]
+        },
+        granite {
+            [0, [0.25, 0.20, 0.12], 0.5, [0.36, 0.30, 0.19], 1, [0.42, 0.35, 0.25]]
+            scale [1 / 240, 10, 1 / 240]
+        }
+    }
+    specular 0
+}
+RomeStreets = material { pigment [0.20, 0.195, 0.19]  specular 0 }
+
+primitive RomeLand(samples = 900) -> heightfield {
+    return heightfield {
+        function { RomeHills(2400 * (x - 0.5) + 200, 2400 * (z - 0.5) + 300) }
+        samples samples
+        smooth
+        open
+        named 'hills'
+        translate [-0.5, 0, -0.5]
+        scale [2400, 1, 2400]
+        translate [200, 0, 300]
+        material blend linear X gradient {
+            warp { X { 0.02 + 0.96 * RomeStreetsAt(2400 * (x - 0.5) + 200, 2400 * (z - 0.5) + 300) } }
+            [0.3, RomeParkland, 0.7, RomeStreets]
+        }
+    }
+}
+
+// Rome's stucco, by a house's number.
+function RomeStucco(v) -> color {
+    k = mod(v, 7)
+    return k == 0 ? [0.62, 0.40, 0.22] : (k == 1 ? [0.70, 0.54, 0.36] : (k == 2 ? [0.60, 0.34, 0.24]
+        : (k == 3 ? [0.72, 0.62, 0.48] : (k == 4 ? [0.66, 0.46, 0.30] : (k == 5 ? [0.74, 0.66, 0.55] : [0.63,
+            0.44, 0.34])))))
+}
+
+RomeOldTile = material {
+    pigment layer {
+        granite { [0, [0.20, 0.16, 0.13, 0.6], 0.5, [0.20, 0.16, 0.13, 0.1], 1, [0.58, 0.46, 0.36, 0.5]]
+            scale 6 },
+        bozo { [0, [0.40, 0.24, 0.17], 1, [0.52, 0.34, 0.24]]  scale 2 }
+    }
+    specular 0.02  shininess 6
+}
+
+// An apartment house of the Via Labicana's kind, about 1890: `long` by `deep`, a rusticated ground floor, rows of
+// shuttered windows, a cornice and a low roof of tiles.  It stands about its own middle, its front toward -Z.
+primitive RomePalazzo(long, deep, floors, variant = 1) -> shapes {
+    return shapes {
+        axiom Block
+        size [long, 0, deep]
+        rules {
+            Block -> extrude 5 + floors * 3.9 { Mass }
+            Mass -> faces depth 0.4 { sides: Side  front: Side  back: Side }
+                    move [0, height, 0] {
+                        size [width, 0.5, depth] { Eaves  roof hip 20 overhang 0.6 material RomeOldTile }
+                    }
+            Eaves -> move [-0.5, 0, -0.5] {
+                         size [width + 1, height, depth + 1] { fill material { pigment [0.62, 0.55, 0.45]
+                             specular 0 } }
+                     }
+            Side -> split Y { 5 Base  0.3 Band  ~1 Upper }
+            Band -> move [0, 0, -0.12] {
+                        size [width, height, depth + 0.12] { fill material { pigment [0.66, 0.59, 0.48]
+                            specular 0 } }
+                    }
+            Upper -> repeat Y 3.9 { repeat X 3.4 { Bay } }
+            Bay -> split X { ~1 Wall  1.9 { split Y { 0.9 Wall  2.1 Window  ~1 Wall } }  ~1 Wall }
+            Window -> split X { 0.45 Shutter  ~1 Pane  0.45 Shutter }
+            Shutter -> move [0, 0, -0.06] {
+                           size [width, height, depth + 0.06] {
+                               fill material { pigment mod(variant, 2) == 0 ? [0.10, 0.16, 0.10] : [0.20, 0.13,
+                                   0.08]  specular 0 }
+                           }
+                       }
+            Pane -> move [0, 0, 0.2] {
+                        size [width, height, depth - 0.2] {
+                            fill material { pigment [0.03, 0.035, 0.045]  specular 0.4  shininess 80
+                                reflective 0.08 }
+                        }
+                    }
+            Base -> repeat X 3.4 { split X { ~1 Stone  1.8 { split Y { 3.4 Pane  ~1 Stone } }  ~1 Stone } }
+            Stone -> fill material { pigment [0.56, 0.50, 0.41]  specular 0 }
+            Wall -> fill material { pigment RomeStucco(variant)  specular 0 }
+        }
+        with seed variant
+    }
+}
+
+// A block of eight of them round a court, 74 m by 70, streets left round it.
+primitive RomeBlock(v) -> group {
+    return group {
+        object RomePalazzo(36, 15, 4 + mod(v, 2), v) { translate [-19, 0, -27.5] }
+        object RomePalazzo(38, 15, 5 - mod(v, 2), v + 3) { translate [18, 0, -27.5] }
+        object RomePalazzo(38, 15, 4 + mod(v, 3) / 2, v + 5) { rotate Y 180  translate [-18, 0, 27.5] }
+        object RomePalazzo(36, 15, 5, v + 1) { rotate Y 180  translate [19, 0, 27.5] }
+        object RomePalazzo(40, 14, 4, v + 2) { rotate Y 90  translate [-30, 0, 0] }
+        object RomePalazzo(40, 14, 5, v + 4) { rotate Y -90  translate [30, 0, 0] }
+        object RomePalazzo(20, 14, 3, v + 6) { rotate Y 90 }
+        // What it stands on, down the slope.
+        object ColBox(-37.2, 37.2, -7, 0.02, -35.2, 35.2) { material { pigment [0.40, 0.36, 0.30]  specular 0 } }
+    }
+}
+
+// One of them where the land carries it, turned `turn`.
+primitive RomeCityBlock(x, z, turn, v) -> group {
+    return group {
+        object RomeBlock(v) { rotate Y turn  translate [x, RomeHills(x, z), z] }
+    }
+}
+
+// The land, with the city standing on it to the north and east and over the Caelian, and the parks' trees: the
+// Colle Oppio's to the north, the Palatine's and the Via San Gregorio's pines.
+primitive RomeSurroundings(season = 'summer') -> group {
+    return group {
+        object RomeLand()
+        field {
+            of RomeBlock(1), RomeBlock(2), RomeBlock(3), RomeBlock(4), RomeBlock(5)
+            within {
+                move to 480, -800
+                line to 480, -120
+                line to 415, -80
+                line to 415, 190
+                line to 290, 270
+                line to 200, 350
+                line to -30, 440
+                line to -900, 900
+                line to -900, 1400
+                line to 1300, 1400
+                line to 1300, -800
+                close
+            }
+            spacing 89  jitter 0.04
+            over 'hills'
+        }
+        // The nearest of it, row by row: along the Colle Oppio, along the Via Labicana, and past the dig.
+        for n in [0, 4] {
+            object RomeCityBlock(178 - n * 78, 232 + n * 41.5, 28, n + 1)
+        }
+        object RomeCityBlock(238, 143, 0, 3)
+        object RomeCityBlock(324, 143, 0, 5)
+        object RomeCityBlock(318, 54, 0, 2)
+        object RomeCityBlock(246, -28, 0, 4)
+        object RomeCityBlock(332, -34, 0, 1)
+        field {
+            of UmbrellaPine(17, season, 1), UmbrellaPine(15, season, 2), Oak(11, season, 1), Oak(9, season,
+                2) weight 2,
+               Oak(12, season, 3), Cypress(13, season, 1)
+            within {
+                move to -300, 135
+                line to 150, 128
+                line to 160, 185
+                line to -100, 325
+                line to -415, 325
+                close
+            }
+            spacing 10.5  jitter 0.9  turned 360  sized 0.75 to 1.15
+            patches bozo { scale 26 } from 0.34 to 0.46
+            over 'hills'
+        }
+        field {
+            of Boxwood(2.4, season, 1), Boxwood(3.2, season, 2), Boxwood(1.8, season, 3)
+            within {
+                move to -100, 110
+                line to 95, 110
+                line to 95, 130
+                line to -100, 130
+                close
+            }
+            spacing 5  jitter 0.95  turned 360  sized 0.7 to 1.4
+            patches bozo { scale 9 } from 0.40 to 0.5
+            over 'hills'
+        }
+        // The Caelian's, along its foot and up its slope.
+        field {
+            of UmbrellaPine(16, season, 6), UmbrellaPine(14, season, 7), Oak(12, season, 10), Oak(10, season,
+                11) weight 2,
+               Cypress(12, season, 2)
+            within {
+                move to 172, -175
+                line to 172, -72
+                line to 390, -110
+                line to 390, -420
+                line to -20, -420
+                line to -20, -205
+                line to 168, -205
+                close
+            }
+            spacing 11  jitter 0.9  turned 360  sized 0.75 to 1.15
+            patches bozo { scale 28 } from 0.32 to 0.46
+            over 'hills'
+        }
+        field {
+            of UmbrellaPine(15, season, 8), Oak(10, season, 12) weight 2, Oak(8, season, 13)
+            within RomeCaelianFoot
+            spacing 10  jitter 0.9  turned 360  sized 0.75 to 1.1
+            patches bozo { scale 22 } from 0.42 to 0.54
+            translate Y -0.3
+        }
+        field {
+            of UmbrellaPine(18, season, 3), UmbrellaPine(16, season, 4), UmbrellaPine(17, season, 5)
+            along { move to -96, -112  line to -92, -200 }
+            rows 2 apart 34  offset -17
+            spacing 13  jitter 0.5  turned 360
+            translate Y -0.4
+        }
+        // Along the Via Labicana and round the dig.
+        field {
+            of Oak(9, season, 14), Oak(8, season, 15), UmbrellaPine(13, season, 9)
+            along { move to 158, 30  line to 158, 88 }
+            spacing 9  jitter 0.3  turned 360  sized 0.85 to 1.1
+            translate Y -0.4
+        }
+        group {
+            object Oak(12, season, 4) { translate [-137, -0.4, -12] }
+            object Oak(13, season, 5) { translate [-135, -0.4, -22] }
+            object Oak(11, season, 6) { translate [-138, -0.4, -31] }
+            for k in [0, 5] {
+                object Oak(9 + 3 * random(k, 61), season, 7 + mod(k, 3)) {
+                    translate [96 + 13 * random(k, 62), -0.4, 42 + k * 8]
+                }
+                object UmbrellaPine(12 + 4 * random(k, 63), season, 1 + k) {
+                    translate [106 + 10 * random(k, 64), -0.4, -4 + k * 8]
+                }
+            }
+        }
+    }
+}
+
+// What is dug out of the Ludus Magnus, the gladiators' school east of the Colosseum: the northern half of its
+// little arena, cut off along the Via di San Giovanni in Laterano, the ring of its few seats, and brick rooms
+// toward the Via Labicana, five and a half meters under the streets.  The dig's outline is OpenStreetMap's; the
+// arena, 63 by 42 m, is laid along its southern side, midway.
+primitive RomeLudus() -> group {
+    return group {
+        extrusion { path RomeLudusPavement  min Y -1.2  max Y -0.10  material RomeSetts }
+        extrusion { path RomeLudusFloor  min Y -6.2  max Y -5.4  material RomeEarth }
+        extrusion { path RomeLudusWalls  min Y -6.2  max Y 0.7  material RomeRubbleOf(94) }
+        group {
+            object ColEllipse(31.5, 21, -6, -5.3) { material RomeLawn }
+            difference {
+                object ColEllipse(32.1, 21.6, -5.8, -3.2)
+                object ColEllipse(31.5, 21.0, -7, 0)
+                material RomeBrickOf(92)
+            }
+            // The seats' footings: what is left of the walls that rayed out under them.
+            for n in [0, 24] {
+                t = 7 + n * 6.92
+                object ColBlock(0, 3.4, -5.8, -4.6 + 1.5 * random(n, 82), -0.25, 0.25) {
+                    rotate Y -t
+                    translate [32.3 * cos(t degrees), 0, 21.8 * sin(t degrees)]
+                    material RomeBrickOf(95)
+                }
+            }
+            difference {
+                object ColEllipse(37.0, 27.0, -5.8, -2.6)
+                object ColEllipse(36.1, 26.1, -7, 0)
+                material RomeBrickOf(93)
+            }
+            // The gladiators' rooms along the north, and the wall of the portico before them.
+            object ColBlock(-9, 38.6, -5.8, -4.3, 29.3, 29.9) { material RomeBrickOf(96) }
+            object ColBlock(-9, 38.6, -5.8, -3.1, 34.2, 34.9) { material RomeBrickOf(97) }
+            for n in [0, 10] {
+                object ColBlock(-9 + n * 4.7, -8.4 + n * 4.7, -5.8, -3.5 + 1.2 * random(n, 81), 29.9, 34.2) {
+                    material RomeBrickOf(98)
+                }
+            }
+            // The corner of the portico to the west, by its fountain.
+            object ColBlock(-42, -28, -5.8, -4.7, 25.2, 25.9) { material RomeBrickOf(99) }
+            object ColBlock(-42.2, -41.5, -5.8, -4.2, 6, 28.6) { material RomeBrickOf(100) }
+            rotate Y 2.46  translate [208.6, 0, 51.6]
+        }
+    }
+}
+
+// Somebody looking round, 1.7 m tall, dressed as `v` says.
+primitive RomeVisitor(v) -> group {
+    top = [0.15 + 0.7 * random(v, 1), 0.15 + 0.6 * random(v, 2), 0.18 + 0.6 * random(v, 3)]
+    low = 0.05 + 0.3 * random(v, 4)
+    stride = 0.05 + 0.14 * random(v, 5)
+    return group {
+        sphere { scale [0.13, 0.33, 0.21]  translate Y 1.14  material { pigment color top  specular 0 } }
+        for side in [0, 1] {
+            s = 2 * side - 1
+            tube {
+                radius 0.085 at [0, 0.90, 0.08 * s]  radius 0.06 at [stride * s, 0.02, 0.09 * s]
+                material { pigment [low, low, low * 1.25]  specular 0 }
+            }
+            tube {
+                radius 0.05 at [0, 1.36, 0.19 * s]  radius 0.04 at [0.10 - stride * s, 0.92, 0.25 * s]
+                material { pigment [0.60, 0.40, 0.29]  specular 0 }
+            }
+        }
+        sphere { scale [0.10, 0.125, 0.085]  translate Y 1.58  material { pigment [0.60, 0.40, 0.29]
+            specular 0 } }
+        sphere {
+            scale [0.108, 0.115, 0.095]  translate [-0.015, 1.62, 0]
+            material { pigment random(v, 6) > 0.7 ? [0.75, 0.72, 0.64] : [0.10, 0.07, 0.05]  specular 0.05 }
+        }
+    }
+}
+
+// The people in the square: thickest by the Arch and round the south, where they queue.
+primitive RomeVisitors() -> group {
+    return group {
+        field {
+            of RomeVisitor(1), RomeVisitor(2), RomeVisitor(3), RomeVisitor(4), RomeVisitor(5), RomeVisitor(6),
+               RomeVisitor(7), RomeVisitor(8), RomeVisitor(9), RomeVisitor(10), RomeVisitor(11), RomeVisitor(12)
+            within {
+                move to -136, -78
+                line to -92, -76
+                line to -92, -62
+                line to -99, -48
+                line to -114, -14
+                line to -112, 20
+                line to -97, 5
+                line to -96, -20
+                line to -78, -50
+                line to -52, -70
+                line to -20, -80
+                line to 30, -78
+                line to 62, -63
+                line to 84, -40
+                line to 98, -10
+                line to 104, -30
+                line to 72, -62
+                line to 42, -81
+                line to 5, -93
+                line to -40, -94
+                line to -68, -81
+                line to -88, -96
+                line to -90, -110
+                line to -130, -110
+                close
+                // Not where the Arch stands.
+                move to -127, -98
+                line to -128, -85
+                line to -98, -81
+                line to -97, -94
+                close
+            }
+            spacing 1.7  jitter 0.95  turned 360  sized 0.88 to 1.06
+            patches bozo { scale 7 } from 0.50 to 0.78
+            translate Y -0.4
+        }
+        // And on the arena's floor.
+        field {
+            of RomeVisitor(13), RomeVisitor(14), RomeVisitor(15), RomeVisitor(16), RomeVisitor(17), RomeVisitor(18)
+            within {
+                move to 22, -16
+                line to 32, -10
+                line to 37, 0
+                line to 32, 10
+                line to 22, 16
+                close
+            }
+            spacing 2.2  jitter 0.95  turned 360
+            patches bozo { scale 4 } from 0.45 to 0.75
+            translate Y 0.02
+        }
+    }
+}
+
+// What is parked and passing: `length` along +X, noses toward +X.
+primitive RomeTraffic() -> group {
+    return group {
+        for k in [0, 4] {
+            object Car(4.3, 'summer', k + 1) { rotate Y 8 - 6 * random(k, 71)
+                translate [-147, -0.4, -66 - k * 4.3] }
+        }
+        object Van(5.4, 'summer', 3) { rotate Y 10  translate [-146, -0.4, -54] }
+        object Car(4.2, 'summer', 6) { rotate Y -52  translate [-30, -0.385, -131] }
+        object Car(4.4, 'summer', 7) { rotate Y 154  translate [22, -0.385, -106] }
+        object Car(4.1, 'summer', 8) { rotate Y -20  translate [63, -0.385, -100] }
+        object Van(5.6, 'summer', 2) { rotate Y -28  translate [84, -0.385, -90] }
+        object Car(4.3, 'summer', 9) { rotate Y 120  translate [124, -0.385, -50] }
+        for k in [0, 13] {
+            object Car(4.0 + 0.5 * random(k, 74), 'summer', k + 20) {
+                rotate Y 90  translate [186 + 5.2 * k, -0.45, 97 + 0.4 * random(k, 75)]
+            }
+        }
+        for k in [0, 7] {
+            object Car(4.1 + 0.4 * random(k, 72), 'summer', k + 10) {
+                rotate Y mod(k, 2) * 180
+                translate [-165 + k * 34 + 9 * random(k, 73), -0.385, mod(k, 2) > 0 ? 93 : 89]
+            }
+        }
+    }
+}
+
+// The platform of Hadrian's Temple of Venus and Roma, finished in 135, as it stands: its concrete stripped of its
+// marble, brick chambers in its east face, granite shafts set up again, and the apse of Venus's hall toward the
+// Colosseum, its half-dome coffered in lozenges.
+primitive RomeTemplePlatform() -> group {
+    return group {
+        difference {
+            extrusion { path RomePlatformPlan  min Y -1  max Y 8.6 }
+            group {
+                for n in [0, 12] {
+                    object ColArchway(4.6, 3.0, -164, -150) { translate Z -46 + n * 7.65 }
+                }
+            }
+            material RomeRubbleOf(91)
+        }
+        extrusion { path RomePlatformPlan  min Y 8.5  max Y 8.63  material RomeLawn }
+        // The hall's apse.
+        difference {
+            cylinder { min Y 8  max Y 27  scale [13, 1, 13] }
+            cylinder { min Y 8.7  max Y 19  scale [10, 1, 10] }
+            sphere { scale 10  translate Y 19 }
+            object ColBlock(0, 20, 5, 40, -20, 20)
+            translate X -233
+            material RomeNewBrick(0)
+        }
+        for side in [0, 1] {
+            for k in [0, 14] {
+                object ColCorinthian {
+                    scale [1.6, k < 9 ? 1.4 : 0.35, 1.6]
+                    translate [-300 + k * 9.6, 8.6, side > 0 ? 44 : -44]
+                    material { pigment granite { [0, [0.40, 0.38, 0.37], 1, [0.58, 0.55, 0.53]] }  specular 0.05 }
+                }
+            }
+        }
+    }
+}
+
+// All of it.
+primitive ColosseumSquare(season = 'summer') -> group {
+    return group {
+        object RomeSurroundings(season)
+        object RomeGround()
+        object RomeTemplePlatform()
+        object RomeLudus()
+        object RomeVisitors()
+        object RomeTraffic()
+        object ArchOfConstantine() { rotate Y -7.2  translate [-112.8, -0.36, -91.6] }
+    }
+}
+
+// -- Who and what is inside it today -----------------------------------------------------------------------------
+
+// The walkway's inner edge, and the way round the arena's edge, broken at its two gates, the cross and the new
+// seats.
+RomeWalkEdge = path {
+    move to 65.370, 0.000
+    curve 65.370, 8.433, 62.573, 16.627 to 57.416, 23.300
+    curve 51.753, 30.628, 44.504, 36.579 to 36.213, 40.706
+    curve 24.963, 46.306, 12.567, 49.220 to 0.000, 49.220
+    curve -12.567, 49.220, -24.963, 46.306 to -36.213, 40.706
+    curve -44.504, 36.579, -51.753, 30.628 to -57.416, 23.300
+    curve -62.573, 16.627, -65.370, 8.433 to -65.370, 0.000
+    curve -65.370, -8.433, -62.573, -16.627 to -57.416, -23.300
+    curve -51.753, -30.628, -44.504, -36.579 to -36.213, -40.706
+    curve -24.963, -46.306, -12.567, -49.220 to -0.000, -49.220
+    curve 12.567, -49.220, 24.963, -46.306 to 36.213, -40.706
+    curve 44.504, -36.579, 51.753, -30.628 to 57.416, -23.300
+    curve 62.573, -16.627, 65.370, -8.433 to 65.370, -0.000
+    close
+}
+RomePodiumWalk = path {
+    move to 42.195, 2.600
+    curve 41.775, 5.015, 40.771, 7.306 to 39.257, 9.266
+    curve 35.712, 13.853, 31.176, 17.577 to 25.986, 20.160
+    curve 19.290, 23.494, 12.028, 25.501 to 4.600, 26.088
+    move to 0.000, 26.270
+    curve -9.018, 26.270, -17.913, 24.179 to -25.986, 20.160
+    curve -31.176, 17.577, -35.712, 13.853 to -39.257, 9.266
+    curve -40.771, 7.306, -41.775, 5.015 to -42.195, 2.600
+    move to -42.195, -2.600
+    curve -41.775, -5.015, -40.771, -7.306 to -39.257, -9.266
+    curve -35.712, -13.853, -31.176, -17.577 to -25.986, -20.160
+    curve -17.913, -24.179, -9.018, -26.270 to 0.000, -26.270
+    curve 4.046, -26.270, 8.067, -25.849 to 12.000, -25.022
+    move to 39.945, -8.300
+    curve 41.078, -6.569, 41.842, -4.629 to 42.195, -2.600
+}
+
+// A length of the steel rail round the walkway, 1.5 m of it along +X, with a sheet of glass under its handrail.
+primitive RomeRail() -> group {
+    return group {
+        object ColBox(-0.76, -0.72, 0, 1.10, -0.02, 0.02)
+        object ColBox(-0.76, 0.76, 1.08, 1.12, -0.025, 0.025)
+        for k in [0, 3] {
+            object ColBox(-0.76, 0.76, 0.18 + 0.22 * k, 0.195 + 0.22 * k, -0.007, 0.007)
+        }
+        material RomeRust
+    }
+}
+
+// Those who have paid: round the walkway in both directions, thickest toward the arena, and round the podium.
+primitive ColosseumVisitors() -> group {
+    return group {
+        field { of RomeRail()  along RomeWalkEdge  spacing 1.5  translate Y 12.7 }
+        field {
+            of RomeVisitor(21), RomeVisitor(22), RomeVisitor(23), RomeVisitor(24), RomeVisitor(25),
+                RomeVisitor(26),
+               RomeVisitor(27), RomeVisitor(28), RomeVisitor(29), RomeVisitor(30)
+            along RomeWalkEdge  spacing 0.8  rows 4 apart 0.8  offset -1.7  jitter 0.95  turned 360
+                sized 0.88 to 1.06
+            patches bozo { scale 5 } from 0.42 to 0.85
+            translate Y 12.7
+        }
+        field {
+            of RomeVisitor(31), RomeVisitor(32), RomeVisitor(33), RomeVisitor(34), RomeVisitor(35), RomeVisitor(36)
+            along RomePodiumWalk  spacing 1.0  rows 2 apart 0.8  jitter 0.95  turned 360  sized 0.88 to 1.06
+            patches bozo { scale 5 } from 0.5 to 0.8
+            translate Y 0.25
+        }
+    }
+}
+
+// -- The people of AD 80 -----------------------------------------------------------------------------------------
+
+// One of them sitting, facing +X, the seat's edge at x = 0 and its top at y = 0: citizens in the toga below, and
+// in brown and gray wool above, as the law of the seats had it.
+primitive RomeSpectator(v, toga) -> group {
+    k = random(v, 1)
+    dress = toga > 0 ? [0.80 - 0.12 * k, 0.76 - 0.13 * k, 0.67 - 0.14 * k]
+                     : (k < 0.3 ? [0.34, 0.22, 0.13] : (k < 0.55 ? [0.45, 0.37, 0.27] : (k < 0.75 ? [0.30, 0.29,
+                         0.28]
+                     : (k < 0.88 ? [0.42, 0.15, 0.09] : [0.22, 0.26, 0.30]))))
+    skin = [0.56 - 0.16 * random(v, 2), 0.37 - 0.12 * random(v, 2), 0.26 - 0.09 * random(v, 2)]
+    lean = 0.10 * (random(v, 3) - 0.3)
+    raised = random(v, 4) > 0.78 ? 1 : 0
+    return group {
+        group {
+            sphere { scale [0.15, 0.32, 0.215]  translate [-0.26 + lean / 2, 0.30, 0] }
+            tube { radius 0.10 at [-0.24, 0.08, 0.09]  radius 0.085 at [0.06, 0.07, 0.11] }
+            tube { radius 0.10 at [-0.24, 0.08, -0.09]  radius 0.085 at [0.06, 0.07, -0.11] }
+            tube { radius 0.085 at [0.06, 0.07, 0.11]  radius 0.07 at [0.03, -0.36, 0.10] }
+            tube { radius 0.085 at [0.06, 0.07, -0.11]  radius 0.07 at [0.03, -0.36, -0.10] }
+            material { pigment color dress  specular 0 }
+        }
+        group {
+            sphere { scale [0.088, 0.115, 0.078]  translate [-0.23 + lean, 0.74, 0] }
+            tube { radius 0.045 at [-0.25 + lean, 0.54, 0.19]
+                   radius 0.035 at [-0.10 + lean, raised > 0 ? 0.86 : 0.22, 0.24] }
+            tube { radius 0.045 at [-0.25 + lean, 0.54, -0.19]
+                   radius 0.035 at [-0.08 + lean, random(v, 5) > 0.85 ? 0.90 : 0.20, -0.20] }
+            material { pigment color skin  specular 0.03 }
+        }
+        sphere {
+            scale [0.094, 0.10, 0.088]  translate [-0.25 + lean, 0.775, 0]
+            material { pigment random(v, 6) > 0.85 ? [0.34, 0.31, 0.28] : [0.06, 0.04, 0.03]  specular 0.05 }
+        }
+    }
+}
+
+// How far out from the back of the podium a row's edge lies, and how high: 0 to 7 the first tier, 8 to 22 the
+// second, 23 to 36 the third.
+function ColRowOut(n) -> number { return ColTread * (n + (n < 8 ? 2 : (n < 23 ? 5 : 8))) }
+function ColRowUp(n) -> number { return 4.1 + ColRise * (n + (n < 8 ? 3 : (n < 23 ? 7 : 11))) }
+
+// Those on a bay's seats, about nine in ten of the places taken, clear of the aisle up its middle or of the
+// vomitorium in it.  `v` picks which of a few such crowds.
+primitive ColCrowd(R, a, vom, v) -> group {
+    rin = R - 50.75
+    return group {
+        for n in [0, 36] {
+            r = rin + ColRowOut(n) + 0.03
+            count = floor(r * (a degrees) / 0.52)
+            low = vom > 0 && ((n > 7 && n < 12) || (n > 22 && n < 27)) ? 1 : 0
+            for k in [0, count - 1] {
+                s = (k + 0.5 + 0.35 * (random(v, n, k) - 0.5)) / count
+                off = abs(s - 0.5) * r * (a degrees)
+                if (random(v, k + 100, n) < 0.90 && off > (vom > 0 ? (low > 0 ? 1.35 : 0) : 0.92)) {
+                    object RomeSpectator(1 + floor(random(v, k, n + 50) * 24) + (n < 23 ? 0 : 50),
+                        n < 23 ? 1 : 0) {
+                        rotate Y 180 + 14 * (random(v, k, n + 90) - 0.5)
+                        translate [r, ColRowUp(n), 0]
+                        rotate Y -a * s
+                    }
+                }
+            }
+        }
+    }
+}
+
+// The women and the poor, on the wooden seats under the portico.
+primitive ColSummumCrowd(R, a, v) -> group {
+    rC = R - 15.83
+    return group {
+        for n in [0, 9] {
+            r = rC + 1.07 + 0.62 * n
+            count = floor(r * (a degrees) / 0.50)
+            for k in [0, count - 1] {
+                if (random(v, k + 300, n) < 0.93) {
+                    object RomeSpectator(100 + floor(random(v, k, n + 350) * 24), 0) {
+                        rotate Y 180 + 16 * (random(v, k, n + 390) - 0.5)
+                        translate [r + 0.03, 32.36 + 0.43 * n, 0]
+                        rotate Y -a * (k + 0.5 + 0.3 * (random(v, n, k + 310) - 0.5)) / count
+                    }
+                }
+            }
+        }
+    }
+}
+
+primitive ColCrowdBay(R, a, vom, v) -> group {
+    return group {
+        object ColCrowd(R, a, vom, v)
+        object ColSummumCrowd(R, a, v)
+    }
+}
+
+primitive ColCrowdQuarter(v) -> group {
+    return group {
+        for j in [0, 18] {
+            object ColCrowdBay(ColArcR(j), ColArcA(j), mod(j, 2), 1 + mod(j + v, 3)) {
+                rotate Y -ColArcStart(j)
+                translate [j < 6 ? RomeC1 : (j < 12 ? RomeC2X : 0), 0, j < 6 ? 0 : (j < 12 ? -RomeC2Z : -RomeC3)]
+            }
+        }
+    }
+}
+
+primitive ColosseumCrowd() -> group {
+    return group {
+        object ColCrowdQuarter(1)
+        object ColCrowdQuarter(2) { scale [-1, 1, 1] }
+        object ColCrowdQuarter(3) { rotate Y 180 }
+        object ColCrowdQuarter(1) { scale [1, 1, -1] }
+        for k in [0, 1] {
+            group {
+                object ColCrowdBay(RomeR1, RomeA1, 1, 2 + k) { rotate Y RomeA1 / 2  translate X RomeC1 }
+                object ColCrowdBay(RomeR3, RomeA3, 1, 1 + k) { rotate Y -(90 - RomeA3 / 2)  translate Z -RomeC3 }
+                rotate Y 180 * k
+            }
+        }
+    }
+}
+
+// The senators, on their own chairs on the podium.
+RomeSenateRow = path {
+    move to 42.420, 0.000
+    curve 42.420, 3.354, 41.307, 6.613 to 39.257, 9.266
+    curve 35.712, 13.853, 31.176, 17.577 to 25.986, 20.160
+    curve 17.913, 24.179, 9.018, 26.270 to 0.000, 26.270
+    curve -9.018, 26.270, -17.913, 24.179 to -25.986, 20.160
+    curve -31.176, 17.577, -35.712, 13.853 to -39.257, 9.266
+    curve -41.307, 6.613, -42.420, 3.354 to -42.420, 0.000
+    curve -42.420, -3.354, -41.307, -6.613 to -39.257, -9.266
+    curve -35.712, -13.853, -31.176, -17.577 to -25.986, -20.160
+    curve -17.913, -24.179, -9.018, -26.270 to -0.000, -26.270
+    curve 9.018, -26.270, 17.913, -24.179 to 25.986, -20.160
+    curve 31.176, -17.577, 35.712, -13.853 to 39.257, -9.266
+    curve 41.307, -6.613, 42.420, -3.354 to 42.420, -0.000
+    close
+}
+
+primitive RomeSenate() -> group {
+    return group {
+        field {
+            of RomeSpectator(201, 1), RomeSpectator(202, 1), RomeSpectator(203, 1), RomeSpectator(204, 1),
+               RomeSpectator(205, 1), RomeSpectator(206, 1), RomeSpectator(207, 1), RomeSpectator(208, 1)
+            along RomeSenateRow  spacing 0.95  jitter 0.25  turned 0
+            translate Y 4.55
+        }
+        field {
+            of ColBox(-0.30, 0.30, 4.1, 4.54, 0.02, 0.5)
+            along RomeSenateRow  spacing 0.95
+            material RomeWood
+        }
+    }
+}
+
+RomePurple = material {
+    pigment bozo { [0, [0.30, 0.05, 0.16], 1, [0.42, 0.09, 0.22]]  scale [0.4, 1, 0.4] }
+    sheen { color [0.5, 0.3, 0.4]  roughness 0.4 }
+    specular 0
+}
+RomeBronze = material { metal 'brass'  roughness 0.28 }
+RomeIron = material { metal [0.56, 0.55, 0.53]  roughness 0.25 }
+
+// The box on the short axis, on the -Z side, its front on the arena's edge: four columns with gilt eagles, a
+// purple awning of its own, and Titus among his household.
+primitive RomeImperialBox() -> group {
+    return group {
+        object ColBox(-5.2, 5.2, 3.9, 5.3, -3.2, 3.6)
+        object ColBox(-5.3, 5.3, 5.2, 5.36, 3.4, 3.8)
+        for k in [0, 14] {
+            object ColBox(-5.1 + k * 0.72, -4.98 + k * 0.72, 5.36, 6.0, 3.54, 3.66)
+        }
+        object ColBox(-5.3, 5.3, 6.0, 6.12, 3.46, 3.74)
+        for side in [0, 1] {
+            for row in [0, 1] {
+                group {
+                    object ColCorinthian { scale [0.62, 0.62, 0.62] }
+                    group {
+                        sphere { scale [0.20, 0.30, 0.16]  translate Y 5.3 }
+                        sphere { scale [0.55, 0.24, 0.06]  rotate Z 24  translate [0.42, 5.5, 0] }
+                        sphere { scale [0.55, 0.24, 0.06]  rotate Z -24  translate [-0.42, 5.5, 0] }
+                        sphere { scale 0.11  translate [0, 5.66, 0.05] }
+                        material RomeGilt
+                    }
+                    translate [side > 0 ? 4.7 : -4.7, 5.3, row > 0 ? 3.0 : -2.7]
+                }
+            }
+        }
+        group {
+            object ColBox(-5.3, 5.3, 10.15, 10.22, -3.3, 3.5)
+            for k in [0, 20] {
+                cylinder { min Y 9.72  max Y 10.18  scale [0.27, 1, 0.05]  translate [-5.05 + k * 0.505, 0, 3.52] }
+            }
+            object ColBox(-5.1, 5.1, 5.3, 10.15, -3.25, -3.15)
+            material RomePurple
+        }
+        object ColBox(-0.6, 0.6, 5.3, 6.2, -0.3, 0.6) { material RomeGilt }
+        object ColBox(-0.6, 0.6, 6.2, 7.3, -0.4, -0.28) { material RomeGilt }
+        group {
+            object RomeSpectator(301, 1) { material RomePurple }
+            rotate Y -90  scale 1.08  translate [0, 6.2, 0.55]
+        }
+        for k in [0, 7] {
+            object RomeSpectator(310 + k, 1) {
+                rotate Y -90  translate [-4.1 + k + (k > 3 ? 1.2 : 0), 5.75, 0.9 * random(k, 88)]
+            }
+        }
+        material RomeMarble
+    }
+}
+
+// Somebody on his feet on the sand, facing +X, 1.75 m tall, one foot forward: 'murmillo', with his long shield
+// and a crested helmet, 'thraex', with a small one and a curved sword, 'retiarius', with net and trident, or
+// 'referee', in a white tunic with his stick.
+primitive RomeFighter(kind, low = 0) -> group {
+    skin = [0.52, 0.33, 0.22]
+    drop = -0.10 * low
+    arms = kind == 'referee' ? 0 : 1
+    return group {
+        group {
+            tube { discontinuous  radius 0.095 at [0.02, 0.92 + drop, 0.10]
+                radius 0.075 at [0.30, 0.55 + drop / 2, 0.12]
+                   radius 0.045 at [0.27, 0.09, 0.13] }
+            tube { discontinuous  radius 0.095 at [-0.02, 0.92 + drop, -0.10]
+                   radius 0.075 at [-0.14, 0.50 + drop / 2, -0.13]  radius 0.045 at [-0.42, 0.09, -0.15] }
+            sphere { scale [0.13, 0.05, 0.05]  translate [0.32, 0.05, 0.13] }
+            sphere { scale [0.13, 0.05, 0.05]  translate [-0.36, 0.05, -0.15] }
+            sphere { scale [0.135, 0.30, 0.20]  rotate Z -12  translate [0.05, 1.20 + drop, 0] }
+            sphere { scale [0.12, 0.12, 0.23]  translate [0.09, 1.39 + drop, 0] }
+            tube { discontinuous  radius 0.062 at [0.09, 1.42 + drop, 0.22]
+                radius 0.05 at [0.28, 1.18 + drop, 0.28]
+                   radius 0.04 at [0.50, 1.28 + drop, 0.16] }
+            tube { discontinuous  radius 0.062 at [0.09, 1.42 + drop, -0.22]
+                radius 0.05 at [-0.06, 1.20 + drop, -0.40]
+                   radius 0.04 at [0.20, 1.24 + drop, -0.42] }
+            sphere { scale [0.09, 0.115, 0.08]  translate [0.14, 1.63 + drop, 0] }
+            material { pigment color skin  specular 0.12  shininess 25 }
+        }
+        // His loincloth, or a referee's tunic, and belt.
+        lathe {
+            path {
+                move to 0, 0
+                line to arms > 0 ? 0.24 : 0.27, 0
+                line to arms > 0 ? 0.17 : 0.20, arms > 0 ? 0.30 : 0.34
+                line to 0, arms > 0 ? 0.30 : 0.34
+                close
+            }
+            scale [0.85, 1, 1]  translate [0.02, 0.70 + drop, 0]
+            material {
+                pigment color kind == 'referee' ? [0.80, 0.77, 0.70] : (kind == 'thraex' ? [0.55, 0.40, 0.10]
+                    : (kind == 'murmillo' ? [0.45, 0.07, 0.05] : [0.16, 0.24, 0.36]))
+                specular 0
+            }
+        }
+        if (arms > 0) {
+            cylinder { min Y 0.95  max Y 1.06  scale [0.155, 1, 0.19]  translate [0.02, drop, 0]
+                material RomeBronze }
+            // The padded sleeve of his sword arm.
+            tube { discontinuous  radius 0.075 at [0.08, 1.42 + drop, -0.23]
+                radius 0.065 at [-0.06, 1.20 + drop, -0.40]
+                   radius 0.055 at [0.16, 1.235 + drop, -0.418]
+                   material { pigment [0.62, 0.55, 0.42]  specular 0 } }
+        } else {
+            sphere { scale [0.15, 0.33, 0.23]  rotate Z -10  translate [0.05, 1.20 + drop, 0]
+                     material { pigment [0.80, 0.77, 0.70]  specular 0 } }
+            tube { radius 0.012 at [0.12, 1.20 + drop, -0.42]  radius 0.012 at [1.05, 1.02 + drop, -0.30]
+                material RomeWood }
+            sphere { scale [0.095, 0.09, 0.085]  translate [0.125, 1.67 + drop, 0]
+                     material { pigment [0.08, 0.05, 0.03]  specular 0.05 } }
+        }
+        if (kind == 'murmillo' || kind == 'thraex') {
+            // The helmet, its brim and crest, and the visor's pierced face.
+            group {
+                sphere { scale [0.125, 0.145, 0.115]  translate [0.135, 1.655, 0] }
+                cylinder { min Y 1.68  max Y 1.695  scale [0.21, 1, 0.19]  translate X 0.13 }
+                cylinder { min Y 1.46  max Y 1.56  scale [0.13, 1, 0.125]  translate X 0.125 }
+                translate Y drop
+                material RomeBronze
+            }
+            sphere { scale [0.17, 0.115, 0.022]  translate [0.10, 1.84 + drop, 0]
+                     material { pigment color kind == 'murmillo' ? [0.50, 0.06, 0.04] : [0.80, 0.76, 0.66]
+                         specular 0 } }
+            // The greave on his forward leg.
+            tube { discontinuous  radius 0.082 at [0.302, 0.60 + drop / 2, 0.12]
+                radius 0.058 at [0.275, 0.14, 0.13]
+                   material RomeBronze }
+        }
+        if (kind == 'murmillo') {
+            intersection {
+                object ColShell(0.60, 0.635, -9, 0, 0.42, 1.44) { translate Y drop }
+                object ColBox(0, 2, 0, 2, -2, 2)
+                scale [1, 1, 2.4]  translate [-0.02, 0, 0.32]
+                material { pigment [0.48, 0.07, 0.05]  specular 0.15  shininess 20 }
+            }
+            object ColBlock(0.60, 0.66, 0.45, 1.42, -0.10, 0.42) {
+                translate Y drop
+                material { pigment [0.48, 0.07, 0.05]  specular 0.15  shininess 20 }
+            }
+            sphere { scale [0.05, 0.10, 0.10]  translate [0.66, 0.94 + drop, 0.16]  material RomeBronze }
+        }
+        if (kind == 'thraex') {
+            object ColBlock(0.54, 0.585, 0.92, 1.50, -0.10, 0.46) {
+                translate Y drop
+                material { pigment [0.60, 0.46, 0.14]  specular 0.15  shininess 20 }
+            }
+            sphere { scale [0.04, 0.09, 0.09]  translate [0.585, 1.21 + drop, 0.18]  material RomeBronze }
+        }
+        if (kind == 'murmillo' || kind == 'thraex') {
+            tube { discontinuous  radius 0.018 at [0.18, 1.24 + drop, -0.42]
+                   radius 0.024 at [0.50, kind == 'thraex' ? 1.38 + drop : 1.30 + drop, -0.40]
+                   radius 0.008 at [0.76, kind == 'thraex' ? 1.62 + drop : 1.34 + drop, -0.36]  material RomeIron }
+        }
+        if (kind == 'retiarius') {
+            // The shoulder's guard, the trident and the net.
+            object ColBox(-0.02, 0.14, 1.42, 1.74, 0.26, 0.285) { translate Y drop  material RomeBronze }
+            tube { radius 0.016 at [-0.55, 1.10 + drop, -0.44]  radius 0.016 at [1.15, 1.36 + drop, -0.34]
+                material RomeWood }
+            for k in [0, 2] {
+                tube { discontinuous  radius 0.012 at [1.12, 1.355 + drop, -0.34]
+                       radius 0.012 at [1.20, 1.367 + drop, -0.44 + 0.10 * k]
+                       radius 0.005 at [1.42, 1.40 + drop, -0.44 + 0.10 * k]  material RomeIron }
+            }
+            for k in [0, 8] {
+                tube { discontinuous  radius 0.012 at [0.50, 1.28 + drop, 0.16]
+                       radius 0.012 at [0.56 + 0.06 * random(k, 5), 0.85, 0.05 + 0.035 * k]
+                       radius 0.012 at [0.50 + 0.25 * random(k, 6), 0.25, -0.10 + 0.075 * k]
+                       material { pigment [0.50, 0.43, 0.32]  specular 0 } }
+            }
+        }
+    }
+}
+
+// Two of them at it, a meter and a half apart.
+primitive RomePair(one, other, turn) -> group {
+    return group {
+        object RomeFighter(one, 1) { translate X -1.05 }
+        object RomeFighter(other, 0.4) { rotate Y 180  translate X 1.05 }
+        object RomeFighter('referee') { rotate Y -70  translate [-0.4, 0, -2.9] }
+        rotate Y turn
+    }
+}
+
+// The day's fourth hour of it: four pairs on the sand, the trumpeters by the west gate.
+primitive ColosseumGames() -> group {
+    return group {
+        object RomePair('murmillo', 'thraex', 25) { translate [-6, 0, -5] }
+        object RomePair('retiarius', 'murmillo', -40) { translate [12, 0, 3] }
+        object RomePair('thraex', 'murmillo', 100) { translate [-19, 0, 4] }
+        object RomePair('murmillo', 'thraex', 160) { translate [3, 0, 11] }
+        for k in [0, 3] {
+            group {
+                object RomeFighter('referee')
+                tube { radius 0.016 at [0.22, 1.58, 0]  radius 0.022 at [1.35, 1.80, 0]
+                    radius 0.07 at [1.50, 1.83, 0]
+                       material RomeBronze }
+                translate [-33 - 0.5 * abs(k - 1.5), 0, -2.2 + 1.5 * k]
+            }
+        }
+        object RomeImperialBox() { translate [0, 0, -(RomeArenaB + 3.6)] }
+        object RomeSenate()
+    }
+}
+
+// -- Its lighting by night ---------------------------------------------------------------------------------------
+//
+// After ACEA's scheme: warm lamps hidden on the floor inside the arches of every storey, more of them toward the
+// arena, and floods on the pavement thrown up the walls.  Nearly three hundred lamps, each fading with its
+// distance.
+
+primitive ColBayLamps(b) -> group {
+    j = ColQuarterOf(b)
+    R = ColArcR(j)
+    a = ColArcA(j)
+    whole = b > 2 && b < 39 ? 1 : 0
+    return group {
+        group {
+            if (whole > 0) {
+                point light { location [R - 4.6, 0.7, 0]  temperature 2300  brightness 1.0  fade distance 3.4 }
+                point light { location [R - 4.6, 13.2, 0]  temperature 2300  brightness 0.85  fade distance 3.4 }
+                point light { location [R - 4.6, 25.0, 0]  temperature 2400  brightness 0.75  fade distance 3.4 }
+            } else {
+                point light { location [R - 19.0, 13.4, 0]  temperature 2300  brightness 0.85  fade distance 3.4 }
+            }
+            point light { location [R - 18.6, 0.7, 0]  temperature 2200  brightness 1.0  fade distance 3.6 }
+            if (mod(b, 2) == 0) {
+                spot light {
+                    location [R + (whole > 0 ? 24 : 6), 0.4, 0]
+                    point at [R - (whole > 0 ? 0 : 14), whole > 0 ? 27 : 15, 0]
+                    radius 14  falloff 46  tightness 1
+                    temperature 3000  brightness 0.42  fade distance 30
+                }
+            }
+            if (mod(b, 4) == 1) {
+                spot light {
+                    location [R - 45, 6.5, 0]  point at [R - 16, 25, 0]
+                    radius 20  falloff 60
+                    temperature 2700  brightness 0.40  fade distance 24
+                }
+            }
+            rotate Y -a / 2
+        }
+        rotate Y -ColArcStart(j)
+        translate [j < 6 ? RomeC1 : (j < 12 ? RomeC2X : 0), 0, j < 6 ? 0 : (j < 12 ? -RomeC2Z : -RomeC3)]
+        scale [b > 19 && b < 60 ? -1 : 1, 1, b > 39 ? -1 : 1]
+    }
+}
+
+primitive ColosseumFloodlights() -> group {
+    return group {
+        for b in [0, 79] {
+            object ColBayLamps(b)
+        }
+    }
+}

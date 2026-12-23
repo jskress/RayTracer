@@ -1,0 +1,43 @@
+// Inside the Colosseum
+//
+// The Colosseum today from the visitors' walkway at its west end, looking down its length: the walls of the works
+// under the arena, where the beasts and the scenery waited for their lifts, and the new floor over their far end.
+// On the left the outer ring still stands to its full height; on the right it is gone, and the brick of the second
+// ring is the building's edge.
+//
+// The building and its visitors are the `rome` library's.
+
+import 'rome' { ColosseumToday, ColosseumSquare, ColosseumVisitors }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    // The sun lights half of the bowl, and that half lights the rest.
+    diffuse bounces 2  diffuse samples 8
+    denoise
+    antialiasing depth 1
+    antialiasing threshold 0.5
+    info {
+        title 'Inside the Colosseum'
+        author 'J. Stephen Kress'
+        description 'The works under the arena of the Colosseum, seen from the west end along their length.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [-64.6, 16.2, -4.5]
+    look at [0, 5.6, 4.6]
+    field of view 80
+    exposure 1.1
+}
+
+background physical sky { sun elevation 46  sun azimuth -4  turbidity 3.6  brightness 3 }
+sky light { samples 16 }
+
+object ColosseumToday()
+object ColosseumVisitors()
+object ColosseumSquare()

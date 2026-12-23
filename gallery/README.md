@@ -270,7 +270,7 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
 </details>
 
 <details>
-<summary><b>Stuff Invented Here</b> &mdash; 213 images</summary>
+<summary><b>Stuff Invented Here</b> &mdash; 217 images</summary>
 
 <details>
 <summary><b>Animation</b> &mdash; 11 images &middot; scenes that move, each a still and a movie</summary>
@@ -1697,7 +1697,7 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
 </details>
 
 <details>
-<summary><b>Showcase</b> &mdash; 31 images &middot; whole pictures, made for their own sake</summary>
+<summary><b>Showcase</b> &mdash; 35 images &middot; whole pictures, made for their own sake</summary>
 
 <table style="width: 100%; border: none;">
   <tr style="border: none;">
@@ -1749,6 +1749,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </td>
   </tr>
   <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/games-day-at-the-colosseum.png">
+      <img alt="Games Day at the Colosseum" height="120" src="Local/showcase/games-day-at-the-colosseum.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/games-day-at-the-colosseum.igl">Games Day at the Colosseum</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
     <td style="border: none;"><a href="Local/showcase/hogwarts-at-dusk.png">
       <img alt="Hogwarts at Dusk" height="120" src="Local/showcase/hogwarts-at-dusk.png" width="160"/>
     </a></td>
@@ -1778,6 +1786,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/hogwarts-quidditch-match.igl">A Quidditch Match at Hogwarts</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/inside-the-colosseum.png">
+      <img alt="Inside the Colosseum" height="120" src="Local/showcase/inside-the-colosseum.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/inside-the-colosseum.igl">Inside the Colosseum</a>
     </td>
   </tr>
   <tr style="border: none;">
@@ -1858,6 +1874,22 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/tatooine.igl">Tatooine</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-colosseum-by-night.png">
+      <img alt="The Colosseum by Night" height="120" src="Local/showcase/the-colosseum-by-night.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-colosseum-by-night.igl">The Colosseum by Night</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-colosseum-from-the-air.png">
+      <img alt="The Colosseum from the Air" height="120" src="Local/showcase/the-colosseum-from-the-air.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-colosseum-from-the-air.igl">The Colosseum from the Air</a>
     </td>
   </tr>
   <tr style="border: none;">

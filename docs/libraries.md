@@ -165,6 +165,8 @@ object Elm(8, 'winter', 4)       { translate X -12 }
 | `Willow` | Curtains of foliage hanging from arching limbs. |
 | `Fir` | A conifer: a cone of drooping boughs to the ground.  Evergreen, so spring, summer and autumn are the same tree — but ask one for winter and snow lies on its shoots. |
 | `Pine` | The other conifer, and the other way round: a long clear trunk with the whole crown at the top.  A fir is a cone to the ground; a pine sheds its lower branches as it grows. |
+| `UmbrellaPine` | Rome's pine: a bare trunk, forking high up under one broad, flat dome of needles. |
+| `Cypress` | The Italian cypress: a dark spindle, clothed to the ground. |
 | `Snag` | A dead tree, standing.  Bare in every season, because that is what dead means. |
 | `Palm` | A bare leaning trunk with the whole of its foliage in one fountain at the top. |
 | `FallenLeaf` | One leaf off a tree, for a swarm to throw down or a lawn to be strewn with. |
@@ -185,11 +187,11 @@ because the obvious alternative is for the number to mean the trunk, and then no
 **The season is a word**: `'summer'`, `'autumn'` (or `'fall'`), `'winter'`, or anything else for
 spring.  A winter tree has no leaves at all and shows the shape they were hanging on.
 
-Four of them say nothing with it, or nearly, and each for its own reason.  A `Palm` sheds and grows
+Six of them say nothing with it, or nearly, and each for its own reason.  A `Palm` sheds and grows
 fronds the year round rather than by the calendar; a `Snag` is dead, and dead is bare in January and
-July alike; and a `Fir` and a `Pine` do what an evergreen does, which is three seasons the same and
-snow in the fourth.  They all take the word anyway, so a scene that sets its season in one place can
-hand it to everything.
+July alike; and a `Fir`, a `Pine`, an `UmbrellaPine` and a `Cypress` do what an evergreen does, which is
+three seasons the same and snow in the fourth.  They all take the word anyway, so a scene that sets its
+season in one place can hand it to everything.
 
 **Every tree here but the palm is grown, not built.**  Each is given room — a crown of a few
 overlapping balls placed by the variant, or for a fir a cone — and a [grown tree](advanced-surfaces.md#grown-tree)
@@ -197,7 +199,7 @@ fills it by drawing its twigs toward points scattered through it.  No two forks 
 crowd where the crown is full and stretch where it is thin, and the outline is the room.  What makes one
 species another is that room and how far its points reach: an oak's reach far, so a few long limbs sweep
 out through clumps; a birch's barely at all, so it divides finely.  A willow hangs its leaves from its
-twigs in strands; a fir's and a pine's are needled shoots, which take snow on top.  The palm is still
+twigs in strands; an evergreen's are needled shoots, which take snow on top.  The palm is still
 built, because a palm never branches — there is nothing in one trunk and a fountain of fronds for a
 crown of points to grow.
 
@@ -3516,6 +3518,139 @@ forward they lean and their hair.  The broom runs along +X with its handle on th
 is +Y, and it is about two meters from bristles to tip.  `gallery/Local/showcase/hogwarts-quidditch-match.igl`
 flies a game over the pitch, looking from sixteen meters up past the hoops to the castle: lower, and the
 stands across the pitch hide the crag.
+
+#### Rome
+
+The Colosseum, twice over: complete, as Titus opened it in AD 80, and as it stands today, with its square round it
+and the Arch of Constantine in front.
+
+```
+import 'rome' { Colosseum }
+
+object Colosseum()
+```
+
+| | |
+| --- | --- |
+| `Colosseum` | The Flavian Amphitheater whole: the facade's four storeys, the corridors behind it, the marble seats, the wooden ones above them and their colonnade, the podium, and the works under the arena. |
+| `ColosseumToday` | The same building as it stands now, inside and out: the outer ring gone from the whole south side, the two brick buttresses, what is left of the seats, the works open to the sky and the new floor over the arena's east end. |
+| `ColosseumSquare` | What stands round it today: the paved square, the Arch, the footing of the Meta Sudans, the platform of the Temple of Venus and Roma, the dig of the gladiators' school, the roads and what is on them, the people, and the hills with their parks and houses. |
+| `ColosseumVisitors` | The people inside it today, on the walkway, with its rail, and round the arena's edge. |
+| `ColosseumCrowd` | The spectators of AD 80, in about nine places of every ten. |
+| `ColosseumGames` | What they came for: four pairs of gladiators with their referees, the trumpeters, the senators on the podium, and the emperor in his box. |
+| `ColosseumFloodlights` | The lamps it is lit with by night. |
+| `ArchOfConstantine` | The Arch on its own, about its own middle, its feet on `y = 0` and its faces toward `-Z` and `+Z`. |
+
+**It is written in meters, about the middle of the arena**, with `+Y` up, **`+X` along the long axis toward its
+east end and `+Z` toward the north side**, the side that still stands to its full height.  The long axis runs 110
+degrees east of north, so the compass is turned twenty degrees from the axes.  `y = 0` is the floor of the
+corridors and of the arena; the pavement outside lies 0.40 below it.  The building is 188.6 by 156.3 and 49.6 high,
+and its arena 79.3 by 45.5.
+
+**Everything but the Arch is already in its place.**  The two buildings are drawn to one plan, and the rest is set
+out round it, so a scene names what it wants and moves nothing:
+
+```
+import 'rome' { ColosseumToday, ColosseumSquare, ColosseumVisitors }
+
+object ColosseumToday()
+object ColosseumVisitors()
+object ColosseumSquare()
+```
+
+Three numbers and a word, all of them optional:
+
+- **`Colosseum(dressed, awning)`.**  `dressed` 1 makes it ready for the games: a statue in every arch of the
+  second and third storeys, gilded shields on the attic, the 240 masts with the awning's ropes, and sand over the
+  arena.  At 0, the default, the arena's floor is off and the works under it lie open.  `awning` draws the linen in
+  from the masts, 0 furled and 1 over all the seats, leaving the arena to the sky; it needs `dressed`.
+- **`ColosseumSquare(season)`.**  The season its trees are in, `'summer'` unless said.  The ground does not
+  change with it.
+
+`ColosseumSquare` brings its own ground, land 2.4 km across, and holds the Arch already.  Without it the building
+stands on nothing.  A `plane` at `y = -0.4` will do under `Colosseum(1)`, but under either of the others it would
+lie across the works beneath the arena.
+
+##### Where its measures come from
+
+**The plan is the survey's.**  Camillo Trevisan fitted the Sapienza University of Rome's survey with ovals of eight
+arcs ("Sullo schema geometrico costruttivo degli anfiteatri romani", *Disegnare idee immagini* 18/19, 2000), and
+every ring of the building comes out the same oval, drawn in by so much.  Here some of the arcs are moved by a few
+Roman feet, so that every one joins the next on a pier: the eighty bays then stand an equal 6.787 m apart, and each
+bay on an arc is the one beside it turned about the arc's center.
+
+**The heights and the orders are Antoine Desgodetz's**, who measured the building in 1676 for
+[*Les edifices antiques de Rome*](https://archive.org/details/gri_33125012870172) (1682).  His 50.7 m is taken from
+the foot of the plinth under the columns, 1.04 m below the floor of the corridors, so here the top is 49.6 over
+that floor and 50.0 over the pavement; other books give 48 to 50.  His measures through the walls agree with the
+modern survey to a centimeter, so his heights are followed too.  The upper floors, the seats and the colonnade are
+from Taylor and Cresy's [*Architectural Antiquities of Rome*](https://archive.org/details/gri_33125015059856)
+(volume 2, 1822), and the works under the arena from plate 29 of Lanciani's
+[*Forma Urbis Romae*](https://commons.wikimedia.org/wiki/File:Rodolfo_Lanciani_-_Forma_Urbis_Romae_-_Tavola_29.jpg)
+(1901).  The Arch is Desgodetz's as well.  None of these is reproduced here.
+
+**What is guessed, and what is missing**, of AD 80:
+
+- How the awning hung is not known, only where its masts stood.  Here it is a sheet sagging from the top of the
+  attic to a ring of rope over the edge of the arena.
+- The works under the arena are Lanciani's plan of them, as later centuries left them, not as they were in AD 80.
+- The porch before the north entrance, the numerals carved over the arches and the painted stucco indoors are not
+  built.
+
+##### The ruin, bay by bay
+
+What stands today was read from photographs taken from the air in September 2021, through cameras fitted to the
+plan above: for each of the eighty bays, how high its walls stand, how much is left of the concrete its seats lay
+on, and where there is still a window, an arch or a block of the podium.  The photographs are
+[Kasa Fue's](https://commons.wikimedia.org/wiki/File:Rom_Colosseum_Sept_2021_3.jpg), with
+[one by Aeroshot.it](https://commons.wikimedia.org/wiki/File:Foto_aerea_del_Colosseo.jpg) (all CC BY-SA 4.0) and
+one of the east buttress by Paolo Villa (CC BY 4.0), on Wikimedia Commons.  None of them is reproduced here.
+
+The outer ring stands from arch XXIII to arch LIV.  Stern's buttress of 1807 holds its east end, a raking wall of
+brick with two arches of every storey bricked up behind it; Valadier's of 1826 holds the west end by carrying the
+arches on in brick, three on the ground, two over them and one over those.  Round the south, where both outer rings
+are gone, a stone block marks each pier that stood there, in the travertine paving
+[opened in 2026](https://www.asce.org/publications-and-news/civil-engineering-source/article/2026/06/10/ancient-colosseum-in-rome-receives-modern-restoration-returning-it-to-original-layout).
+
+The wear is drawn at random for each bay: the stains, the holes the Middle Ages dug for the iron clamps, the broken
+tops of the walls.  So the outlines can be held against a photograph, and the stones cannot.
+
+##### The square
+
+The Arch, the footing of the Meta Sudans and the outline of the gladiators' school, the Ludus Magnus, stand where
+[OpenStreetMap](https://www.openstreetmap.org/copyright) has them (© OpenStreetMap contributors).  The paving, the
+lawns and the roads were carried down onto the ground from the aerial photographs.  The rest is not measured.  The
+school's little arena is laid midway along the south side of its dig, since only the outline is mapped; the hills
+are only roughly the right heights; and the city's houses are of the kind that stand there, built by
+[rules](advanced-surfaces.md#shape-grammar), not the very ones.
+
+##### By night
+
+`ColosseumFloodlights` is laid out after
+[ACEA's scheme of 2019](https://www.acea.it/comunicati-stampa/2019/04/acea-rinnovato-l-impianto-di-illuminazione-nuova-luce-per-il-colosseo):
+warm lamps hidden on the floors inside the arches of every storey, and floods on the pavement thrown up the walls.
+It is 292 lamps, from 2200 to 3000 K, each fading with its distance, enough that the renderer
+[samples them](lights.md#many-lights) rather than asking every one at every point.  Give the scene two things:
+
+```
+context {
+    white balance 3700          // toward the lamps' color, but not all the way
+    scale ambient by 0          // nothing lit but by the lamps
+}
+```
+
+##### What it costs
+
+`gallery/Local/showcase/the-colosseum-from-the-air.igl` takes twenty to thirty minutes at 1920 x 1080 and
+`the-colosseum-by-night.igl` about fifty.  **From a distance its masonry is all detail finer than a pixel**, so
+adaptive antialiasing subdivides nearly everywhere, and going deeper buys little.  Held against sixteen rays a
+pixel, `antialiasing depth 1` with `antialiasing threshold 0.5` was 3% further off than depth 2 with 0.15, and took
+three quarters of the time.
+
+The other two are `gallery/Local/showcase/inside-the-colosseum.igl`, from the walkway at the west end, which takes
+an hour and twenty minutes, and `games-day-at-the-colosseum.igl`, from the seats in AD 80, two and a half hours.
+Both ask for [`diffuse bounces`](context.md#bounced-light): part of the bowl is in shadow, and under the awning
+nearly all of it, and much of what lights the shade is the stone and the sand in the sun.
 
 #### Instruments
 

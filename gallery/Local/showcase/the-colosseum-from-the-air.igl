@@ -1,0 +1,45 @@
+// The Colosseum from the Air
+//
+// The Colosseum as it stands today, seen from the air over the Palatine's foot on an early afternoon in
+// September: the Flavian Amphitheater with the outer ring gone from its whole south side, Stern's and Valadier's
+// buttresses holding the ends of what is left, the works under the arena open to the sky but for the new floor at
+// the east end. Before it stand the Arch of Constantine and the lawn where the Meta Sudans' footing shows; behind
+// it, the Colle Oppio's park, the dig of the gladiators' school and the houses of the 1880s.
+//
+// Everything is the `rome` library's: the building from Desgodetz's measures of 1676 and the Sapienza's survey,
+// the ruin bay by bay from photographs of it, the Arch from Desgodetz's plates, and the square's plan from the
+// same photographs carried down onto the ground, the Arch, the footing and the dig where OpenStreetMap has them.
+// The city's houses are of the kind that stand there, not the very ones.
+
+import 'rome' { ColosseumToday, ColosseumSquare, ColosseumVisitors }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    antialiasing depth 1
+    antialiasing threshold 0.5
+    info {
+        title 'The Colosseum from the Air'
+        author 'J. Stephen Kress'
+        description 'The Colosseum today, with the Arch of Constantine and its square, from the south-west.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [-200, 134, -248]
+    look at [-14, 1, -32]
+    field of view 50
+    exposure 1.1
+}
+
+// The sun over the south, as it stands there a little after one.
+background physical sky { sun elevation 46  sun azimuth -4  turbidity 3  brightness 3 }
+sky light { samples 24 }
+
+object ColosseumToday()
+object ColosseumVisitors()
+object ColosseumSquare()

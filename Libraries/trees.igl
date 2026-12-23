@@ -19,6 +19,8 @@
 // | Willow | Curtains of foliage hanging from arching limbs. |
 // | Fir    | A conifer: a cone of drooping boughs to the ground, snowed on in winter. |
 // | Pine   | The other conifer: a long clear trunk with the whole crown at the top. |
+// | UmbrellaPine | Rome's: a bare trunk under one broad, flat dome of needles. |
+// | Cypress | The Italian one: a dark spindle, clothed to the ground. |
 // | Snag   | A dead tree, standing.  Bare in every season, because that is what dead means. |
 // | Palm   | A bare leaning trunk with the whole crown in one fountain at the top. |
 // | FallenLeaf | One leaf off a tree, for a swarm to throw down or a lawn to be strewn with. |
@@ -99,6 +101,9 @@ TreeAspenBark = material { pigment [0.80, 0.80, 0.72]  specular 0.16  shininess 
 TreePalmBark = material { pigment [0.47, 0.41, 0.32]  specular 0.10  shininess 16 }
 TreePalmLeaf = material { pigment [0.24, 0.42, 0.19]  specular 0.20  shininess 34  ambient 0.20 }
 TreeNeedles = material { pigment [0.14, 0.30, 0.18]  specular 0.22  shininess 40  ambient 0.24 }
+// The trees of Rome are darker and warmer than a fir, whose blue-green in a southern sun comes out as mint.
+TreeUmbrellaNeedles = material { pigment [0.08, 0.135, 0.045]  specular 0.10  shininess 40  ambient 0.24 }
+TreeCypressNeedles = material { pigment [0.055, 0.095, 0.04]  specular 0.08  shininess 40  ambient 0.24 }
 TreeSnow = material { pigment [0.93, 0.94, 0.97]  specular 0  glints { size 0.0008  roughness 0.7 } }
 
 primitive TreeBark(species) -> material {
@@ -113,6 +118,14 @@ primitive TreeBark(species) -> material {
         case 'beech' { return material TreeBeechBark }
         case 'aspen' { return material TreeAspenBark }
         default { return material TreeElmBark }
+    }
+}
+
+primitive TreeNeedlesOf(species) -> material {
+    switch (species) {
+        case 'umbrella' { return material TreeUmbrellaNeedles }
+        case 'cypress' { return material TreeCypressNeedles }
+        default { return material TreeNeedles }
     }
 }
 
@@ -884,11 +897,11 @@ primitive TreeSnowOn(season, long, id, variant) -> group {
 
 // The needles at the end of a conifer's twig: needled shoots fanned round it, each standing for many
 // needles (see the fir's blade, above), with snow on top in winter.
-primitive TreeShoots(season, id, variant, long) -> group {
+primitive TreeShoots(season, id, variant, long, species = 'fir') -> group {
     return group {
         for shoot in [0, 4] {
             object TreeBlade('fir') {
-                material TreeNeedles
+                material TreeNeedlesOf(species)
                 scale long * (0.75 + random(id, shoot, variant) * 0.5)
                 rotate X 40 + random(id, shoot, variant + 1) * 30
                 rotate Y shoot * 72 + random(id, shoot, variant + 2) * 30
@@ -963,6 +976,77 @@ primitive Pine(height, season = 'summer', variant = 1) -> group {
             susceptibility 0.10
             leaf TreeShoots(season, 11, variant, long), TreeShoots(season, 12, variant, long),
                  TreeShoots(season, 13, variant, long), TreeShoots(season, 14, variant, long)
+            with seed variant
+            material TreeBark('fir')
+        }
+    }
+}
+
+// The umbrella pine of Rome and its coast: a bare trunk, seldom quite upright, that forks high up into limbs
+// spread like the ribs of an umbrella under one broad, flat-bottomed dome of needles.
+primitive UmbrellaPine(height, season = 'summer', variant = 1) -> group {
+    // Grown at the height asked, over five variants it stood 11.97 above the ground for a 12.
+    tall = height * 1.003
+    long = tall * 0.055
+    lean = tall * 0.05 * (random(371, variant) - 0.5)
+
+    return group {
+        grown {
+            crown {
+                sphere { scale [tall * 0.17, tall * 0.075, tall * 0.17]  translate [lean, tall * 0.88, 0] }
+                for lobe in [0, 8] {
+                    wide = tall * (0.10 + random(372, lobe, variant) * 0.04)
+                    sphere {
+                        scale [wide, wide * 0.52, wide]
+                        translate [tall * (0.15 + random(373, lobe, variant) * 0.09),
+                                   tall * (0.80 + random(374, lobe, variant) * 0.07), 0]
+                        rotate Y lobe * 40 + random(375, lobe, variant) * 30
+                        translate X lean
+                    }
+                }
+            }
+            points 2600
+            reach tall * 0.12
+            kill tall * 0.026
+            step tall * 0.012
+            twig tall * 0.0022
+            joining 2.45
+            tropism [0, 1, 0]
+            susceptibility 0.14
+            leaf TreeShoots(season, 21, variant, long, 'umbrella'),
+                 TreeShoots(season, 22, variant, long, 'umbrella'),
+                 TreeShoots(season, 23, variant, long, 'umbrella'),
+                 TreeShoots(season, 24, variant, long, 'umbrella')
+            with seed variant
+            material TreeBark('fir')
+        }
+    }
+}
+
+// The Italian cypress: a dark spindle, clothed to the ground, its twigs all held close and upright.
+primitive Cypress(height, season = 'summer', variant = 1) -> group {
+    // Grown at the height asked, over five variants it stood 10.21 above the ground for a 10.
+    tall = height * 0.979
+    long = tall * 0.04
+
+    return group {
+        grown {
+            crown {
+                sphere { scale [tall * 0.080, tall * 0.36, tall * 0.080]  translate [0, tall * 0.38, 0] }
+                sphere { scale [tall * 0.060, tall * 0.38, tall * 0.060]  translate [0, tall * 0.62, 0] }
+            }
+            points 5000
+            reach tall * 0.06
+            kill tall * 0.014
+            step tall * 0.010
+            twig tall * 0.0014
+            joining 2.5
+            tropism [0, 1, 0]
+            susceptibility 0.30
+            leaf TreeShoots(season, 31, variant, long, 'cypress'),
+                 TreeShoots(season, 32, variant, long, 'cypress'),
+                 TreeShoots(season, 33, variant, long, 'cypress'),
+                 TreeShoots(season, 34, variant, long, 'cypress')
             with seed variant
             material TreeBark('fir')
         }
