@@ -686,6 +686,57 @@ public class TestLathe
     }
 
     /// <summary>
+    /// A rounded edge written as a cubic may be a parabola or a line, its leading coefficients nought but for what
+    /// rounding leaves of them.  Taken as they came, they went into the solver as the leading ones of a sextic, and a
+    /// ray through the edge lost a crossing: a disc with a rounded rim, cut in half, left its rim hanging in the air.
+    /// </summary>
+    [TestMethod]
+    [DataRow(23.43, 33.92, 23.43, 34.02, 23.38, 34.07, 23.28, 34.07, DisplayName = "A parabola far from the axis")]
+    [DataRow(2.343, 3.392, 2.343, 3.402, 2.338, 3.407, 2.328, 3.407, DisplayName = "A parabola a tenth the size")]
+    [DataRow(23.43, 33.92, 23.38, 33.97, 23.33, 34.02, 23.28, 34.07, DisplayName = "A straight line")]
+    [DataRow(23.43, 33.92, 23.43, 34.02, 23.3800001, 34.07, 23.28, 34.07, DisplayName = "All but a parabola")]
+    public void TestACubicOfLowerDegreeCrossesEvenly(
+        double x0, double y0, double x1, double y1, double x2, double y2, double x3, double y3)
+    {
+        Lathe disc = new Lathe
+        {
+            Path = new GeneralPath()
+                .MoveTo(0, 0.9 * y0)
+                .LineTo(x0, 0.9 * y0)
+                .LineTo(x0, y0)
+                .CubicTo(x1, y1, x2, y2, x3, y3)
+                .LineTo(0, y3)
+        };
+        Random random = new Random(7);
+        int through = 0;
+
+        disc.PrepareForRendering();
+
+        for (int index = 0; index < 2000; index++)
+        {
+            // A ray through a place on the rim, from anywhere outside.
+            double angle = random.NextDouble() * Math.Tau;
+            double u = random.NextDouble();
+            TwoDPoint rim = BezierAt(
+                [new TwoDPoint(x0, y0), new TwoDPoint(x1, y1), new TwoDPoint(x2, y2), new TwoDPoint(x3, y3)], u);
+            Point target = new Point(rim.X * Math.Cos(angle), rim.Y, rim.X * Math.Sin(angle));
+            Vector way = new Vector(
+                random.NextDouble() - 0.5, random.NextDouble() - 0.5, random.NextDouble() - 0.5).Unit;
+            List<Intersection> intersections = [];
+
+            disc.Intersect(new Ray(target - way * 4 * x0, way), intersections);
+
+            Assert.AreEqual(0, intersections.Count % 2,
+                $"Ray {index} through u = {u} crossed {intersections.Count} times.");
+
+            if (intersections.Count > 0)
+                through++;
+        }
+
+        Assert.IsGreaterThan(1900, through);
+    }
+
+    /// <summary>
     /// This method returns the point a Bézier curve of any degree reaches at u, by de Casteljau's construction.
     /// </summary>
     private static TwoDPoint BezierAt(TwoDPoint[] points, double u)

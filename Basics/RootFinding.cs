@@ -25,9 +25,23 @@ namespace RayTracer.Basics;
 /// walk; both are a grazing sliver of surface, and losing one on the rare ray where the exact
 /// solver has already given up is a far better answer than abandoning the picture.
 /// </para>
+/// <para>
+/// **Nor is the exact solver ever given a leading term that is next to nothing.**  It divides the
+/// others by it, and roots of ordinary size are lost among coefficients of 1e12 and up.  A curve
+/// written as a cubic that is really a parabola makes one, its cubed term nought but for rounding --
+/// and so does one within a millionth of being a parabola.  Within the interval asked about, such a
+/// term changes nothing that shows, so it is left out of the solve, and the roots found without it
+/// are then settled with it.
+/// </para>
 /// </summary>
 public static class RootFinding
 {
+    /// <summary>
+    /// How small a leading term must be, at its largest anywhere on the interval, beside the largest of
+    /// the others there, to be left out of the exact solve.
+    /// </summary>
+    private const double Dispensable = 1e-10;
+
     /// <summary>
     /// This method returns the real roots of a polynomial.  Where the exact solver succeeds, its
     /// real roots are returned wherever they lie, just as they always were; the interval is only
@@ -40,20 +54,93 @@ public static class RootFinding
     public static IEnumerable<double> RealRootsOf(
         Polynomial polynomial, double intervalStart, double intervalEnd)
     {
+        double[] coefficients = polynomial.Coefficients;
+        int kept = TermsThatCount(coefficients, Math.Max(Math.Abs(intervalStart), Math.Abs(intervalEnd)));
         Complex[] roots;
 
         try
         {
-            roots = polynomial.Roots();
+            roots = kept == coefficients.Length
+                ? polynomial.Roots()
+                : new Polynomial(coefficients[..kept]).Roots();
         }
         catch (Exception)
         {
-            return ByBisection(polynomial.Coefficients, intervalStart, intervalEnd);
+            return ByBisection(coefficients, intervalStart, intervalEnd);
         }
 
-        return roots
+        IEnumerable<double> real = roots
             .Where(root => root.Imaginary.Near(0))
             .Select(root => root.Real);
+
+        return kept == coefficients.Length ? real : real.Select(root => Settled(coefficients, root));
+    }
+
+    /// <summary>
+    /// This method tells how many of a polynomial's terms, from the constant up, are to be solved: all of them, unless
+    /// the leading ones are next to nothing everywhere on the interval.
+    /// </summary>
+    /// <param name="coefficients">The polynomial's coefficients, in ascending order.</param>
+    /// <param name="reach">How far from nought the interval reaches; every term counts if it is endless.</param>
+    /// <returns>The number of terms to solve.</returns>
+    private static int TermsThatCount(double[] coefficients, double reach)
+    {
+        if (reach == 0 || double.IsInfinity(reach))
+            return coefficients.Length;
+
+        double largest = 0;
+        double power = 1;
+
+        foreach (double coefficient in coefficients)
+        {
+            largest = Math.Max(largest, Math.Abs(coefficient) * power);
+            power *= reach;
+        }
+
+        int count = coefficients.Length;
+
+        while (count > 1)
+        {
+            power /= reach;
+
+            if (Math.Abs(coefficients[count - 1]) * power > largest * Dispensable)
+                break;
+
+            count--;
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// This method settles a root found with the least terms left out where it lies with them, by Newton's method.
+    /// </summary>
+    /// <param name="coefficients">The polynomial's coefficients, in ascending order.</param>
+    /// <param name="root">The root found without the least terms.</param>
+    /// <returns>The root with them.</returns>
+    private static double Settled(double[] coefficients, double root)
+    {
+        for (int round = 0; round < 2; round++)
+        {
+            double value = 0;
+            double slope = 0;
+
+            for (int index = coefficients.Length - 1; index >= 0; index--)
+            {
+                slope = slope * root + value;
+                value = value * root + coefficients[index];
+            }
+
+            double step = value / slope;
+
+            // Where two roots all but meet the slope is next to nothing, and the step is not to be trusted.
+            if (!(Math.Abs(step) < 1e-6 * Math.Max(1, Math.Abs(root))))
+                break;
+
+            root -= step;
+        }
+
+        return root;
     }
 
     /// <summary>
