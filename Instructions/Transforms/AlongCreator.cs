@@ -1,4 +1,5 @@
 using Lex.Parser;
+using Lex.Tokens;
 using RayTracer.Basics;
 using RayTracer.General;
 using RayTracer.Geometry;
@@ -52,6 +53,11 @@ public class AlongCreator : TransformCreator
     /// its ends swung off it.
     /// </summary>
     public Term WheelbaseTerm { get; init; }
+
+    /// <summary>
+    /// This property provides the token to point at when this transform is complained of.
+    /// </summary>
+    internal override Token ErrorToken => SplineTerm.ErrorToken;
 
     /// <summary>
     /// This method creates the transform, which has no part to be applied: a motion is a share of a transform, and

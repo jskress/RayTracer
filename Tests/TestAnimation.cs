@@ -455,6 +455,49 @@ public class TestAnimation
     }
 
     /// <summary>
+    /// A thing may grow from nothing, or shrink through it, without its one flat instant being refused, and one that
+    /// shrinks away to nothing within the last frame it is in may be seen to by an open shutter.  One that comes to
+    /// nothing and stays there is refused at the first frame that finds it so.
+    /// </summary>
+    [TestMethod]
+    public void TestAThingMayPassThroughNothing()
+    {
+        const string open = "camera { location [0, 0, -6]  look at [0, 0, 0]  shutter 1  blur samples 16 }";
+        const string outline = "path { move to -1, -1  line to 1, -1  curve 1.5, 0, 0.5, 1 to 0, 1  line to -1, 1  close }";
+        string Scene(string body) => "context { animation length 1  rate 4  no gamma }\n" + body;
+        // Off the middle of the picture, where a ray may run through the very point it grows from.
+        string Thing(string size) =>
+            $"extrusion {{ {outline}  material {{ pigment White  ambient 1  diffuse 0 }}  rotate X -90  scale {size}  " +
+            "translate X 0.3 }";
+
+        // At the first frame there is nothing of it, and at the last there is.
+        foreach (string size in new[] { "time", "[time, 1, 1]", "0.5 - time" })
+        {
+            Assert.IsNull(Run(Scene(Thing(size)), $"grown{size.Length}.png", frames: "0-3", size: 48), size);
+        }
+
+        Assert.AreEqual(0, Lit(Picture("grown4-0000000.png")), "nothing yet");
+        Assert.IsTrue(Lit(Picture("grown4-0000003.png")) > 50, "and there it is");
+        Assert.AreEqual(0, Lit(Picture("grown10-0000002.png")), "nothing for the moment it passes through nought");
+        Assert.IsTrue(Lit(Picture("grown10-0000003.png")) > 10, "and out the other side of it");
+
+        // Gone by the middle of frame 1, and looked at all through it.
+        string leaving = "if (time < 0.375) { " + Thing("max(0, 1 - time / 0.375)") + " }";
+
+        Assert.IsNull(Run(Scene(leaving), "leaving.png", frames: "0-3", size: 48, camera: open));
+        Assert.IsTrue(Lit(Picture("leaving-0000001.png")) > 5, "seen while it lasts");
+        Assert.AreEqual(0, Lit(Picture("leaving-0000002.png")), "and gone");
+
+        StringAssert.Contains(Run(Scene(Thing("max(0, 0.5 - time)")), "gone.png"), "leaves nothing");
+        Assert.IsTrue(File.Exists(Path.Combine(_directory, "gone-0000001.png")), "every frame before it was rendered");
+        StringAssert.Contains(Run(Thing("time"), "still.png"), "leaves nothing", "a still has no moment later");
+    }
+
+    // How many pixels of a picture there is any light in.
+    private static int Lit(Canvas picture) => Enumerable.Range(0, picture.Width * picture.Height)
+        .Count(index => picture.GetPixel(index % picture.Width, index / picture.Width).Red > 0.01);
+
+    /// <summary>
     /// What cannot be animated is refused, with the reason.
     /// </summary>
     [TestMethod]

@@ -145,6 +145,55 @@ public class TestMotionBlur
     }
 
     /// <summary>
+    /// A surface its motion has squashed flat by some instant of the shutter still has a place to stand then that
+    /// rays can be carried back from, all but flat, and stands exactly where it did at every other instant -- with
+    /// the scale of nought plain, or between two turns, where rounding leaves the whole not quite flat.
+    /// </summary>
+    [TestMethod]
+    public void TestASurfaceSquashedFlatByItsMotionCanStillBeAsked()
+    {
+        Matrix before = Transforms.RotateAroundZ(33) * Transforms.RotateAroundX(10);
+        Matrix after = Transforms.RotateAroundY(20) * Transforms.RotateAroundX(50);
+        Func<double, Matrix>[] motions =
+        [
+            fraction => Transforms.Scale(1 - fraction),
+            fraction => Transforms.Scale(1, 1, 1 - fraction),
+            fraction => after * Transforms.Scale(1 - fraction, 1, 1) * before
+        ];
+
+        Assert.IsTrue(motions[2](1).CanInvert, "the turned one is only flat but for rounding, or it tests nothing more");
+
+        foreach (Func<double, Matrix> motion in motions)
+        {
+            Sphere ball = new () { Transform = Transforms.Translate(0.1, 0.2, 0.3), MotionAt = motion };
+
+            ball.PrepareForRendering([0, 0.5, 1]);
+
+            Matrix[] places = ball.TransformsThroughShutter.ToArray();
+
+            for (int index = 0; index < places.Length; index++)
+            {
+                Matrix exact = motion(index / 2.0) * ball.Transform;
+
+                for (int entry = 0; entry < 16; entry++)
+                {
+                    Assert.AreEqual(exact.Entry(entry / 4, entry % 4), places[index].Entry(entry / 4, entry % 4), 2e-6,
+                        $"where it stands at instant {index}");
+                }
+
+                if (index < 2)
+                    Assert.AreEqual(exact.ToString(), places[index].ToString(), "left just as it was when not flat");
+
+                // Back again, a point comes out where it went in, which it does not from flat.
+                Point point = new (0.3, -0.4, 0.5);
+                Point back = ball.InverseTransformAt(index) * (places[index] * point);
+
+                Assert.AreEqual(0, (back - point).Magnitude, 1e-6, $"there and back at instant {index}");
+            }
+        }
+    }
+
+    /// <summary>
     /// A moving thing's pattern moves with it: shaded at an instant, a point is read where the thing stands then, so
     /// the pattern blurs as its outline does.  (Read where it stood as the shutter opened, the pattern held still in
     /// the world and stayed sharp on a blurred ball.)

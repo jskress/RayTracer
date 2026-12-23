@@ -15,6 +15,24 @@ public class ScaleCreator : TransformCreator
     protected override double IdentityValue => 1;
 
     /// <summary>
+    /// This method says what is wrong with this scale when it came out squashing space flat: which way it is nought.
+    /// </summary>
+    /// <param name="transform">What it came out as.</param>
+    /// <returns>What is wrong with it.</returns>
+    internal override string WhyItIsFlat(Matrix transform)
+    {
+        string[] axes = [..new[] { "X", "Y", "Z" }.Where((_, index) => transform.Entry(index, index) == 0)];
+
+        return axes.Length switch
+        {
+            // None is nought outright, only so small that the three together come to nothing.
+            0 => "This scale is so small that it leaves nothing of what it is put on.",
+            3 => "This scale is 0, which leaves nothing of what it is put on.",
+            _ => $"This scale is 0 along {string.Join(" and ", axes)}, which squashes what it is put on flat."
+        };
+    }
+
+    /// <summary>
     /// This method is used to create the appropriate scale matrix, based on the given
     /// values.
     /// </summary>

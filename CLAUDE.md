@@ -1273,6 +1273,17 @@ meters), the speed the amount's time derivative over 1 ms; a wheelbase puts both
 chord heading).  `length(spline)`, `pointAlong`, `headingAlong` (`Terms/SplineFunctions.cs`).  Trains `TrackAlong(S)`
 sweeps the rail and ballast sections along S, sleepers stood `along` it.
 
+A transform that squashes space flat is refused where it is RESOLVED (`TransformResolver.Resolve`), pointing at the
+first one written at fault: each creator's matrix is asked as well as the product, since a zero scale between two
+turns leaves the product only a rounding error from flat.  Until 2026-12-23 its inverse was sixteen NaNs: most things
+vanished, a curved extrusion among others stopped the render with "An algorithm failed to converge", and the usual
+cause was `for side in [-1, 1]`, which runs through 0.  It holds for everything carried BACK through its transform
+(surfaces, pigments, normals, decals, blends, blob components, media).  `ResolveAt` never refuses: a loft's section
+takes it (scaled to 0 is how a loft comes to a point), as do motions and the look a frame ahead in `TimedMotionFor`.
+In an animation a placement flat at a frame's instant but not 1e-4 of a frame later is stood there
+(`SurfaceResolver.StandingNow`: `scale time` at frame 0); one that stays flat is refused, so what shrinks away wants
+an `if`.  Flat at an instant of the shutter, it is stood a millionth of the way back (`Surface.StandingAt`).
+
 Forces: a surface's `body { mass bounce friction drag radius velocity spin  shape sphere|box  tether to <pin | 'name'>
 [length l] }` (`Core/Physics/Body.cs`; meters, kg, s; mass unless said = volume x 1000) is moved by
 `Geometry/PhysicsSettler.cs`, run after PlacementSettler and before ArrangeSurfaces: TOP-LEVEL surfaces only (one in a

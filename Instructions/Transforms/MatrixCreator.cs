@@ -22,6 +22,14 @@ public class MatrixCreator : TransformCreator
     protected override double IdentityValueAt(int index) => index % 5 == 0 ? 1 : 0;
 
     /// <summary>
+    /// This method says what is wrong with this matrix when it came out squashing space flat.
+    /// </summary>
+    /// <param name="transform">What it came out as.</param>
+    /// <returns>What is wrong with it.</returns>
+    internal override string WhyItIsFlat(Matrix transform) =>
+        "This matrix has no inverse: it squashes what it is put on flat.";
+
+    /// <summary>
     /// This method is used to create the appropriate shear matrix, based on the given
     /// values.
     /// </summary>

@@ -19,9 +19,10 @@ public class Matrix
     public double Determinant => CalculateDeterminant();
 
     /// <summary>
-    /// This property indicates whether this matrix can be inverted.
+    /// This property indicates whether this matrix can be inverted.  One holding a number that is infinite, or no
+    /// number at all, cannot be, any more than one that squashes space flat.
     /// </summary>
-    public bool CanInvert => Determinant != 0;
+    public bool CanInvert => Determinant is var determinant && determinant != 0 && double.IsFinite(determinant);
 
     private readonly double[] _data;
     private readonly int _extent;

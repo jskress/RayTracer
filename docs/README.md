@@ -233,6 +233,7 @@ branches, any one of the branches will do.
     - [Reaching](animation.md#reaching)
     - [Marks and Spans](animation.md#marks-and-spans)
   - [Motion Blur from Time](animation.md#motion-blur-from-time)
+  - [Growing from Nothing](animation.md#growing-from-nothing)
   - [What It Costs](animation.md#what-it-costs)
 - [Reference](reference.md)
   - [The Shape of a Scene File](reference.md#the-shape-of-a-scene-file)

@@ -1,3 +1,4 @@
+using Lex.Parser;
 using RayTracer.Graphics;
 using RayTracer.ImageIO;
 using RayTracer.Options;
@@ -415,5 +416,131 @@ public class TestTransformClauses
         Assert.IsNull(stillError);
         Assert.AreEqual(0, PixelsThatDiffer(moving, still),
             "with the shutter shut, a motion should make no difference at all");
+    }
+
+    /// <summary>
+    /// Renders a whole scene and hands back what it was refused with, or null if it was not.
+    /// </summary>
+    private TokenException Refusal(string scene)
+    {
+        string path = Path.Combine(_directory, $"flat-{Guid.NewGuid():N}.igl");
+
+        File.WriteAllText(path, StillCamera + "\npoint light { location [-10, 10, -10] }\n" + scene);
+
+        TextWriter was = Console.Out;
+        StringWriter captured = new ();
+
+        Console.SetOut(captured);
+
+        try
+        {
+            ImageRenderer renderer = new LanguageParser(path).Parse();
+
+            Assert.IsNotNull(renderer, captured.ToString());
+
+            renderer.Render(new RenderOptions
+            {
+                OutputFileName = Path.ChangeExtension(path, "png"), Width = 61, Height = 45
+            });
+
+            return null;
+        }
+        catch (TokenException exception)
+        {
+            return exception;
+        }
+        finally
+        {
+            Console.SetOut(was);
+        }
+    }
+
+    /// <summary>
+    /// An outline with a curve in it, stood up facing the camera.  Among other things, squashed flat, this is what
+    /// used to stop a render with "An algorithm failed to converge": the curve was solved for a ray of no numbers.
+    /// </summary>
+    private const string Curved =
+        "extrusion { path { move to -1, -1  line to 1, -1  curve 1.5, 0, 0.5, 1 to 0, 1  line to -1, 1  close } rotate X -90 ";
+
+    /// <summary>
+    /// A transform that squashes a thing flat is refused, saying what is wrong with it and pointing at where it was
+    /// written, whichever sort of transform it is and whatever stands either side of it.
+    /// </summary>
+    [TestMethod]
+    [DataRow("scale [0, 1, 1]", "0 along X,")]
+    [DataRow("scale Y 0", "0 along Y,")]
+    [DataRow("scale [2, 0, 0]", "0 along Y and Z,")]
+    [DataRow("scale 0", "leaves nothing")]
+    [DataRow("rotate Z 33  scale [1, 1, 0]  rotate Y 20", "0 along Z,")]
+    [DataRow("shear [1, 0, 1, 0, 0, 0]", "leans the axes onto one another")]
+    [DataRow("matrix [1, 2, 0, 0,  2, 4, 0, 0,  0, 0, 1, 0,  0, 0, 0, 1]", "no inverse")]
+    [DataRow("scale 1 / 0", "infinite")]
+    [DataRow("translate X 1 / 0", "infinite")]
+    [DataRow("scale 1e-60  scale 1e-60", "so small")]
+    public void TestATransformThatFlattensIsRefused(string transform, string because)
+    {
+        foreach (string surface in new[] { Curved, "sphere { ", "group { sphere { } " })
+        {
+            // On a line of its own, so that the place it is said to be at says it is this one that is meant.
+            TokenException refusal = Refusal($"sphere {{ translate Y 3 }}\n{surface}\n    {transform}\n}}");
+
+            Assert.IsNotNull(refusal, $"{transform} was let by on {surface}");
+            StringAssert.Contains(refusal.Message, because);
+            Assert.AreEqual(5, refusal.Line, "the line it was written on");
+            Assert.IsNotNull(refusal.Token);
+        }
+    }
+
+    /// <summary>
+    /// A loop from -1 to 1 runs through 0 on its way, which is the usual way to come by a scale of nought: the
+    /// loop is refused, where the thing in its middle used to vanish or to stop the render without saying why.
+    /// </summary>
+    [TestMethod]
+    public void TestALoopThroughNoughtIsRefused()
+    {
+        string pair = Curved + "scale [side, 1, 1]  translate X 3 * side }";
+
+        TokenException refusal = Refusal($"for side in [-1, 1] {{\n{pair}\n}}");
+
+        Assert.IsNotNull(refusal);
+        StringAssert.Contains(refusal.Message, "0 along X");
+        Assert.AreEqual(4, refusal.Line);
+        Assert.IsNull(Refusal($"for side in list(-1, 1) {{\n{pair}\n}}"), "a mirrored pair is no trouble");
+    }
+
+    /// <summary>
+    /// A named transform is pointed at where it was written, and one handed a nought by a call where the primitive
+    /// lays it on: that is where the scale is.
+    /// </summary>
+    [TestMethod]
+    public void TestAFlatTransformIsPointedAtWhereItIsWritten()
+    {
+        Assert.AreEqual(3, Refusal("Squash = transform { scale Z 0 }\nsphere { transform Squash }").Line);
+        Assert.AreEqual(4, Refusal(
+            "primitive Slab(high) -> cube {\n    return cube { scale [1, high, 1] }\n}\nobject Slab(0) { translate X 1 }").Line);
+    }
+
+    /// <summary>
+    /// What a surface wears is put on it by a transform of its own, and one that is flat is refused there too: a
+    /// ball roughened by a pattern of no size was half of it shaded wrong, and nothing said.
+    /// </summary>
+    [TestMethod]
+    [DataRow("material { pigment checker { Red, Blue  scale 0 } }")]
+    [DataRow("material { pigment Red  normal bozo { scale 0 } }")]
+    public void TestAFlatPatternIsRefused(string material)
+    {
+        StringAssert.Contains(Refusal($"sphere {{ {material} }}")?.Message, "leaves nothing");
+    }
+
+    /// <summary>
+    /// A loft's section may be scaled to nothing, which is how a loft is brought to a point: it is only ever
+    /// carried out through its transform, never back.
+    /// </summary>
+    [TestMethod]
+    public void TestALoftMayComeToAPoint()
+    {
+        const string square = "path { move to -1, -1  line to 1, -1  line to 1, 1  line to -1, 1  close }";
+
+        Assert.IsNull(Refusal($"loft {{ section {{ {square} }}  section {{ {square}  scale 0  translate Z 2 }} }}"));
     }
 }

@@ -9,6 +9,14 @@ namespace RayTracer.Instructions.Transforms;
 public class ShearCreator : TransformCreator
 {
     /// <summary>
+    /// This method says what is wrong with this shear when it came out squashing space flat.
+    /// </summary>
+    /// <param name="transform">What it came out as.</param>
+    /// <returns>What is wrong with it.</returns>
+    internal override string WhyItIsFlat(Matrix transform) =>
+        "This shear leans the axes onto one another, which squashes what it is put on flat.";
+
+    /// <summary>
     /// This method is used to create the appropriate shear matrix, based on the given
     /// values.
     /// </summary>

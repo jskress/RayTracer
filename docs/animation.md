@@ -612,6 +612,26 @@ the table.
 Bodies and a swarm's copies are blurred along their ways through the frame too, since the world is worked out on
 through it as far as the shutter is open.
 
+### Growing from Nothing
+
+A [scale of zero is refused](transforms.md#scale), but a thing whose scale follows the time may pass through it.
+`scale time` grows from nothing at the first frame, and a thing scaled by `1 - time` is there again, mirrored,
+once it is past one second.  At the one frame that catches it at nothing, it is put where it stands a
+ten-thousandth of a frame later.
+
+What comes to nothing and *stays* there is refused, at the first frame that finds it so.  So a thing that shrinks
+away is left out from then on:
+
+```
+Size = keys { 0: 1  2: 0 }
+
+if (time < 2) {
+    sphere { scale Size(time) }
+}
+```
+
+A shutter still open when the last of it goes sees nothing there from then on.
+
 ### What It Costs
 
 Every frame is the whole scene, carried out and prepared again from the start — grown trees grown, grammars
