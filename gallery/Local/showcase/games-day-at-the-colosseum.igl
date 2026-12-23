@@ -1,0 +1,46 @@
+// Games Day at the Colosseum
+//
+// The Flavian Amphitheater new, in the summer of AD 80, in the hundred days of games Titus gave to open it: the
+// sailors' awning run out over the seats, the senators on the podium in white, the crowd above them darker the
+// higher it sits, the women and the poor on wooden benches under the colonnade.  On the sand, four pairs with
+// their referees; in the box on the right, under the purple, the emperor.
+//
+// The building, its awning, its crowd and its games are the `rome` library's.
+
+import 'rome' { Colosseum, ColosseumCrowd, ColosseumGames }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    // What light there is under the awning comes through its linen and off the sand.
+    diffuse bounces 1  diffuse samples 8
+    denoise
+    antialiasing depth 1
+    antialiasing threshold 0.5
+    info {
+        title 'Games Day at the Colosseum'
+        author 'J. Stephen Kress'
+        description 'The Colosseum in the summer of AD 80, its seats full and its awning spread.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [-66.2, 20.2, -6]
+    look at [0, 8.5, 3]
+    field of view 82
+    exposure 1.0
+}
+
+background physical sky { sun elevation 62  sun azimuth 12  turbidity 3  brightness 3 }
+sky light { samples 10 }
+
+object Colosseum(1, 1)
+object ColosseumCrowd()
+object ColosseumGames()
+
+// The paving outside, where it shows through a doorway.
+plane { translate Y -0.4  material { pigment [0.62, 0.57, 0.48]  specular 0 } }

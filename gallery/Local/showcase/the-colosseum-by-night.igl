@@ -1,0 +1,61 @@
+// The Colosseum by Night
+//
+// The side of the Colosseum that still stands whole, from the road along the foot of the Colle Oppio, half an hour
+// after sunset.  Its lighting is laid out after ACEA's: warm lamps hidden on the floors inside the arches of every
+// storey, and floods on the pavement thrown up its walls, nearly three hundred lamps in all.
+//
+// The building, its square and its floodlights are the `rome` library's.
+
+import 'rome' { ColosseumToday, ColosseumSquare, ColosseumVisitors, ColosseumFloodlights }
+import 'outdoor-lights' { StreetLamp }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    // Toward the lamps' color, but not all the way: they are meant to look warm.
+    white balance 3700
+    // Nothing is lit but by the lamps and the last of the sky.
+    scale ambient by 0
+    light tree samples 32
+    antialiasing depth 1
+    antialiasing threshold 0.5
+    info {
+        title 'The Colosseum by Night'
+        author 'J. Stephen Kress'
+        description 'The Colosseum floodlit on a summer evening, its whole side seen from the north-west.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [-178, 8.5, 97]
+    look at [-17, 22, 5]
+    field of view 60
+    exposure 0.8
+}
+
+background linear Y gradient {
+    [
+        0,    [0.055, 0.060, 0.085],
+        0.12, [0.030, 0.040, 0.080],
+        0.5,  [0.010, 0.016, 0.045],
+        1,    [0.004, 0.007, 0.024]
+    ]
+}
+sky light { samples 12 }
+
+object ColosseumToday()
+object ColosseumVisitors()
+object ColosseumSquare()
+object ColosseumFloodlights()
+
+for k in [1, 5] {
+    group {
+        object StreetLamp(6.5, 'summer', 1, 0)
+        point light { location [0, 5.7, 0]  temperature 2700  brightness 0.7  fade distance 5.5 }
+        translate [k < 3 ? -138 + k * 26 : -128 + (k - 3) * 9, -0.4, k < 3 ? 76 + k * 3 : 30 - (k - 3) * 24]
+    }
+}

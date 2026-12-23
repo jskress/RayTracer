@@ -351,13 +351,16 @@ public class TestShippedLibraries
     /// </para>
     /// </summary>
     private static readonly string[] Species =
-        ["Elm", "Oak", "Birch", "Fir", "Pine", "Willow", "Poplar", "Maple", "Palm", "Beech", "Aspen"];
+    [
+        "Elm", "Oak", "Birch", "Fir", "Pine", "Willow", "Poplar", "Maple", "Palm", "Beech", "Aspen",
+        "UmbrellaPine", "Cypress"
+    ];
 
     /// <summary>
-    /// The ones that do not answer the season the way a broadleaf does.  A fir and a pine keep
-    /// their needles and take snow; a palm ignores the word altogether.
+    /// The ones that do not answer the season the way a broadleaf does.  The conifers keep their
+    /// needles and take snow; a palm ignores the word altogether.
     /// </summary>
-    private static readonly string[] Evergreens = ["Fir", "Pine"];
+    private static readonly string[] Evergreens = ["Fir", "Pine", "UmbrellaPine", "Cypress"];
 
     /// <summary>
     /// A snag, the dead tree, is no species -- it keeps no leaves to answer the season by -- but it grows in every
@@ -593,10 +596,12 @@ public class TestShippedLibraries
         ("trees", "Fir", 11, 0.62, 0.86),        // 0.72 to 0.75
         ("trees", "Pine", 12, 0.50, 0.82),       // 0.59 to 0.71
         ("trees", "Snag", 9, 0.50, 0.95),        // 0.62 to 0.83
+        ("trees", "UmbrellaPine", 12, 0.55, 0.83), // 0.64 to 0.72
         // -- and the narrow ones.
         ("trees", "Birch", 9, 0.35, 0.60),       // 0.44 to 0.49
         ("trees", "Aspen", 12, 0.25, 0.42),      // 0.30 to 0.36
-        ("trees", "Poplar", 13, 0.20, 0.37)      // 0.27 to 0.31
+        ("trees", "Poplar", 13, 0.20, 0.37),     // 0.27 to 0.31
+        ("trees", "Cypress", 12, 0.18, 0.27)     // 0.22 to 0.23
     ];
 
     /// <summary>
@@ -5753,5 +5758,262 @@ public class TestShippedLibraries
 
         Assert.AreEqual(121.31, 65 + roof, 0.3, "the top of the crane's house");
         Assert.AreEqual(131.49, 65 + mast, 0.3, "the top of the lightning mast");
+    }
+
+    /// <summary>
+    /// Renders what is named from the rome library, and what else is written out beside it, through
+    /// <see cref="OrthographicView"/>, lit from above unless said.
+    /// </summary>
+    private Canvas RomeView(string names, IEnumerable<string> things, (double X, double Y, double Z) at,
+        (double X, double Y, double Z) back, string up, double size, int wide, int high,
+        string light = "[0.3, -1, 0.2]")
+    {
+        // The square's trees, hedges and cars come from three other libraries, and the vehicles' from more.
+        foreach (string path in Shipped)
+            File.Copy(path, Path.Combine(_directory, Path.GetFileName(path)), true);
+
+        return OrthographicView($"import 'rome' {{ {names} }}", things, at, back, up, size, wide, high, light);
+    }
+
+    /// <summary>
+    /// The places, in meters, of the pixels of a view straight down onto the origin, +X to its right and +Z up it,
+    /// that are not the backdrop.
+    /// </summary>
+    private static (double X, double Z)[] PlacesIn(Canvas above, double size) =>
+        Enumerable.Range(0, above.Width * above.Height)
+            .Select(k => (X: k % above.Width, Y: k / above.Width))
+            .Where(pixel => !IsTheBackdrop(above.GetPixel(pixel.X, pixel.Y)))
+            .Select(pixel => ((pixel.X + 0.5 - above.Width / 2.0) * size, (above.Height / 2.0 - pixel.Y - 0.5) * size))
+            .ToArray();
+
+    /// <summary>
+    /// The middle color of a square patch of a picture `across` pixels a side, its middle at the given pixel.
+    /// </summary>
+    private static Color PatchAt(Canvas picture, int middleX, int middleY, int across)
+    {
+        Color sum = Colors.Black;
+
+        for (int x = 0; x < across; x++)
+        for (int y = 0; y < across; y++)
+            sum += picture.GetPixel(middleX - across / 2 + x, middleY - across / 2 + y);
+
+        return sum * (1.0 / (across * across));
+    }
+
+    [TestMethod]
+    public void TestTheColosseumIsTheSizeItsSurveysGive()
+    {
+        // From above, 188.6 by 156.3 across the faces of its piers, about the middle of the arena, and 1.2 more each
+        // way to the edge of its steps and cornices; from the south, Desgodetz's 50.70 less the 1.04 of plinth he
+        // measured from under the corridors' floor, `y = 0`.  A quarter of a meter to a pixel.
+        const double Size = 0.25;
+        Canvas above = RomeView("Colosseum", ["object Colosseum()"], (0, 0, 0), (0, 1, 0), "[0, 0, 1]", Size, 800,
+            660);
+        (double left, double right, double bottom, double top) = ReachIn(above, 0, above.Width, Size);
+
+        Assert.AreEqual(188.6 + 2.4, right - left, 0.6, "along its long axis");
+        Assert.AreEqual(156.3 + 2.4, top - bottom, 0.6, "along its short axis");
+        Assert.AreEqual(0, right + left, 0.3, "its middle along the long axis");
+        Assert.AreEqual(0, top + bottom, 0.3, "its middle along the short axis");
+
+        Canvas side = RomeView("Colosseum", ["object Colosseum()"], (0, 25, 0), (0, 0, -1), "[0, 1, 0]", Size, 800,
+            260);
+        (_, _, _, double crown) = ReachIn(side, 0, side.Width, Size);
+
+        Assert.AreEqual(50.70 - 1.04, 25 + crown, 0.2, "its crown over the corridors' floor");
+    }
+
+    [TestMethod]
+    public void TestTheRuinHasLostItsSouthSide()
+    {
+        // From the west, the north side to the left: the outer ring still stands to its full height there, 79 m out,
+        // and on the south both outer rings are gone, so that the building ends at ring C, 14 m further in and
+        // about 30 high.  Half a meter to a pixel.
+        const double Size = 0.5;
+        Canvas side = RomeView("ColosseumToday", ["object ColosseumToday()"], (0, 25, 0), (-1, 0, 0), "[0, 1, 0]",
+            Size, 360, 140);
+        (double north, double south, _, _) = ReachIn(side, 0, side.Width, Size);
+        (int from, int to) = ColumnsOf(side.Width, Size, 70, 76);
+        (_, _, _, double standing) = ReachIn(side, from, to, Size);
+        (from, to) = ColumnsOf(side.Width, Size, -62, -58);
+        (_, _, _, double lost) = ReachIn(side, from, to, Size);
+
+        Assert.AreEqual(-79.3, north, 0.8, "how far north it reaches");
+        Assert.AreEqual(65, south, 1, "how far south it reaches");
+        Assert.IsTrue(25 + standing > 48, $"its north side stood {25 + standing:F1} high");
+        Assert.IsTrue(25 + lost < 34, $"its south side stood {25 + lost:F1} high");
+    }
+
+    [TestMethod]
+    public void TestTheVomitoriaOpenThroughTheSeats()
+    {
+        // A bay of the seats that has them, its middle on +X, seen from the arena: each opens through the wall at the
+        // back of a walkway and under the rows beyond it, so that a panel of the backdrop's green stood in the way
+        // through is seen from the arena, past the crowd, who leave the rows over the opening clear.  Until
+        // 2026-12-22 the openings were cut from the air before the wall, and their landings lay over the two rows in
+        // front, the heads of those who sat there coming through them.  Five centimeters to a pixel.
+        const double Size = 0.05;
+        const string Green = "material { pigment [0, 1, 0]  emission 1  ambient 0  diffuse 0  specular 0 }";
+        const string Names = "ColCavea, ColCrowd, ColBox, RomeR1, RomeA1, RomeMarble";
+        const string Bay = "group { object ColCavea(RomeR1, RomeA1, 1, -1)  object ColCrowd(RomeR1, RomeA1, 1, 1)  " +
+            "rotate Y RomeA1 / 2  material RomeMarble }";
+        Canvas bay = RomeView(Names,
+            [
+                Bay,
+                $"object ColBox(RomeR1 - 37.6, RomeR1 - 37.5, 8.9, 10.95, -0.85, 0.85) {{ {Green} }}",
+                $"object ColBox(RomeR1 - 24, RomeR1 - 23.9, 16.7, 18.7, -0.85, 0.85) {{ {Green} }}"
+            ], (30, 13, 0), (-1, 0, 0), "[0, 1, 0]", Size, 200, 300, "[1, -0.4, 0.1]");
+
+        foreach ((string which, double height) in new[] { ("lower", 10.2), ("upper", 18.0) })
+        {
+            int row = (int) Math.Round(bay.Height / 2.0 - (height - 13) / Size);
+
+            for (int x = bay.Width / 2 - 12; x <= bay.Width / 2 + 12; x++)
+                Assert.IsTrue(IsTheBackdrop(bay.GetPixel(x, row)), $"the {which} vomitorium should be open");
+        }
+
+        // And from above, a plate laid over the two rows before the lower walkway has nothing over it.
+        const double FacadeRadius = 67.054;
+        Canvas above = RomeView(Names,
+            [
+                Bay.Replace("object ColCrowd(RomeR1, RomeA1, 1, 1)", ""),
+                $"object ColBox(RomeR1 - 44.4, RomeR1 - 43.4, 8.43, 8.45, -0.85, 0.85) {{ {Green} }}"
+            ], (FacadeRadius - 43.9, 0, 0), (0, 1, 0), "[0, 0, 1]", Size, 100, 60);
+
+        Assert.IsTrue(IsTheBackdrop(above.GetPixel(above.Width / 2, above.Height / 2)),
+            "nothing should lie over the seats before a walkway");
+    }
+
+    [TestMethod]
+    public void TestTheCrowdFillsTheSeatsAndLeavesTheArenaClear()
+    {
+        // From above, a quarter of a meter to a pixel: nobody on the sand, 79.3 by 45.5, nor outside the building, and
+        // the seats full.  Nine places in ten taken, half a meter of a row 0.74 deep to each, somebody seen from above
+        // covers about 0.16 square meters, so a wedge of the seats is some two fifths people.
+        const double Size = 0.25;
+        Canvas above = RomeView("ColosseumCrowd", ["object ColosseumCrowd()"], (0, 0, 0), (0, 1, 0), "[0, 0, 1]",
+            Size, 800, 660);
+        (double X, double Z)[] people = PlacesIn(above, Size);
+
+        Assert.IsFalse(people.Any(at => Math.Pow(at.X / 39.6, 2) + Math.Pow(at.Z / 22.7, 2) < 1),
+            "nobody should sit on the sand");
+        Assert.IsFalse(people.Any(at => Math.Abs(at.X) > 94 || Math.Abs(at.Z) > 78), "nobody should sit outside");
+
+        double Share(Func<(double X, double Z), bool> here) =>
+            people.Count(here) / (double) Enumerable.Range(0, above.Width * above.Height)
+                .Count(k => here(((k % above.Width + 0.5 - above.Width / 2.0) * Size,
+                    (above.Height / 2.0 - k / above.Width - 0.5) * Size)));
+
+        double seated = Share(at => Math.Abs(at.Z) < 2.4 && Math.Abs(at.X) is > 56.5 and < 62);
+
+        Assert.AreEqual(0.4, seated, 0.12, "how much of the second tier was people");
+    }
+
+    [TestMethod]
+    public void TestTheGamesAreOnTheSand()
+    {
+        // From above, a quarter of a meter to a pixel: the fighters well inside the arena's edge, the emperor's box
+        // on its -Z side, and nothing past the podium.
+        const double Size = 0.25;
+        (double X, double Z)[] there = PlacesIn(
+            RomeView("ColosseumGames", ["object ColosseumGames()"], (0, 0, 0), (0, 1, 0), "[0, 0, 1]", Size, 440, 320),
+            Size);
+
+        Assert.IsTrue(there.Any(at => Math.Pow(at.X / 30, 2) + Math.Pow(at.Z / 16, 2) < 1), "nobody was fighting");
+        Assert.IsTrue(there.Any(at => Math.Abs(at.X) < 5 && at.Z is < -23 and > -34), "the emperor's box was gone");
+        Assert.IsFalse(there.Any(at => Math.Abs(at.X) > 50 || Math.Abs(at.Z) > 36), "something stood in the seats");
+    }
+
+    [TestMethod]
+    public void TestTheVisitorsKeepToTheWaysOpenToThem()
+    {
+        // From above, a quarter of a meter to a pixel: those inside the walkway's rail are on the paved ring round the
+        // arena, between its edge, 39.65 by 22.75, and the podium's blocks, which begin 50.5 m in from the facade.
+        // Until 2026-12-22 they were strung along a line through the blocks, one standing inside the stone.
+        const double Size = 0.25;
+        (double X, double Z)[] visitors = PlacesIn(
+            RomeView("ColosseumVisitors", ["object ColosseumVisitors()"], (0, 0, 0), (0, 1, 0), "[0, 0, 1]", Size, 640,
+                480), Size);
+        (double X, double Z)[] below = visitors
+            .Where(at => Math.Pow(at.X / 60, 2) + Math.Pow(at.Z / 44, 2) < 1)
+            .ToArray();
+
+        Assert.IsTrue(visitors.Length > below.Length, "nobody was on the walkway");
+        Assert.IsTrue(below.Length > 40, "hardly anybody was round the arena");
+        Assert.IsFalse(below.Any(at => Math.Pow(at.X / 39.65, 2) + Math.Pow(at.Z / 22.75, 2) < 1),
+            "somebody was standing over the works");
+        Assert.IsFalse(below.Any(at => Math.Pow(at.X / 44.2, 2) + Math.Pow(at.Z / 27.9, 2) > 1.03),
+            "somebody was standing among the podium's blocks");
+    }
+
+    [TestMethod]
+    public void TestTheAwningCoversTheSeatsAndNotTheSand()
+    {
+        // From above, a meter to a pixel, under a sun straight overhead: spread, the awning changes the look of the
+        // seats and leaves the arena's middle as it was.
+        Canvas Seen(int awning) => RomeView("Colosseum", [$"object Colosseum(1, {awning})"], (0, 0, 0), (0, 1, 0),
+            "[0, 0, 1]", 1, 200, 170, "[0, -1, 0]");
+
+        Canvas furled = Seen(0);
+        Canvas spread = Seen(1);
+
+        double Change(int x, int z)
+        {
+            Color before = PatchAt(furled, 100 + x, 85 - z, 5);
+            Color after = PatchAt(spread, 100 + x, 85 - z, 5);
+
+            return Math.Abs(before.Red - after.Red) + Math.Abs(before.Green - after.Green) +
+                Math.Abs(before.Blue - after.Blue);
+        }
+
+        Assert.IsTrue(Change(0, 0) < 0.01, "the arena's middle should lie open to the sky");
+        Assert.IsTrue(Change(62, 0) > 0.05, $"the seats changed by {Change(62, 0):F3}");
+        Assert.IsTrue(Change(0, 46) > 0.05, $"the seats changed by {Change(0, 46):F3}");
+    }
+
+    [TestMethod]
+    public void TestTheFloodlightsLightThePavement()
+    {
+        // A white floor seen from above, the only other light under it: dark until the lamps are on, and then lit
+        // round the building's foot.  A meter to a pixel.
+        Canvas Seen(params string[] lamps) => RomeView("ColosseumFloodlights",
+            ["plane { translate Y -0.4  material { pigment [1, 1, 1]  ambient 0  specular 0 } }", .. lamps], (0, 0, 0),
+            (0, 1, 0), "[0, 0, 1]", 1, 240, 200, "[0, 1, 0]");
+
+        Color off = PatchAt(Seen(), 120, 100 - 82, 7);
+        Color on = PatchAt(Seen("object ColosseumFloodlights()"), 120, 100 - 82, 7);
+
+        Assert.IsTrue(off.Red < 0.01, $"with no lamps the floor was {off}");
+        Assert.IsTrue(on.Red > 0.05, $"floodlit, the floor was {on}");
+        Assert.IsTrue(on.Red > on.Blue * 1.2, $"the lamps should be warm, and the floor was {on}");
+    }
+
+    [TestMethod]
+    public void TestTheArchOfConstantineIsTheSizeDesgodetzGives()
+    {
+        // From before it, 21.4 high, standing on `y = 0`; and along a line five meters up, between its steps and its
+        // cornice, 24.7 wide, its middle arch open to the backdrop 6.5 across and its side ones 3.35.  Five
+        // centimeters to a pixel.
+        const double Size = 0.05;
+        Canvas front = RomeView("ArchOfConstantine", ["object ArchOfConstantine()"], (0, 11, 0), (0, 0, -1),
+            "[0, 1, 0]", Size, 600, 500);
+        (_, _, double foot, double top) = ReachIn(front, 0, front.Width, Size);
+
+        Assert.AreEqual(0, 11 + foot, 0.1, "its foot");
+        Assert.AreEqual(21.4, 11 + top, 0.4, "its top");
+
+        int row = (int) Math.Round(front.Height / 2.0 + (11 - 5) / Size);
+        int[] stone = Enumerable.Range(0, front.Width).Where(x => !IsTheBackdrop(front.GetPixel(x, row))).ToArray();
+
+        Assert.AreEqual(24.7, (stone[^1] + 1 - stone[0]) * Size, 0.15, "across it");
+
+        // The widths of the gaps in the stone.
+        double[] arches = stone.Zip(stone.Skip(1), (one, next) => (next - one - 1) * Size).Where(wide => wide > 1)
+            .ToArray();
+
+        Assert.AreEqual(3, arches.Length, "how many arches it has");
+        Assert.AreEqual(3.35, arches[0], 0.15, "its first side arch");
+        Assert.AreEqual(6.5, arches[1], 0.15, "its middle arch");
+        Assert.AreEqual(3.35, arches[2], 0.15, "its other side arch");
     }
 }

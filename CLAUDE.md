@@ -1024,6 +1024,34 @@ under a key 170 m up (lower, the first stage's shadow climbed the wall behind th
 FIXED per sample (one pattern for every point): a 5x5 key cast 25 copies of a soft shadow on a cove 50 m behind;
 12x12 hid them.
 
+The `rome` library (2026-12-20..22) is the Colosseum twice, on one plan: `Colosseum(dressed, awning)` as Titus opened
+it in AD 80 and `ColosseumToday()` as it stands, with `ColosseumSquare(season)` (ground, Arch, Meta Sudans footing,
+Temple platform, Ludus Magnus dig, hills, houses, traffic, people), `ColosseumVisitors()`, `ColosseumCrowd()`,
+`ColosseumGames()`, `ColosseumFloodlights()` and `ArchOfConstantine()`.  Meters about the arena's middle, +X the long
+axis's east end (bearing 110), +Z north (bearing 20), y = 0 the corridors' and arena's floor, the square at -0.40;
+everything but the Arch on its own is already in place.  The plan is Trevisan's eight-arc oval of the Sapienza's
+survey, its arcs' centers and radii moved a few Roman feet so every join falls on a pier (`RomeC1`..`RomeT2`): each
+quarter 6.5 bays on its end arc, 6 on the middle, 7.5 on the side, 6.787 m a bay, every ring the same oval drawn in
+by `d`.  Bays 0-79 run counterclockwise from the east axis (19 north, 39 west, 59 south, 79 east; arches XX-LVII are
+bays 0-38 but 19); `ColQuarterOf(b)` gives the quarter's bay `j`, `ColArcR/A/Start(j)` its arc.  Heights are
+Desgodetz's (1676; his 50.7 m is from the foot of the plinth, 1.04 m under y = 0, so the top is at 49.6), upper
+floors and seats Taylor and Cresy's (1822), the works under the arena Lanciani's plate 29 in BOTH versions.  The ruin
+was read bay by bay from Kasa Fue's aerials (Commons, 2021) through cameras fitted to the plan (`ColRingCTop`,
+`ColUpperReach`, `ColLowerSlab`, `ColPodiumLeft`); its wear is random by bay.  The Arch, footing and dig stand where
+OpenStreetMap has them (offsets from 41.890175 N, 12.492310 E turned to bearings 110/20, less (0.5, 1.9)): placed
+from photographs alone, the dig was 27 m out.  Unbuilt: AD 80's north porch, the arches' numerals, painted stucco;
+the Ludus arena's place in its dig is inferred, and how the awning hung a guess.  Traps: a pattern is read in the
+LEAF's space even when a group holds the material, so `ColBox` (a scaled cube) stretches it and textured boxes are
+`ColBlock` (an extrusion), a wall drawn lying down passes `lying` 90; an unused part may be moved 100 m off only
+inside a CSG difference (loose, it hangs over the scene and casts a shadow); the awning is a `patch` a bay with
+`subsurface` (a glowing, transparent solid threw fireflies); a lit `StreetLamp` cost three times the render, so the
+night scene stands unlit ones over point lights; the night wants `scale ambient by 0`.  Masonry is finer than a pixel
+everywhere, so antialiasing's DEPTH is the cost: against 16 rays a pixel, depth 1 threshold 0.5 came to RMS 0.0321,
+depth 2 threshold 0.15 to 0.0311 at 1.36x the time, none 0.0782.  The `trees` library's `UmbrellaPine` and `Cypress`
+were grown for it.  Four showcase scenes at 1920x1080: `the-colosseum-from-the-air.igl` (22-33 min),
+`the-colosseum-by-night.igl` (48 min; 292 lamps after ACEA's scheme, so a light tree), `inside-the-colosseum.igl`
+(1 h 21 min) and `games-day-at-the-colosseum.igl` (2 h 31 min; both with bounces and `denoise`).
+
 A material's `subsurface { radius r  [thickness t] }` (`Core/Subsurface.cs`, `Core/Scene.Subsurface.cs`) is light
 that goes in, wanders and comes out elsewhere: wax, marble, skin, leaves.  `GetHitColor` shades such a hit with
 `Material.WithoutDiffuse()` (swapped onto `Intersection.Material` for the light loop) and adds the walk's light; the
