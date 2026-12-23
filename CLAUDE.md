@@ -1176,10 +1176,15 @@ thousand firs onto it took four minutes (3.7 s after; rendering ~20x faster).
 Rendering itself is dispatched through `Scanners/` (`SingleThreadScanner`,
 `LineParallelScanner`, `PixelParallelScanner` — implementations of `IScanner`, selected via
 the `context { scanner ... }` DSL block or command line) and `Pixels/` (anti-aliasing
-strategies: `NoAntiAliasingPixelRenderer`, `AdaptiveSuperSamplingPixelRenderer`, controlled by
-`AliasingOption`; a subdivided quarter hands its corner, already traced, down as the quarter's own, rather than
-tracing it again -- a fifth of the subdivided rays). Output goes through `ImageIO/` (`ImageFile`, `ImageCache`,
-`ImageReference`) which wraps SkiaSharp/Magick.NET for reading/writing image formats.
+strategies: `NoAntiAliasingPixelRenderer`, `AdaptiveSuperSamplingPixelRenderer`, controlled by `AliasingOption`; a
+subdivided quarter hands its corner, already traced, down as the quarter's own, rather than tracing it again -- a
+fifth of the subdivided rays.  A corner whose light was drawn by chance -- `Scene.DrewByChance`, a thread-static set
+by every `ShiftFor` and the fibers' `ChanceAt`, and which any NEW source of per-place chance must set -- never
+decides on itself: the NEXT corner round does.  Until 2026-12-23 it did, so a rare bright corner was averaged away
+and a dark one left whole, and grainy light came out dark: a floor one bounce in ten lights, half; the Pantheon's
+inside, 35%.  The rule costs the same looks, smooths edges no worse, and leaves pictures without chance
+bit-identical; `TestAdaptiveSampling`). Output goes through `ImageIO/` (`ImageFile`, `ImageCache`, `ImageReference`)
+which wraps SkiaSharp/Magick.NET for reading/writing image formats.
 
 The camera's response, from light to picture: a camera's `exposure` (stops; `Camera.Exposure`, or `--exposure` as
 `RenderContext.Exposure` over every camera) scales each finished pixel in `Camera.Render`, after white balance, so the

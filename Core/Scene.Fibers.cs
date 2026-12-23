@@ -318,6 +318,8 @@ public partial class Scene
     /// </summary>
     private static double ChanceAt(HairIntersection hit, int light)
     {
+        DrewByChance = true;
+
         ulong bits = (ulong) BitConverter.DoubleToInt64Bits(hit.Distance) +
                      0x9E3779B97F4A7C15UL * (ulong) (hit.Ordinal * 31L + light + 1);
 
