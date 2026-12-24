@@ -3750,6 +3750,123 @@ so the light comes out grainy.  Both scenes therefore ask for `antialiasing dept
 more, since [depth is for edges, not for grain](context.md#anti-aliasing), and leave the grain to
 [`denoise`](context.md#denoising).
 
+#### Athens
+
+The Parthenon, twice over: as it was finished in the 430s BC, painted, tiled in marble and with all its sculpture, and
+as it stands today.  With it come the statue of Athena that stood inside, the rock round the temple in both times, and
+the whole Acropolis as it shows from the hills to the south-west.
+
+```
+import 'athens' { Parthenon }
+
+object Parthenon()
+```
+
+| | |
+| --- | --- |
+| `Parthenon` | The temple new, outside and in: the columns, the painted triglyphs and moldings, the metopes, the frieze, both gables with their gods, the marble tiles, the coffered ceilings of the porches and the bronze doors.  `open` 0 shuts the eastern ones. |
+| `ParthenonToday` | The ruin, column by column and block by block as it stood in 2026: the gap in the south side, the new marble on the north, the western gable with its two mended slabs. |
+| `ParthenonRoom` | What stood in the great room: two stories of columns, the ceiling, the pool, and Athena on her base. |
+| `AthenaParthenos` | Athena by herself, in gold and ivory, facing `+Z` with her feet on `y = 0`. |
+| `ParthenonDaylight` | The way in for the sky's light, for a scene seen from inside the great room. |
+| `AcropolisToday` | The top of the rock about the temple as it is now: the ground, the blocks laid out along the north, ropes, benches, and people looking. |
+| `AcropolisFestival` | The same ground on the great day of the Panathenaia: the procession along the north side, those looking on, and the offerings that stood about. |
+| `AcropolisGround` | The ground alone. |
+| `Athenian(v, walks)` | Someone of the city in the 430s BC, on the origin, facing `+Z`; every `v` is someone else, and `walks` 1 has them walking. |
+| `AthensVisitor(v, does)` | Someone on a day out in our own time: standing, walking (1) or taking a photograph (2). |
+| `AcropolisSlopes` | The whole hill, its crags, trees and scrub, with the hill of Philopappos it is seen from. |
+| `AcropolisBuildings` | What else stands there now: the walls, the gateway, the temple of Victory, the Erechtheion, the hall of Herodes Atticus and the stoa of Eumenes. |
+| `AthensCity` | The city behind it at nightfall, with Lycabettus. |
+| `AcropolisFloodlights` | The lamps the rock and its temples are lit with after dark. |
+| `MountHymettus(c)`, `MountPenteli(c)` | The ridges to the east and the north-east, each in the color `c` that distance gives it. |
+
+**It is written in meters, about the middle of the temple**, with `+Y` up, **`+X` along it toward its east end**, which
+is its front, and `+Z` toward its north side.  `y = 0` is the edge of its floor at the corners; the floor rises from
+there toward the middle, 7 centimeters along the ends and 11 along the sides.  The temple is 69.5 by 30.9 on its upper
+step.  **Everything but Athena and the people is already in its place**, so a scene names what it wants and moves
+nothing.
+
+```
+context { angles are degrees }
+
+import 'athens' { ParthenonToday, AcropolisToday, MountHymettus }
+
+camera { location [-78, -4.6, 40]  look at [-15, 6, 0]  field of view 66 }
+distant light { direction [0.8, -0.35, 0.5] }
+
+object ParthenonToday()
+object AcropolisToday()
+object MountHymettus([0.34, 0.33, 0.36])
+```
+
+**The two temples stand on one plan**, so the same camera serves both: `Parthenon()` and `AcropolisFestival()` in place
+of the first two put the scene back twenty-four and a half centuries.
+
+##### Inside the Parthenon
+
+The great room had no light but its doorway's and that of two windows beside it.  A scene inside wants what
+[the Pantheon's](#the-pantheon) does: [`diffuse bounces`](context.md#bounced-light), some
+[`exposure`](cameras.md#exposure), and `ParthenonDaylight`, which marks the doorway and the windows as
+[portals](surfaces.md#portal).  Leave that last one out of a scene seen from outside.
+
+```
+context { angles are degrees  diffuse bounces 2  diffuse samples 3  denoise  white balance 4600 }
+
+import 'athens' { Parthenon, ParthenonRoom, ParthenonDaylight }
+
+camera { location [20.6, 2.55, 0.9]  look at [2.8, 6.35, -0.15]  field of view 66  exposure 7.2 }
+background physical sky { sun elevation 0.3  sun azimuth 91  turbidity 2.6  brightness 3 }
+sky light { samples 4 }
+
+object Parthenon()
+object ParthenonRoom()
+object ParthenonDaylight()
+```
+
+A [physical sky](pigments-and-patterns.md#a-physical-sky)'s azimuth is told from `-Z`, which here is the temple's south
+side, so 90 is straight in at the doors.  **The lower the sun, the higher up her it reaches.**  The beam over the front
+columns stands thirty meters before her and only 90 centimeters higher than her eyes, so the sun finds her face only
+from less than about a degree and three quarters up.  That is the temple by itself: Mount Hymettus stands to the east,
+and how high the sun was when it cleared the ridge is not worked out here.
+
+##### Where the Parthenon's measures come from
+
+**The plan, the heights, the columns' profile and the curves are Penrose's**, from [*An Investigation of the Principles of
+Athenian Architecture*](https://archive.org/details/penrose1888) (1888), and so is the plan of the rock and its
+walls.  **The gables are restored as Olga Palagia restores them**, from Jacques Carrey's drawing of 1674 and what
+survives.  **Athena follows the Varvakeion statuette**, a Roman copy a meter high, and Pausanias.  **The paint is what
+has been found**: Penrose's plates for the moldings, and the analyses of [2022](https://www.mdpi.com/2571-9408/5/2/42)
+and [2023](https://www.cambridge.org/core/product/9D7277925E339AC98642081CBAAD8794/core-reader), which found Egyptian blue, a purple and a green on the sculpture and
+patterns on the clothes.  **The ruin is as photographs show it** after its western gable was finished in June 2026.
+None of these is reproduced here.
+
+**What is guessed, and what is missing:**
+
+- The carving is ours.  The 92 metopes are five fights repeated, and the 160 meters of the frieze five groups; the gods
+  in the gables stand and sit as the drawing has them, but no figure is a copy.
+- Six of the figures between the middle and the ends of the eastern gable, and the middle itself, which was lost before
+  anyone drew it.
+- The metopes' red ground all the way round, the colors of skin and hair, and most of the dyes.
+- The gilded flower on the ridge and the winged Victories at the corners, in their form.
+- The size of the pool and the height of the two windows; and the column under Athena's right hand, which the statuette
+  has and not everyone allows her.
+- The levels of the ground, estimated from photographs, and the shape of each break in the ruin.
+- The four columns of the west room are not built, as its doors stay shut.
+- The buildings round it are only as good as the view from the south-west needs, and the hall of Herodes Atticus and the
+  stoa of Eumenes are not placed from a plan.  Nothing stands on the rock in the 430s BC but the temple and its
+  offerings: the great bronze Athena is missing, and so is the altar.
+
+##### What the Parthenon costs
+
+The two scenes from inside the gateway are the quick ones at 1920 x 1080: `gallery/Local/showcase/the-parthenon-today.igl`
+takes a little under five minutes, and `the-parthenon-at-the-festival.igl`, the same view with the temple new and the
+procession going by, a little over six.  `the-acropolis-at-dusk.igl`, the whole rock from the hill of Philopappos, takes
+seven and a half, with every tree on its slopes a clump of balls rather than one of the
+[trees library's](#trees), since from half a kilometer nothing more of it shows.  `athena-in-the-parthenon.igl` takes a
+little over seventeen at 1200 x 1500.  Like the Pantheon's inside it is lit by what the sun's patch throws back, so it
+asks for `antialiasing depth 0` and [`denoise`](context.md#denoising) for
+[the same reason](#what-the-pantheon-costs).
+
 #### Instruments
 
 ```

@@ -1075,6 +1075,30 @@ Four showcase scenes: `the-pantheon-at-dusk.igl` (10.5 min) and `hadrians-panthe
 inside it `the-pantheon-sunbeam.igl` (59 min at 1200x1500) and `the-pantheon-april-21.igl` (1 h 25 min at 1920x1080),
 both two bounces, three looks each, `antialiasing depth 0` (five looks a pixel) and `denoise`.
 
+The `athens` library (2026-12-23) is the Parthenon twice on one plan, `Parthenon(open)` as finished in the 430s BC
+and `ParthenonToday()`, with `ParthenonRoom()` (two stories of columns, pool, `AthenaParthenos()`), the ground in
+both times (`AcropolisToday`, `AcropolisFestival`), and the whole rock from the south-west (`AcropolisSlopes`,
+`AcropolisBuildings`, `AthensCity`, `AcropolisFloodlights`, `MountPenteli`, `MountHymettus`).  Meters about the
+temple's middle, +X its east end (bearing about 77), +Z north, y = 0 the stylobate's corners; all in place.  Penrose
+1888 for plan, heights, curves and the rock; Palagia 2005 for the gables; the Varvakeion statuette for Athena.
+**Figures are carved, not modeled**: `Carve*` functions are balls and tapering rods softened together by `-k log(sum
+exp(-d / k))` in one `sdf` a part, cloth as folds on an elliptical skirt; `PthFigure(kind, ...)` poses one from its
+hips, neck, hands and feet by two-bone reach, its last number the finish (0 bare old marble, 1 painted, 2 ivory and
+gold, 3 gold, 4-6 the living, 7 bronze).  Softening swells tiny pieces: carve them forty times too large and scale
+them down.  A gable's or a side's frame faces +Z with +X to the LEFT of whoever looks at it.  Alexander's gilded
+shields (334 BC) are left off on purpose.  A gable's cornice climbs 0.24 all the way (`PthRake`): its underside,
+first drawn straight to its own thin end, let daylight in over the wall behind, a hairline in a small picture;
+`TestTheGablesGodsFitUnderTheirRoof` holds the gods under the same slope.  The sun reaches Athena's face only from
+under 1.7 degrees up (the front beam stands 30 m off and 0.9 m over her eyes), so her scene is lit at 0.3.  Traps: a
+tree seen from half a kilometer is a clump of balls (`PthFarTree`) -- with library trees by the hundred a 960x540
+preview of the dusk was stopped unfinished past two minutes; a floodlight's height comes from the ground's own
+function (`PthLand`), since one set by eye was buried; a joint in the rock is darkened by reading the same function
+in the field's unit square (`PthInCleft`); two cutters that overlap in one CSG group undo each other (a lone arch
+stood over the music hall's broken wall): cut in turn, one `difference` inside another; a material that says only
+`pigment` keeps the default glossy highlight, which streaked a far hill's slopes: say `specular 0`.  Four showcase
+scenes: `the-parthenon-today.igl` (5 min) and `the-parthenon-at-the-festival.igl` (6.5 min) from one camera, and
+`the-acropolis-at-dusk.igl` (7.5 min), at 1920x1080; `athena-in-the-parthenon.igl` (17 min) at 1200x1500.
+
 A material's `subsurface { radius r  [thickness t] }` (`Core/Subsurface.cs`, `Core/Scene.Subsurface.cs`) is light
 that goes in, wanders and comes out elsewhere: wax, marble, skin, leaves.  `GetHitColor` shades such a hit with
 `Material.WithoutDiffuse()` (swapped onto `Intersection.Material` for the light loop) and adds the walk's light; the

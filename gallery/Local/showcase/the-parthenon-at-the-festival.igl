@@ -1,0 +1,53 @@
+// The Parthenon at the Festival
+//
+// The same view as `the-parthenon-today.igl`, from the same camera, in the 430s BC: the temple just finished,
+// white and painted and roofed in marble, on the great day of the Panathenaia.  The procession goes by along
+// its north side, horsemen last, toward the altar at the east.  In the gable Athena and Poseidon contend for
+// the city.
+//
+// The paint is what has been found on the stone.  The gods, the riders and the people are ours, set where the
+// drawings and the frieze have them.
+
+import 'athens' { Parthenon, AcropolisFestival, MountHymettus }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    white balance 5700
+    diffuse bounces 1  diffuse samples 4
+    denoise
+    antialiasing depth 1
+    antialiasing threshold 0.4
+    info {
+        title 'The Parthenon at the Festival'
+        author 'J. Stephen Kress'
+        description 'The Parthenon new and painted, with the festival procession passing it, in the 430s BC.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [-78, -4.6, 40]
+    look at [-15, 6.0, 0]
+    field of view 66
+    exposure 0.68
+}
+
+// Wisps of high cloud over a sky worked out from the sun's height.
+background layer {
+    bozo {
+        turbulence { amplitude 0.9  octaves 6 }
+        [0, [1.7, 1.55, 1.4, 0], 0.50, [1.7, 1.55, 1.4, 0], 0.72, [1.7, 1.55, 1.4, 0.10],
+         1, [1.9, 1.75, 1.6, 0.27]]
+        scale [0.50, 0.040, 0.26]  rotate Z 6  rotate Y 35
+    },
+    physical sky { sun elevation 15  sun azimuth 238  turbidity 2.6  brightness 3 }
+}
+sky light { samples 6 }
+
+object Parthenon()
+object AcropolisFestival(1500)
+object MountHymettus([0.34, 0.33, 0.36])

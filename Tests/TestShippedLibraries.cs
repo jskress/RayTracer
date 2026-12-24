@@ -6128,4 +6128,124 @@ public class TestShippedLibraries
         Assert.IsTrue(on.Red > 0.01, $"with the lamps on, the floor was {on}");
         Assert.IsTrue(on.Red > on.Blue * 1.2, $"the lamps should be warm, and the floor was {on}");
     }
+
+    /// <summary>
+    /// A picture of things from the `athens` library, seen as <see cref="OrthographicView"/> sees them.
+    /// </summary>
+    private Canvas AthensView(string names, IEnumerable<string> things, (double X, double Y, double Z) at,
+        (double X, double Y, double Z) back, string up, double size, int wide, int high, string light = "[-1, -2, -1]")
+    {
+        foreach (string path in Shipped)
+            File.Copy(path, Path.Combine(_directory, Path.GetFileName(path)), true);
+
+        return OrthographicView($"import 'athens' {{ {names} }}", things, at, back, up, size, wide, high, light);
+    }
+
+    [TestMethod]
+    [DataRow("Parthenon")]
+    [DataRow("ParthenonToday")]
+    public void TestTheParthenonIsTheSizePenroseGives(string name)
+    {
+        // From the north, along a line a quarter of a meter under its floor: its upper step, 69.537 long.  From the
+        // west, the same step, 30.889 across.  Two centimeters to a pixel.
+        const double Size = 0.02;
+        double Across((double, double, double) back, int wide)
+        {
+            Canvas picture = AthensView(name, [$"object {name}()"], (0, -0.25, 0), back, "[0, 1, 0]", Size, wide, 6);
+            int[] stone = Enumerable.Range(0, picture.Width)
+                .Where(x => !IsTheBackdrop(picture.GetPixel(x, picture.Height / 2)))
+                .ToArray();
+
+            return (stone[^1] + 1 - stone[0]) * Size;
+        }
+
+        Assert.AreEqual(69.537, Across((0, 0, 1), 3700), 0.08, "along its upper step");
+        Assert.AreEqual(30.889, Across((-1, 0, 0), 1700), 0.08, "across its upper step");
+    }
+
+    [TestMethod]
+    public void TestTheParthenonHasSeventeenColumnsASide()
+    {
+        // The columns by themselves from the north, five meters up: those of the two sides one behind another, and the
+        // porches' behind the ends'.
+        const double Size = 0.05;
+        Canvas side = AthensView("PthColonnade", ["object PthColonnade()"], (0, 5, 0), (0, 0, 1), "[0, 1, 0]", Size,
+            1500, 4);
+        bool[] stone = Enumerable.Range(0, side.Width).Select(x => !IsTheBackdrop(side.GetPixel(x, 2))).ToArray();
+        int columns = Enumerable.Range(1, stone.Length - 1).Count(x => stone[x] && !stone[x - 1]);
+
+        Assert.AreEqual(17, columns);
+    }
+
+    [TestMethod]
+    [DataRow("PthEastGroup")]
+    [DataRow("PthWestGroup")]
+    public void TestTheGablesGodsFitUnderTheirRoof(string group)
+    {
+        // From before it, a centimeter to a pixel: nobody through the slope of the gable, 3.47 high at its middle and
+        // falling six in twenty-five, nor out past its corners.
+        const double Size = 0.01;
+        Canvas front = AthensView(group, [$"object {group}(1)"], (0, 1.75, 0), (0, 0, 1), "[0, 1, 0]", Size, 3000, 420);
+
+        for (int x = 0; x < front.Width; x++)
+        {
+            int top = Enumerable.Range(0, front.Height).FirstOrDefault(y => !IsTheBackdrop(front.GetPixel(x, y)), -1);
+
+            if (top < 0)
+                continue;
+
+            double across = Math.Abs((x + 0.5 - front.Width / 2.0) * Size);
+            double reach = 1.75 + (front.Height / 2.0 - top) * Size;
+
+            Assert.IsTrue(reach < 3.47 + 0.03 - 0.24 * across,
+                $"{across:F2} from the middle something reached {reach:F2}");
+        }
+    }
+
+    [TestMethod]
+    public void TestAthenaStandsAsTallAsTheStatueDid()
+    {
+        // From before her, two centimeters to a pixel: her sandals on `y = 0`, and the top of her helmet's crests about
+        // ten meters up -- the eleven and a half or so she is said to have stood, less her base.
+        const double Size = 0.02;
+        Canvas front = AthensView("AthenaParthenos", ["object AthenaParthenos()"], (0, 5, 0), (0, 0, 1), "[0, 1, 0]",
+            Size, 500, 640);
+        (int from, int to) = ColumnsOf(front.Width, Size, -0.9, 0.9);
+        (_, _, double foot, double top) = ReachIn(front, from, to, Size);
+
+        Assert.AreEqual(0, 5 + foot, 0.1, "her feet");
+        Assert.AreEqual(9.9, 5 + top, 0.5, "the top of her crests");
+    }
+
+    [TestMethod]
+    public void TestTheEasternDoorsOpenAndShut()
+    {
+        // From the east along its axis, a sheet of the backdrop's green standing in the great room: seen through the
+        // doorway, and not when its doors are shut.
+        Canvas Seen(int open) => AthensView("Parthenon",
+        [
+            $"object Parthenon({open})",
+            "cube { scale [0.1, 6, 6]  translate [10, 6, 0]  " +
+            "material { pigment [0, 1, 0]  emission 1  ambient 0  diffuse 0  specular 0 } }"
+        ], (0, 4, 0), (1, 0, 0), "[0, 1, 0]", 0.05, 40, 60);
+
+        Assert.IsTrue(IsTheBackdrop(Seen(1).GetPixel(20, 30)), "open, the doorway should show the room");
+        Assert.IsFalse(IsTheBackdrop(Seen(0).GetPixel(20, 30)), "shut, it should not");
+    }
+
+    [TestMethod]
+    public void TestTheRocksFloodlightsLightIt()
+    {
+        // A white wall standing where the south wall does, the only other light behind it: dark until the lamps are on.
+        Canvas Seen(params string[] lamps) => AthensView("AcropolisFloodlights",
+            ["cube { scale [80, 8, 0.5]  translate [50, -12, -44]  " +
+             "material { pigment [1, 1, 1]  ambient 0  specular 0 } }", .. lamps], (50, -12, 0), (0, 0, -1), "[0, 1, 0]", 0.5, 120, 24, "[0, 0, -1]");
+
+        Color off = PatchAt(Seen(), 60, 12, 9);
+        Color on = PatchAt(Seen("object AcropolisFloodlights()"), 60, 12, 9);
+
+        Assert.IsTrue(off.Red < 0.01, $"with no lamps the wall was {off}");
+        Assert.IsTrue(on.Red > 0.05, $"floodlit, the wall was {on}");
+        Assert.IsTrue(on.Red > on.Blue * 1.2, $"the lamps should be warm, and the wall was {on}");
+    }
 }

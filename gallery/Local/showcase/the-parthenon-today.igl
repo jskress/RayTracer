@@ -1,0 +1,51 @@
+// The Parthenon Today
+//
+// The Parthenon as it stands, from where everyone first sees it: just inside the gateway, looking at its
+// northwest corner, late on a clear afternoon.  The pale stone along its north side is new marble, put in
+// where the old was lost, and the two clean slabs in the gable were set there in 2026.
+//
+// `the-parthenon-at-the-festival.igl` is the same view, from the same camera, with the temple new.
+
+import 'athens' { ParthenonToday, AcropolisToday, MountHymettus }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    white balance 5700
+    diffuse bounces 1  diffuse samples 4
+    denoise
+    antialiasing depth 1
+    antialiasing threshold 0.4
+    info {
+        title 'The Parthenon Today'
+        author 'J. Stephen Kress'
+        description 'The Parthenon today from inside the gateway of the Acropolis, late in the afternoon.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [-78, -4.6, 40]
+    look at [-15, 6.0, 0]
+    field of view 66
+    exposure 0.82
+}
+
+// Wisps of high cloud over a sky worked out from the sun's height.
+background layer {
+    bozo {
+        turbulence { amplitude 0.9  octaves 6 }
+        [0, [1.7, 1.55, 1.4, 0], 0.50, [1.7, 1.55, 1.4, 0], 0.72, [1.7, 1.55, 1.4, 0.10],
+         1, [1.9, 1.75, 1.6, 0.27]]
+        scale [0.50, 0.040, 0.26]  rotate Z 6  rotate Y 35
+    },
+    physical sky { sun elevation 15  sun azimuth 238  turbidity 2.6  brightness 3 }
+}
+sky light { samples 6 }
+
+object ParthenonToday()
+object AcropolisToday(1500)
+object MountHymettus([0.34, 0.33, 0.36])
