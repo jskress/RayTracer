@@ -37,7 +37,9 @@ public class LoftSectionResolver : ObjectResolver<LoftSection>, IValidatable
     {
         value.Outline = PathResolver.Resolve(context, variables);
 
-        if (TransformResolver?.Resolve(context, variables) is { } transform)
+        // Taken as it comes, flat or not: a section is only ever carried out through its transform, never back, and
+        // one scaled to nothing is how a loft is brought to a point.
+        if (TransformResolver?.ResolveAt(context, variables, 1) is { } transform)
             value.Transform = transform;
 
         if (AtResolver is not null)

@@ -279,6 +279,10 @@ public class TestMatrices
 
         Assert.AreEqual(0, matrix.Determinant);
         Assert.IsFalse(matrix.CanInvert);
+
+        // Nor is there a way back from a number without end, or from no number at all.
+        Assert.IsFalse(Transforms.Scale(double.PositiveInfinity, 1, 1).CanInvert);
+        Assert.IsFalse(Transforms.Translate(double.NaN, 0, 0).CanInvert);
     }
 
     [TestMethod]

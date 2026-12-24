@@ -753,6 +753,16 @@ public partial class Scene : NamedThing, IDisposable
     }
 
     /// <summary>
+    /// This property notes whether anything shaded on this thread since it was last set to <c>false</c> was drawn by
+    /// chance: a direction to look in, a lamp to ask, a place along a ray.  Light found so is grainy -- a place a
+    /// hair away draws differently and comes out brighter or darker for no reason the scene gives -- and whoever
+    /// compares places must not take the grain for the scene (see
+    /// <see cref="Pixels.AdaptiveSuperSamplingPixelRenderer"/>).
+    /// </summary>
+    [field: ThreadStatic]
+    internal static bool DrewByChance { get; set; }
+
+    /// <summary>
     /// This method returns a starting place in the run of numbers for a path leaving one sample, so
     /// that two samples do not follow the same wandering.
     /// </summary>
@@ -761,6 +771,8 @@ public partial class Scene : NamedThing, IDisposable
     /// <returns>The starting place.</returns>
     internal static double ShiftFor(Point where, int index)
     {
+        DrewByChance = true;
+
         ulong bits = (ulong) (
             BitConverter.DoubleToInt64Bits(where.X) * 73_856_093 ^
             BitConverter.DoubleToInt64Bits(where.Y) * 19_349_663 ^
@@ -896,6 +908,8 @@ public partial class Scene : NamedThing, IDisposable
     /// <returns>The shift, from nothing up to one.</returns>
     private static double ShiftFor(Ray ray)
     {
+        DrewByChance = true;
+
         ulong bits = (ulong) (
             BitConverter.DoubleToInt64Bits(ray.Direction.X) * 73_856_093 ^
             BitConverter.DoubleToInt64Bits(ray.Direction.Y) * 19_349_663 ^

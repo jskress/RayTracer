@@ -365,7 +365,7 @@ public abstract class Surface : NamedThing
     private void BuildMotionTransforms(double[] sampleTimes)
     {
         _movingTransforms = sampleTimes
-            .Select(fraction => MotionAt(fraction) * Transform)
+            .Select(StandingAt)
             .ToArray();
         _movingInverses = _movingTransforms
             .Select(matrix => matrix.Invert())
@@ -373,6 +373,31 @@ public abstract class Surface : NamedThing
         _movingTransposedInverses = _movingInverses
             .Select(matrix => matrix.Transpose())
             .ToArray();
+    }
+
+    // How far back toward where it stands at the shutter's opening a surface squashed flat part way through is
+    // stood, as a share of the way.
+    private const double ALittle = 1e-6;
+
+    // Where this surface stands at one instant of the shutter.  One that its motion has squashed flat by then --
+    // shrunk away to nothing before the shutter closes -- is stood a millionth of the way back toward where it was,
+    // so that rays may still be carried into its space: as thin as makes no difference, seen face on as a flat thing
+    // is, and, shrunk every way, too small to be met.
+    private Matrix StandingAt(double fraction)
+    {
+        Matrix there = MotionAt(fraction) * Transform;
+
+        return IsFlat(there) ? there * (1 - ALittle) + Transform * ALittle : there;
+    }
+
+    // Whether a transform squashes space flat, or so near it that only rounding says otherwise: a scale of nought
+    // laid between two turns comes out so.  The space it leaves of a unit cube is measured against the most its
+    // sides could enclose.
+    private static bool IsFlat(Matrix transform)
+    {
+        Vector x = transform * new Vector(1, 0, 0), y = transform * new Vector(0, 1, 0), z = transform * new Vector(0, 0, 1);
+
+        return Math.Abs(x.Cross(y).Dot(z)) <= 1e-15 * x.Magnitude * y.Magnitude * z.Magnitude;
     }
 
     /// <summary>

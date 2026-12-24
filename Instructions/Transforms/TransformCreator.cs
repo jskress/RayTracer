@@ -1,3 +1,4 @@
+using Lex.Tokens;
 using RayTracer.Basics;
 using RayTracer.General;
 using RayTracer.Terms;
@@ -117,6 +118,18 @@ public abstract class TransformCreator : Resolver<Matrix>
         double PartWay(double value, double identity) =>
             identity + (value - identity) * fraction;
     }
+
+    /// <summary>
+    /// This property provides the token to point at when this transform is complained of.
+    /// </summary>
+    internal virtual Token ErrorToken => Terms?.FirstOrDefault()?.ErrorToken;
+
+    /// <summary>
+    /// This method says what is wrong with this transform when it came out squashing space flat.
+    /// </summary>
+    /// <param name="transform">What it came out as.</param>
+    /// <returns>What is wrong with it.</returns>
+    internal virtual string WhyItIsFlat(Matrix transform) => "This transform squashes what it is put on flat.";
 
     /// <summary>
     /// This method is provided by subclasses to actually create the transform matrix.

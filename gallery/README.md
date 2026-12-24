@@ -1757,6 +1757,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </td>
   </tr>
   <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/hadrians-pantheon.png">
+      <img alt="Hadrian's Pantheon" height="120" src="Local/showcase/hadrians-pantheon.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/hadrians-pantheon.igl">Hadrian's Pantheon</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
     <td style="border: none;"><a href="Local/showcase/hogwarts-at-dusk.png">
       <img alt="Hogwarts at Dusk" height="120" src="Local/showcase/hogwarts-at-dusk.png" width="160"/>
     </a></td>
@@ -1922,6 +1930,30 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/the-four-enterprises.igl">The Four Enterprises</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-pantheon-april-21.png">
+      <img alt="April 21 in the Pantheon" height="120" src="Local/showcase/the-pantheon-april-21.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-pantheon-april-21.igl">April 21 in the Pantheon</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-pantheon-at-dusk.png">
+      <img alt="The Pantheon at Dusk" height="120" src="Local/showcase/the-pantheon-at-dusk.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-pantheon-at-dusk.igl">The Pantheon at Dusk</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-pantheon-sunbeam.png">
+      <img alt="The Pantheon's Sunbeam" height="120" src="Local/showcase/the-pantheon-sunbeam.png" width="96"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-pantheon-sunbeam.igl">The Pantheon's Sunbeam</a>
     </td>
   </tr>
   <tr style="border: none;">

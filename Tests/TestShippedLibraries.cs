@@ -6016,4 +6016,116 @@ public class TestShippedLibraries
         Assert.AreEqual(6.5, arches[1], 0.15, "its middle arch");
         Assert.AreEqual(3.35, arches[2], 0.15, "its other side arch");
     }
+
+    [TestMethod]
+    public void TestThePantheonIsTheSizeDesgodetzGives()
+    {
+        // From the east, a tenth of a meter to a pixel: its eye's rim 45.1 over the room's floor, and the ridge of its
+        // porch 24.97, out over the front columns.
+        const double Size = 0.1;
+        Canvas side = RomeView("Pantheon", ["object Pantheon()"], (0, 22, 10), (1, 0, 0), "[0, 1, 0]", Size, 960, 520);
+        (_, _, _, double crown) = ReachIn(side, 0, side.Width, Size);
+        // Looking west, north lies to the right, which `ColumnsOf` counts as below nought.
+        (int from, int to) = ColumnsOf(side.Width, Size, -(47 - 10), -(44 - 10));
+        (_, _, _, double ridge) = ReachIn(side, from, to, Size);
+
+        Assert.AreEqual(45.1, 22 + crown, 0.3, "the top of its dome");
+        Assert.AreEqual(24.97, 22 + ridge, 0.6, "the ridge of its porch");
+    }
+
+    [TestMethod]
+    public void TestThePantheonsEyeIsOpen()
+    {
+        // From straight above, with a sheet of the backdrop's green laid over the floor: what shows of it is the eye,
+        // 4.43 in radius less the 0.13 its bronze lining stands in, about the middle of the room.  A twentieth of a
+        // meter to a pixel.
+        const double Size = 0.05;
+        Canvas above = RomeView("Pantheon",
+        [
+            "object Pantheon()",
+            "disc { center [0, 0.2, 0]  normal [0, 1, 0]  radius 10  " +
+            "material { pigment [0, 1, 0]  emission 1  ambient 0  diffuse 0  specular 0 } }"
+        ], (0, 0, 0), (0, 1, 0), "[0, 0, 1]", Size, 240, 240);
+        (double X, double Z)[] open = Enumerable.Range(0, above.Width * above.Height)
+            .Select(k => (X: k % above.Width, Y: k / above.Width))
+            .Where(pixel => IsTheBackdrop(above.GetPixel(pixel.X, pixel.Y)))
+            .Select(pixel => ((pixel.X + 0.5 - 120) * Size, (120 - pixel.Y - 0.5) * Size))
+            .ToArray();
+
+        Assert.AreEqual(4.43 - 0.13, Math.Sqrt(open.Length * Size * Size / Math.PI), 0.06, "the eye's radius");
+        Assert.AreEqual(0, open.Average(at => at.X), 0.05, "the eye's middle across");
+        Assert.AreEqual(0, open.Average(at => at.Z), 0.05, "the eye's middle along");
+    }
+
+    [TestMethod]
+    public void TestTheNoonSunFindsThePantheonsDoorOnApril21()
+    {
+        // From the middle of the room toward the door, nothing lit but by a sun 59.9 degrees up behind the camera: its
+        // disc lies on the floor of the doorway, not on the floor before the shrines either side, nor on the attic.
+        foreach (string path in Shipped)
+            File.Copy(path, Path.Combine(_directory, Path.GetFileName(path)), true);
+
+        double up = 59.9 * Math.PI / 180;
+        string scene = Path.Combine(_directory, "noon.igl");
+
+        File.WriteAllText(scene,
+            "import 'rome' { Pantheon }\n" +
+            "context { angles are degrees  scale ambient by 0  no gamma }\n" +
+            "camera { location [0, 8, -10]  look at [0, 8, 21]  field of view 60 }\n" +
+            "background [0, 0, 0]\n" +
+            $"distant light {{ direction [0, {-Math.Sin(up):F6}, {Math.Cos(up):F6}]  color [1, 1, 1] }}\n" +
+            "object Pantheon(0)\n");
+        Assert.IsNull(Render(scene, 120, 120), "the Pantheon should build");
+
+        Canvas noon = new ImageFile(Path.Combine(_directory, "out.png")).Load()[0];
+        // What the camera sees at a place, 120 pixels taking in 60 degrees.
+        double Light(double x, double y, double z)
+        {
+            double pixels = 60 / Math.Tan(Math.PI / 6) / (z + 10);
+
+            return PatchAt(noon, (int) (60 + x * pixels), (int) (60 - (y - 8) * pixels), 3).Green;
+        }
+
+        Assert.IsTrue(Light(0, 0, 24) > 0.1, $"the floor of the doorway got {Light(0, 0, 24):F3}");
+        Assert.IsTrue(Light(-9, 0, 17) < 0.01, $"the floor to the one side got {Light(-9, 0, 17):F3}");
+        Assert.IsTrue(Light(9, 0, 17) < 0.01, $"the floor to the other side got {Light(9, 0, 17):F3}");
+        Assert.IsTrue(Light(-9, 17.5, 19.8) < 0.01, $"the attic got {Light(-9, 17.5, 19.8):F3}");
+    }
+
+    [TestMethod]
+    public void TestThePantheonOpensAlongItsAxis()
+    {
+        // Cut open and seen from behind, everything west of the axis but the floor is gone, and the rest stands as it
+        // did.  A fifth of a meter to a pixel.
+        const double Size = 0.2;
+        Canvas behind = RomeView("PantheonToday", ["object PantheonToday(78, 1)"], (0, 24, 0), (0, 0, -1), "[0, 1, 0]",
+            Size, 320, 240);
+        // From the south looking north, east lies to the right.
+        double[] standing = Enumerable.Range(0, behind.Width)
+            .Where(x => Enumerable.Range(0, (int) ((24 - 2) / Size) + 120)
+                .Any(y => !IsTheBackdrop(behind.GetPixel(x, y))))
+            .Select(x => (x + 0.5 - behind.Width / 2.0) * Size)
+            .ToArray();
+
+        Assert.AreEqual(0, standing.Min(), 0.4, "how far west it reaches");
+        Assert.AreEqual(28.8, standing.Max(), 0.8, "how far east it reaches");
+    }
+
+    [TestMethod]
+    public void TestTheSquaresLampsLightIt()
+    {
+        // A white floor over the square seen from above, the only other light under it: dark until the lamps are on.
+        // Half a meter to a pixel.
+        Canvas Seen(params string[] lamps) => RomeView("PantheonSquareLights",
+            ["plane { translate Y -1  material { pigment [1, 1, 1]  ambient 0  specular 0 } }", .. lamps], (0, 0, 80),
+            (0, 1, 0), "[0, 0, 1]", 0.5, 160, 160, "[0, 1, 0]");
+        Color Whole(Canvas picture) => PatchAt(picture, 80, 80, 121);
+
+        Color off = Whole(Seen());
+        Color on = Whole(Seen("object PantheonSquareLights()"));
+
+        Assert.IsTrue(off.Red < 0.01, $"with no lamps the floor was {off}");
+        Assert.IsTrue(on.Red > 0.01, $"with the lamps on, the floor was {on}");
+        Assert.IsTrue(on.Red > on.Blue * 1.2, $"the lamps should be warm, and the floor was {on}");
+    }
 }

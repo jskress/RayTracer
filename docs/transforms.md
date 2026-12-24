@@ -90,6 +90,16 @@ shapes; an ellipsoid out of a sphere or a slab out of a cube.  It's also how a p
 stretched; a [pigment](pigments-and-patterns.md) is evaluated in the surface's own space, so squashing the
 surface squashes what is painted on it.
 
+**A scale of zero is refused**, along one axis or all three, and so is anything else that squashes a thing flat — a
+shear that leans one axis onto another, a [matrix](#matrix) with no inverse.  There is no carrying a ray back into a
+space with no depth to it, so the render stops and points at the transform.  The usual way to come by one is a loop:
+`for side in [-1, 1]` runs through −1, 0 *and* 1, so `scale [side, 1, 1]` in it flattens the thing in the middle.
+Write `for side in list(-1, 1)` for the two ends alone.  For something thin, give it a little thickness; to leave
+something out, use an [`if`](surfaces.md#choosing-what-to-make).
+
+Two things may still come to nothing: a [loft's](advanced-surfaces.md#loft) section, which is how a loft ends in a
+point, and a thing [passing through nothing](animation.md#growing-from-nothing) as it moves.
+
 ### Rotate
 
 Turns a surface about one of the three axes, and about the origin.

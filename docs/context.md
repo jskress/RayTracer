@@ -250,6 +250,11 @@ it, or a sweep that re-renders the whole gallery, gets a picture with the edges 
 no indication that anything was lost.  That is not hypothetical; it is how three gallery images
 came to be replaced with worse ones.
 
+**Depth is for edges, not for grain.**  Where the light is grainy the sampler splits pixels for the grain as it
+would for an edge, and smooths it little for what that costs.  A scene lit mostly by [bounced light](#bounced-light)
+is better given `antialiasing depth 0`, which looks at every pixel in five places and no closer, or a high threshold,
+and the time spent on more `diffuse samples`.
+
 ### Rough Reflections
 
 A [rough surface](materials.md#roughness) sees what it mirrors as a blur, and finds the blur by

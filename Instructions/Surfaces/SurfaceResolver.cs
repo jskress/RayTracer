@@ -1,3 +1,4 @@
+using Lex.Parser;
 using RayTracer.Basics;
 using RayTracer.Core;
 using RayTracer.General;
@@ -131,7 +132,9 @@ public class SurfaceResolver<TValue> : NamedObjectResolver<TValue>, ISurfaceReso
         SpanResolver.AssignTo(value, target => target.Span, context, variables);
         DeformationResolver.AssignTo(value, target => target.Deformation, context, variables);
         BoundingBoxResolver.AssignTo(value, target => target.BoundingBox, context, variables);
-        TransformResolver.AssignTo(value, target => target.Transform, context, variables);
+
+        if (TransformResolver is not null)
+            value.Transform = StandingNow(context, variables);
 
         // A placement cannot be turned into a position here: it is a statement about the region
         // another surface occupies, and nothing has been built yet, let alone measured.  So the
@@ -168,6 +171,52 @@ public class SurfaceResolver<TValue> : NamedObjectResolver<TValue>, ISurfaceReso
         base.SetProperties(context, variables, value);
     }
 
+    // How much of a frame is the moment after its instant; see StandingNow.
+    private const double AMoment = 1e-4;
+
+    /// <summary>
+    /// This method returns where the surface is put, refusing a transform that squashes it flat -- but not one that
+    /// is only passing through flat at a frame's instant, as something growing from nothing is at the animation's
+    /// first.  That is put where it stands a moment later, when it is there, a ten-thousandth of a frame on.
+    /// </summary>
+    /// <param name="context">The current render context.</param>
+    /// <param name="variables">The current set of scoped variables.</param>
+    /// <returns>Where the surface is put.</returns>
+    private Matrix StandingNow(RenderContext context, Variables variables)
+    {
+        Matrix now = TransformResolver.Resolve(context, variables, out TokenException complaint);
+
+        if (complaint is null)
+            return now;
+
+        if (FollowsTheFrame(context, variables))
+        {
+            Matrix soon = TransformResolver.Resolve(
+                context, Later(context, variables, AMoment), out TokenException still);
+
+            if (still is null)
+                return soon;
+        }
+
+        throw complaint;
+    }
+
+    // Whether what is written in terms of `time` here is written in terms of the frame's.  A scene that names
+    // something `time` of its own means that by it: shifting the frame's under it would make a motion of nothing.
+    private static bool FollowsTheFrame(RenderContext context, Variables variables) =>
+        context.FrameInterval > 0 &&
+        variables.GetValue("time", typeof(double)) is double time && time == context.Time;
+
+    // The given names as they stand a share of a frame after its instant.
+    private static Variables Later(RenderContext context, Variables variables, double fraction)
+    {
+        Variables later = new (variables);
+
+        later.SetValue("time", context.Time + fraction * context.FrameInterval);
+
+        return later;
+    }
+
     /// <summary>
     /// This method returns, for a frame of an animation, the motion of a placement that follows the time: the
     /// way from where it puts the surface at the frame's instant to where it puts it a share of a frame later.
@@ -179,24 +228,12 @@ public class SurfaceResolver<TValue> : NamedObjectResolver<TValue>, ISurfaceReso
     /// <returns>The motion, or null.</returns>
     private Func<double, Matrix> TimedMotionFor(RenderContext context, Variables variables, Matrix now)
     {
-        if (TransformResolver is null || context.FrameInterval <= 0)
+        if (TransformResolver is null || !FollowsTheFrame(context, variables))
             return null;
 
-        // A scene that names something `time` of its own means that by it, not the frame's time: shifting the frame's
-        // under it would make a motion of nothing.
-        if (variables.GetValue("time", typeof(double)) is not double time || time != context.Time)
-            return null;
-
-        Matrix At(double fraction)
-        {
-            Variables later = new (variables);
-
-            later.SetValue("time", context.Time + fraction * context.FrameInterval);
-
-            return TransformResolver.Resolve(context, later);
-        }
-
-        if (At(1).Matches(now))
+        // Looked at a frame on whatever it comes to: something shrinking away may be flat by then, and stand here
+        // in its last frame none the worse for it.  See Surface.StandingAt for the shutter that sees it so.
+        if (TransformResolver.ResolveAt(context, Later(context, variables, 1), 1).Matches(now))
             return null;
 
         // Worked out later, with the names and settings as they stand here; see the motion above.
@@ -204,16 +241,7 @@ public class SurfaceResolver<TValue> : NamedObjectResolver<TValue>, ISurfaceReso
         Variables names = variables.AsTheyStand();
         Matrix undo = now.Invert();
 
-        Matrix Later(double fraction)
-        {
-            Variables later = new (names);
-
-            later.SetValue("time", then.Time + fraction * then.FrameInterval);
-
-            return TransformResolver.Resolve(then, later);
-        }
-
-        return fraction => Later(fraction) * undo;
+        return fraction => TransformResolver.ResolveAt(then, Later(then, names, fraction), 1) * undo;
     }
 
     /// <summary>

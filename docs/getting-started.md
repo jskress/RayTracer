@@ -182,6 +182,15 @@ corner and looks closer.  This repeats down to the depth you allow.  A pixel in 
 of a flat expanse costs five rays; one on the edge of something costs more, which is where
 the extra rays are worth paying for.
 
+**A corner whose light was found by chance does not decide for itself.**  [Bounced
+light](context.md#bounced-light), a rough surface's blur, a lamp picked from
+[many](context.md#a-light-tree): each is found by looking a few ways out of many, so two places a
+hair apart differ by grain alone.  If a corner that differed were always the one split, a rare
+bright one would be averaged with the darker places round it and a dark one left as it was, and
+the picture would come out too dark.  So for such a corner it is the next one round the pixel that
+says whether to split it.  An edge is found as well that way, and the light keeps its brightness
+however deep the sampler goes.
+
 **"By enough to notice" is a number, and you may say what it is** — a third part after the
 depth, as `adaptive:3:0.35`, written with a point whatever your locale.  It is how far apart two
 samples must be before the sampler subdivides, and it defaults to `0.1`.  The distance is the

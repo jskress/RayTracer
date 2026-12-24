@@ -1,14 +1,15 @@
 // Rome: the Flavian Amphitheater -- the Colosseum -- complete as Titus opened it in AD 80 and as it stands today,
-// with the square round it.
+// with the square round it; and, at the end, the Pantheon, as Hadrian finished it about AD 126 and as it stands
+// today, each in its own square.
 //
 //     import 'rome' { Colosseum }
 //
 //     object Colosseum()
 //
-// **It is written in meters, about the middle of the arena on the ground**: +Y up, +X along the long axis toward
-// its east end (the Colosseum's long axis runs 110 degrees east of north), +Z toward the north side, which is the
-// side whose outer ring still stands.  Seen from above with north up, east is to the right.  An azimuth below runs
-// from +X toward +Z, as `rotate Y -a` carries +X.
+// **The Colosseum is written in meters, about the middle of the arena on the ground**: +Y up, +X along the long
+// axis toward its east end (it runs 110 degrees east of north), +Z toward the north side, which is the side whose
+// outer ring still stands.  Seen from above with north up, east is to the right.  An azimuth below runs from +X
+// toward +Z, as `rotate Y -a` carries +X.
 //
 // **The plan is an oval of eight arcs**, the curve Camillo Trevisan fitted to the Sapienza University of Rome's
 // survey ("Sullo schema geometrico costruttivo degli anfiteatri romani", Disegnare idee immagini 18/19, 2000):
@@ -3459,6 +3460,3618 @@ primitive ColosseumFloodlights() -> group {
     return group {
         for b in [0, 79] {
             object ColBayLamps(b)
+        }
+    }
+}
+
+// ===============================================================================================================
+// The Pantheon
+// ===============================================================================================================
+//
+// In meters, about the middle of the rotunda on its floor: +Y up, +Z toward the door, the porch and the square,
+// which is 3.4 degrees west of north, and +X east.  Heights are above that floor, bearings are from the door (+Z)
+// round by the east (+X): `rotate Y b` carries what stands at the door to bearing b.
+//
+// Its walls, heights and orders are Desgodetz's (1682, the Pantheon's plates, at 0.32484 m to the Paris foot, what
+// he gave no figure for scaled off the plate); its dome is the 2012 laser scan's (Aliberti, Canciani and Alonso
+// Rodriguez, ISPRS Archives XL-5/W4, 2015); and today's square stands where OpenStreetMap has it.
+PanWall = 21.71
+PanEye = 4.43
+PanMiddle = 21.50
+PanDomeR = 22.03
+
+// A place on the inside of the dome's sphere, `r` out from its middle, `el` degrees up and `b` round.
+function PanAt(r, el, b) -> vector {
+    return [r * cos(el degrees) * sin(b degrees), PanMiddle + r * sin(el degrees),
+            r * cos(el degrees) * cos(b degrees)]
+}
+
+// The elevations the five rows of coffers begin and end at (the 2012 scan's).
+function PanRowFoot(n) -> number {
+    return n == 0 ? 3.5 : (n == 1 ? 16.4 : (n == 2 ? 29.1 : (n == 3 ? 40.5 : 50.6)))
+}
+function PanRowHead(n) -> number {
+    return n == 0 ? 14.2 : (n == 1 ? 26.9 : (n == 2 ? 38.3 : (n == 3 ? 48.5 : 56.9)))
+}
+
+// What one step of a coffer takes out of the dome: a block with a flat foot, head and sides from `r0` out to `r1`,
+// ended at `floor` by a sphere.  Its foot climbs as it goes in, half a right angle off square, so that from the
+// middle of the floor every step's foot shows and its head is hidden; its head and sides run straight from the
+// dome's middle.
+primitive PanStep(foot, head, half, floor) -> intersection {
+    r0 = PanDomeR - 0.4
+    r1 = PanDomeR + 1
+    e0 = foot + ((r0 - PanDomeR) / PanDomeR) * 57.2958
+    e1 = foot + ((r1 - PanDomeR) / PanDomeR) * 57.2958
+    a = PanAt(r0, e0, -half)
+    b = PanAt(r0, e0, half)
+    c = PanAt(r0, head, half)
+    d = PanAt(r0, head, -half)
+    e = PanAt(r1, e1, -half)
+    f = PanAt(r1, e1, half)
+    g = PanAt(r1, head, half)
+    h = PanAt(r1, head, -half)
+    return intersection {
+        sphere { scale floor  translate Y PanMiddle }
+        group {
+            triangle { points a, b, c }
+            triangle { points a, c, d }
+            triangle { points e, g, f }
+            triangle { points e, h, g }
+            triangle { points a, e, f }
+            triangle { points a, f, b }
+            triangle { points d, c, g }
+            triangle { points d, g, h }
+            triangle { points a, d, h }
+            triangle { points a, h, e }
+            triangle { points b, f, g }
+            triangle { points b, g, c }
+        }
+    }
+}
+
+// A coffer of row `n`, its four steps one inside another.
+primitive PanCoffer(n) -> union {
+    foot = PanRowFoot(n)
+    head = PanRowHead(n)
+    s = head - foot
+    d = n < 3 ? 0.125 : 0.105
+    return union {
+        object PanStep(foot, head, 5.2, PanDomeR + d)
+        object PanStep(foot + 0.125 * s, head - 0.028 * s, 4.35, PanDomeR + 2 * d)
+        object PanStep(foot + 0.250 * s, head - 0.056 * s, 3.50, PanDomeR + 3 * d)
+        object PanStep(foot + 0.380 * s, head - 0.084 * s, 2.70, PanDomeR + 4 * d)
+    }
+}
+
+// The dome over the drum's top cornice: the plinth and six steps, then the shell (Desgodetz), about the inside's
+// own middle; hollowed by the sphere, its coffers and its eye.
+PanDomeOutside = path {
+    move to 0, 21.87
+    line to 24.84, 21.87
+    line to 24.84, 33.20
+    line to 25.02, 33.25
+    line to 25.02, 33.35
+    line to 23.43, 33.45
+    line to 23.43, 33.92
+    curve 23.43, 34.02, 23.38, 34.07 to 23.28, 34.07
+    line to 22.57, 34.16
+    line to 22.57, 34.81
+    curve 22.57, 34.91, 22.52, 34.96 to 22.42, 34.96
+    line to 21.42, 35.05
+    line to 21.42, 35.64
+    curve 21.42, 35.74, 21.37, 35.79 to 21.27, 35.79
+    line to 20.27, 35.88
+    line to 20.27, 36.50
+    curve 20.27, 36.60, 20.22, 36.65 to 20.12, 36.65
+    line to 19.13, 36.74
+    line to 19.13, 37.35
+    curve 19.13, 37.45, 19.08, 37.50 to 18.98, 37.50
+    line to 17.99, 37.59
+    line to 17.99, 38.62
+    curve 17.99, 38.77, 17.92, 38.87 to 17.77, 38.87
+    line to 16.24, 38.90
+    curve 13.31, 41.61, 9.76, 43.57 to 6.02, 44.50
+    line to 6.02, 45.10
+    line to 0, 45.10
+}
+
+PanLead = material {
+    pigment layer {
+        bozo {
+            [0, [0.20, 0.20, 0.21, 0.6], 0.4, [0.20, 0.20, 0.21, 0],
+             0.7, [0.62, 0.62, 0.62, 0], 1, [0.62, 0.62, 0.62, 0.5]]
+            scale [1.5, 0.6, 1.5]
+        },
+        bozo { [0, [0.36, 0.37, 0.38], 1, [0.47, 0.48, 0.49]]  scale 3 }
+    }
+    specular 0.15  shininess 14
+}
+PanPlaster = material {
+    pigment layer {
+        bozo {
+            [0, [0.30, 0.28, 0.25, 0.4], 0.4, [0.30, 0.28, 0.25, 0], 1, [0.74, 0.72, 0.68, 0.3]]
+            scale [1.6, 2.4, 1.6]
+        },
+        granite { [0, [0.44, 0.42, 0.39], 0.5, [0.55, 0.53, 0.49], 1, [0.48, 0.46, 0.42]]  scale 2.5 }
+    }
+    specular 0.02  shininess 5
+}
+
+primitive PanDome(roof, plaster) -> difference {
+    return difference {
+        lathe { path PanDomeOutside  material roof }
+        sphere { scale PanDomeR  translate Y PanMiddle  material plaster }
+        cylinder { min Y 40  max Y 46  scale [PanEye, 1, PanEye]  material plaster }
+        group {
+            for n in [0, 4] {
+                for k in [0, 28) { object PanCoffer(n) { rotate Y k * 360 / 28 } }
+            }
+            material plaster
+        }
+    }
+}
+
+// -- The drum ----------------------------------------------------------------------------------------------------
+
+// A round recess toward +Z, `out` from the middle to its own circle's and `r` across it: under the entablature it
+// opens the whole way; over that it stands behind the attic's wall, under a quarter of a dome.
+primitive PanRoundRecess(out, r, lining, vault) -> union {
+    return union {
+        cylinder { min Y -0.5  max Y 10.54  scale [r, 1, r]  translate Z out  material lining }
+        intersection {
+            union {
+                cylinder { min Y 10.3  max Y 14.7  scale [r, 1, r]  translate Z out }
+                sphere { scale [r, 3.9, r]  translate [0, 14.7, out] }
+            }
+            object ColBox(-6, 6, 10.3, 19, 22.85, 27)
+            material vault
+        }
+    }
+}
+
+// A square one, `half` its width to its back at `back`, under half a barrel vault.
+primitive PanSquareRecess(half, back, lining, vault) -> union {
+    return union {
+        object ColBox(-half, half, -0.5, 10.54, 18, back) { material lining }
+        intersection {
+            union {
+                object ColBox(-half, half, 10.3, 14.7, 22.85, back)
+                cylinder { min Y -half  max Y half  scale [3.9, 1, back - 22.85]  rotate Z 90
+                           translate [0, 14.7, 22.85] }
+            }
+            object ColBox(-6, 6, 10.3, 19, 22.85, 27)
+            material vault
+        }
+    }
+}
+
+// Half a disc, flat side out: a chamber behind a shrine, from `y0` to `y1`, half of a dome over it.
+primitive PanChamber(y0, y1) -> intersection {
+    return intersection {
+        union {
+            cylinder { min Y y0  max Y y1 - 2.27  scale [2.27, 1, 2.27]  translate Z 26.15 }
+            sphere { scale 2.27  translate [0, y1 - 2.27, 26.15] }
+        }
+        object ColBox(-3, 3, y0, y1, 23, 26.15)
+    }
+}
+
+// What is cut out of the drum besides its recesses.
+primitive PanHollows() -> group {
+    return group {
+        // The chambers behind the shrines, the ground floor's with doors to the outside.
+        for n in [0, 8) {
+            group {
+                object PanChamber(0, 9.4)
+                object PanChamber(13.2, 20.4)
+                object PanChamber(22.25, 28.75)
+                if (n > 0 && n < 7) { object ColBox(-0.68, 0.68, 0, 2.6, 26.15, 29) }
+                object ColBox(-0.42, 0.42, 22.6, 24.8, 26.15, 29)
+                rotate Y 22.5 + 45 * n
+            }
+        }
+        // Over each recess, a long room, and its door out to the ledge over the second cornice.
+        for n in [0, 8) {
+            group {
+                object ColShell(23.75, 25.85, 78, 86, 22.25, 28.75)
+                object ColShell(23.75, 25.85, 87.5, 92.5, 22.25, 28.75)
+                object ColShell(23.75, 25.85, 94, 102, 22.25, 28.75)
+                object ColShell(24.35, 25.25, 86, 87.5, 22.25, 25)
+                object ColShell(24.35, 25.25, 92.5, 94, 22.25, 25)
+                object ColBox(-0.62, 0.62, 22.6, 25.2, 25.80, 29)
+                rotate Y 45 * n
+            }
+        }
+    }
+}
+
+// The drum from the ground to the foot of the dome.  Its recesses and bore take `lining`, the attic's wall
+// `attic`, its chambers and the vaults over the recesses `rough` and the apse's half dome `vault`.
+primitive PanDrum(brick, lining, attic, rough, vault) -> difference {
+    return difference {
+        lathe {
+            path {
+                move to 0, 0
+                line to 28.13, 0
+                line to 28.13, 0.73
+                line to 28.03, 0.73
+                line to 28.03, 12.61
+                line to 27.90, 12.61
+                line to 27.90, 22.03
+                line to 27.76, 22.03
+                line to 27.76, 31.12
+                line to 24.84, 31.12
+                line to 24.84, 21.87
+                line to 0, 21.87
+                close
+            }
+            material brick
+        }
+        // The bores run on into one another: meeting face to face they left a ceiling between them.
+        cylinder { min Y -1  max Y 11  scale [PanWall, 1, PanWall]  material lining }
+        cylinder { min Y 10.54  max Y 13.05  scale [22.85, 1, 22.85]  material lining }
+        cylinder { min Y 12.5  max Y 23  scale [PanWall, 1, PanWall]  material attic }
+        group {
+            for n in [0, 4) { object PanSquareRecess(4.42, 25.63, lining, rough) { rotate Y 45 + 90 * n } }
+            object PanRoundRecess(21.28, 4.49, lining, rough) { rotate Y 90 }
+            object PanRoundRecess(21.28, 4.49, lining, rough) { rotate Y -90 }
+            material lining
+        }
+        // The apse, and the way in, arched up through the attic.
+        union {
+            cylinder { min Y -0.5  max Y 13.2  scale [4.52, 1, 4.52]  translate Z -21.24 }
+            sphere { scale 4.52  translate [0, 13.2, -21.24] }
+            object ColArchway(8.9, 13.2, 18, 21.9) { rotate Y 90 }
+            material vault
+        }
+        object ColArchway(8.06, 13.2, 18, 29) { rotate Y -90  material rough }
+        // The shrines' niches.
+        group {
+            for n in [0, 7] { object ColBox(-1.02, 1.02, 1.99, 5.76, 21, 22.46) { rotate Y 22.5 + 45 * n } }
+            material lining
+        }
+        // The attic's windows: through to the recesses' vaults, and blind over the shrines.
+        group {
+            for n in [1, 7] {
+                if (n != 4) { object ColBox(-1.02, 1.02, 15.30, 18.40, 21, 23.4) { rotate Y 45 * n } }
+            }
+            for n in [0, 7] { object ColBox(-1.02, 1.02, 15.30, 18.40, 21, 22.3) { rotate Y 22.5 + 45 * n } }
+            material attic
+        }
+        object PanHollows() { material rough }
+    }
+}
+
+// -- The marbles -------------------------------------------------------------------------------------------------
+//
+// Colors read from photographs of the building.  Patterns run in meters, in the space of the piece.
+
+// Pavonazzetto: white, broken into pieces by veins of blue-violet.
+PanPavonazzetto = material {
+    pigment layer {
+        crackle with seed 5 {
+            turbulence { amplitude 0.35  octaves 4 }
+            [0, [0.20, 0.17, 0.24, 0.95], 0.05, [0.30, 0.28, 0.36, 0.8], 0.13, [0.55, 0.53, 0.60, 0.25],
+             0.3, [0.8, 0.8, 0.8, 0], 1, [0.8, 0.8, 0.8, 0]]
+            scale [0.34, 0.5, 0.26]
+        },
+        granite with seed 3 {
+            [0, [0.50, 0.48, 0.54], 0.35, [0.78, 0.76, 0.74], 0.6, [0.86, 0.84, 0.79], 1, [0.74, 0.70, 0.66]]
+            scale 1.4
+        }
+    }
+    specular 0.22  shininess 60
+}
+
+// Giallo antico: ocher and honey, veined brown.
+PanGiallo = material {
+    pigment layer {
+        crackle with seed 8 {
+            turbulence { amplitude 0.4  octaves 4 }
+            [0, [0.28, 0.14, 0.08, 0.7], 0.04, [0.40, 0.22, 0.12, 0.4],
+             0.11, [0.5, 0.3, 0.2, 0], 1, [0.5, 0.3, 0.2, 0]]
+            scale [0.5, 0.9, 0.4]
+        },
+        granite with seed 11 {
+            [0, [0.52, 0.31, 0.15], 0.4, [0.74, 0.52, 0.27], 0.62, [0.80, 0.62, 0.38], 1, [0.66, 0.40, 0.20]]
+            scale 1.6
+        }
+    }
+    specular 0.22  shininess 60
+}
+
+// Porphyry: purple-red, flecked.
+PanPorphyry = material {
+    pigment layer {
+        granite with seed 2 {
+            [0, [0.5, 0.36, 0.36, 0.5], 0.28, [0.4, 0.2, 0.2, 0], 1, [0.4, 0.2, 0.2, 0]]
+            scale 0.03
+        },
+        bozo { [0, [0.130, 0.042, 0.044], 1, [0.180, 0.066, 0.064]]  scale 0.4 }
+    }
+    specular 0.22  shininess 60
+}
+
+// The gray granite of the floor's rounds.
+PanGrayGranite = material {
+    pigment layer {
+        granite with seed 4 {
+            [0, [0.62, 0.62, 0.62, 0.7], 0.35, [0.5, 0.5, 0.5, 0], 1, [0.5, 0.5, 0.5, 0]]
+            scale 0.04
+        },
+        granite { [0, [0.24, 0.25, 0.27], 1, [0.40, 0.41, 0.43]]  scale 0.05 }
+    }
+    specular 0.22  shininess 60
+}
+
+// The dark green stone the walls' panels are set in.
+PanVerde = material {
+    pigment layer {
+        crackle with seed 21 {
+            turbulence { amplitude 0.5  octaves 4 }
+            [0, [0.55, 0.62, 0.58, 0.6], 0.05, [0.35, 0.45, 0.42, 0.2],
+             0.14, [0.2, 0.3, 0.3, 0], 1, [0.2, 0.3, 0.3, 0]]
+            scale 0.22
+        },
+        granite { [0, [0.055, 0.085, 0.080], 0.5, [0.115, 0.160, 0.150], 1, [0.21, 0.26, 0.24]]  scale 0.7 }
+    }
+    specular 0.22  shininess 60
+}
+
+// White marble, of the capitals, bases and moldings.
+PanWhite = material {
+    pigment granite with seed 6 {
+        [0, [0.58, 0.55, 0.50], 0.4, [0.76, 0.73, 0.67], 0.65, [0.82, 0.80, 0.74], 1, [0.66, 0.62, 0.55]]
+        scale 1.8
+    }
+    specular 0.10  shininess 20
+}
+
+// -- The Corinthian order ----------------------------------------------------------------------------------------
+//
+// Drawn once, at the size of the columns before the recesses: 1.110 m across at the foot, 52 sixtieths of that at
+// the top, base, shaft and capital 10.54 (Desgodetz).  The porch's columns and the shrines' are this capital and
+// base at their own sizes.
+
+// The shaft's outline, its twenty-four flutes hollow, and filled by rods as they are for the lowest third.
+PanFluted = path {
+    move to 0.5521, -0.0566  quad 0.5188, -0.0489 to 0.519, 0  quad 0.5188, 0.0489 to 0.5521, 0.0566
+    line to 0.5479, 0.0883  quad 0.5138, 0.0871 to 0.5013, 0.1343  quad 0.4885, 0.1815 to 0.5187, 0.1975
+    line to 0.5064, 0.2271  quad 0.4737, 0.2171 to 0.4495, 0.2595  quad 0.4248, 0.3017 to 0.4499, 0.325
+    line to 0.4304, 0.3504  quad 0.4014, 0.3323 to 0.367, 0.367  quad 0.3323, 0.4014 to 0.3504, 0.4304
+    line to 0.325, 0.4499  quad 0.3017, 0.4248 to 0.2595, 0.4495  quad 0.2171, 0.4737 to 0.2271, 0.5064
+    line to 0.1975, 0.5187  quad 0.1815, 0.4885 to 0.1343, 0.5013  quad 0.0871, 0.5138 to 0.0883, 0.5479
+    line to 0.0566, 0.5521  quad 0.0489, 0.5188 to 0, 0.519  quad -0.0489, 0.5188 to -0.0566, 0.5521
+    line to -0.0883, 0.5479  quad -0.0871, 0.5138 to -0.1343, 0.5013  quad -0.1815, 0.4885 to -0.1975, 0.5187
+    line to -0.2271, 0.5064  quad -0.2171, 0.4737 to -0.2595, 0.4495  quad -0.3017, 0.4248 to -0.325, 0.4499
+    line to -0.3504, 0.4304  quad -0.3323, 0.4014 to -0.367, 0.367  quad -0.4014, 0.3323 to -0.4304, 0.3504
+    line to -0.4499, 0.325  quad -0.4248, 0.3017 to -0.4495, 0.2595  quad -0.4737, 0.2171 to -0.5064, 0.2271
+    line to -0.5187, 0.1975  quad -0.4885, 0.1815 to -0.5013, 0.1343  quad -0.5138, 0.0871 to -0.5479, 0.0883
+    line to -0.5521, 0.0566  quad -0.5188, 0.0489 to -0.519, 0  quad -0.5188, -0.0489 to -0.5521, -0.0566
+    line to -0.5479, -0.0883  quad -0.5138, -0.0871 to -0.5013, -0.1343
+    quad -0.4885, -0.1815 to -0.5187, -0.1975  line to -0.5064, -0.2271
+    quad -0.4737, -0.2171 to -0.4495, -0.2595  quad -0.4248, -0.3017 to -0.4499, -0.325
+    line to -0.4304, -0.3504  quad -0.4014, -0.3323 to -0.367, -0.367  quad -0.3323, -0.4014 to -0.3504, -0.4304
+    line to -0.325, -0.4499  quad -0.3017, -0.4248 to -0.2595, -0.4495
+    quad -0.2171, -0.4737 to -0.2271, -0.5064  line to -0.1975, -0.5187
+    quad -0.1815, -0.4885 to -0.1343, -0.5013  quad -0.0871, -0.5138 to -0.0883, -0.5479
+    line to -0.0566, -0.5521  quad -0.0489, -0.5188 to 0, -0.519  quad 0.0489, -0.5188 to 0.0566, -0.5521
+    line to 0.0883, -0.5479  quad 0.0871, -0.5138 to 0.1343, -0.5013  quad 0.1815, -0.4885 to 0.1975, -0.5187
+    line to 0.2271, -0.5064  quad 0.2171, -0.4737 to 0.2595, -0.4495  quad 0.3017, -0.4248 to 0.325, -0.4499
+    line to 0.3504, -0.4304  quad 0.3323, -0.4014 to 0.367, -0.367  quad 0.4014, -0.3323 to 0.4304, -0.3504
+    line to 0.4499, -0.325  quad 0.4248, -0.3017 to 0.4495, -0.2595  quad 0.4737, -0.2171 to 0.5064, -0.2271
+    line to 0.5187, -0.1975  quad 0.4885, -0.1815 to 0.5013, -0.1343  quad 0.5138, -0.0871 to 0.5479, -0.0883
+    close
+}
+PanCabled = path {
+    move to 0.5521, -0.0566  line to 0.5342, -0.0547  quad 0.567, 0 to 0.5342, 0.0547  line to 0.5521, 0.0566
+    line to 0.5479, 0.0883  line to 0.5302, 0.0854  quad 0.5477, 0.1468 to 0.5018, 0.1911
+    line to 0.5187, 0.1975  line to 0.5064, 0.2271  line to 0.49, 0.2197  quad 0.491, 0.2835 to 0.4353, 0.3145
+    line to 0.4499, 0.325  line to 0.4304, 0.3504  line to 0.4164, 0.339  quad 0.4009, 0.4009 to 0.339, 0.4164
+    line to 0.3504, 0.4304  line to 0.325, 0.4499  line to 0.3145, 0.4353  quad 0.2835, 0.491 to 0.2197, 0.49
+    line to 0.2271, 0.5064  line to 0.1975, 0.5187  line to 0.1911, 0.5018
+    quad 0.1468, 0.5477 to 0.0854, 0.5302  line to 0.0883, 0.5479  line to 0.0566, 0.5521
+    line to 0.0547, 0.5342  quad 0, 0.567 to -0.0547, 0.5342  line to -0.0566, 0.5521  line to -0.0883, 0.5479
+    line to -0.0854, 0.5302  quad -0.1468, 0.5477 to -0.1911, 0.5018  line to -0.1975, 0.5187
+    line to -0.2271, 0.5064  line to -0.2197, 0.49  quad -0.2835, 0.491 to -0.3145, 0.4353
+    line to -0.325, 0.4499  line to -0.3504, 0.4304  line to -0.339, 0.4164
+    quad -0.4009, 0.4009 to -0.4164, 0.339  line to -0.4304, 0.3504  line to -0.4499, 0.325
+    line to -0.4353, 0.3145  quad -0.491, 0.2835 to -0.49, 0.2197  line to -0.5064, 0.2271
+    line to -0.5187, 0.1975  line to -0.5018, 0.1911  quad -0.5477, 0.1468 to -0.5302, 0.0854
+    line to -0.5479, 0.0883  line to -0.5521, 0.0566  line to -0.5342, 0.0547
+    quad -0.567, 0 to -0.5342, -0.0547  line to -0.5521, -0.0566  line to -0.5479, -0.0883
+    line to -0.5302, -0.0854  quad -0.5477, -0.1468 to -0.5018, -0.1911  line to -0.5187, -0.1975
+    line to -0.5064, -0.2271  line to -0.49, -0.2197  quad -0.491, -0.2835 to -0.4353, -0.3145
+    line to -0.4499, -0.325  line to -0.4304, -0.3504  line to -0.4164, -0.339
+    quad -0.4009, -0.4009 to -0.339, -0.4164  line to -0.3504, -0.4304  line to -0.325, -0.4499
+    line to -0.3145, -0.4353  quad -0.2835, -0.491 to -0.2197, -0.49  line to -0.2271, -0.5064
+    line to -0.1975, -0.5187  line to -0.1911, -0.5018  quad -0.1468, -0.5477 to -0.0854, -0.5302
+    line to -0.0883, -0.5479  line to -0.0566, -0.5521  line to -0.0547, -0.5342
+    quad 0, -0.567 to 0.0547, -0.5342  line to 0.0566, -0.5521  line to 0.0883, -0.5479  line to 0.0854, -0.5302
+    quad 0.1468, -0.5477 to 0.1911, -0.5018  line to 0.1975, -0.5187  line to 0.2271, -0.5064
+    line to 0.2197, -0.49  quad 0.2835, -0.491 to 0.3145, -0.4353  line to 0.325, -0.4499
+    line to 0.3504, -0.4304  line to 0.339, -0.4164  quad 0.4009, -0.4009 to 0.4164, -0.339
+    line to 0.4304, -0.3504  line to 0.4499, -0.325  line to 0.4353, -0.3145
+    quad 0.491, -0.2835 to 0.49, -0.2197  line to 0.5064, -0.2271  line to 0.5187, -0.1975
+    line to 0.5018, -0.1911  quad 0.5477, -0.1468 to 0.5302, -0.0854  line to 0.5479, -0.0883  close
+}
+
+// A pilaster's outline: 1.11 m wide, standing toward -Y off its wall, nine flutes in its face.
+PanPilasterOutline = path {
+    move to -0.555, 0.02  line to -0.555, -0.075  line to -0.524, -0.075
+    curve -0.524, -0.027, -0.4309, -0.027 to -0.4309, -0.075  line to -0.4046, -0.075
+    curve -0.4046, -0.027, -0.3115, -0.027 to -0.3115, -0.075  line to -0.2853, -0.075
+    curve -0.2853, -0.027, -0.1922, -0.027 to -0.1922, -0.075  line to -0.1659, -0.075
+    curve -0.1659, -0.027, -0.0728, -0.027 to -0.0728, -0.075  line to -0.0465, -0.075
+    curve -0.0465, -0.027, 0.0465, -0.027 to 0.0465, -0.075  line to 0.0728, -0.075
+    curve 0.0728, -0.027, 0.1659, -0.027 to 0.1659, -0.075  line to 0.1922, -0.075
+    curve 0.1922, -0.027, 0.2853, -0.027 to 0.2853, -0.075  line to 0.3115, -0.075
+    curve 0.3115, -0.027, 0.4046, -0.027 to 0.4046, -0.075  line to 0.4309, -0.075
+    curve 0.4309, -0.027, 0.524, -0.027 to 0.524, -0.075  line to 0.555, -0.075  line to 0.555, 0.02  close
+}
+
+// An acanthus leaf cut across: its middle rib and two folds either side of it stand out.
+PanLeafRib = path {
+    move to -1, 0
+    quad -0.86, 0.52 to -0.60, 0.30
+    quad -0.42, 0.86 to -0.20, 0.46
+    quad 0, 1.55 to 0.20, 0.46
+    quad 0.42, 0.86 to 0.60, 0.30
+    quad 0.86, 0.52 to 1, 0
+    quad 0, -0.05 to -1, 0
+    close
+}
+
+// A leaf of the capital's lower row and one of the row behind, rising up +Y, out along +Z, lobed at the edges and
+// nodding over at the tip.
+primitive PanLowLeaf() -> loft {
+    return loft {
+        section { path PanLeafRib  scale [0.18, 0.06, 1]  rotate X 90  translate [0, -0.01, 0.01] }
+        section { path PanLeafRib  scale [0.172, 0.062, 1]  rotate X 89  translate [0, 0.07, 0.014] }
+        section { path PanLeafRib  scale [0.192, 0.062, 1]  rotate X 88  translate [0, 0.115, 0.018] }
+        section { path PanLeafRib  scale [0.158, 0.06, 1]  rotate X 87  translate [0, 0.15, 0.022] }
+        section { path PanLeafRib  scale [0.186, 0.06, 1]  rotate X 85  translate [0, 0.195, 0.028] }
+        section { path PanLeafRib  scale [0.146, 0.058, 1]  rotate X 82  translate [0, 0.235, 0.036] }
+        section { path PanLeafRib  scale [0.166, 0.056, 1]  rotate X 78  translate [0, 0.28, 0.046] }
+        section { path PanLeafRib  scale [0.122, 0.052, 1]  rotate X 68  translate [0, 0.32, 0.06] }
+        section { path PanLeafRib  scale [0.124, 0.048, 1]  rotate X 42  translate [0, 0.352, 0.086] }
+        section { path PanLeafRib  scale [0.09, 0.044, 1]  rotate X 0  translate [0, 0.36, 0.122] }
+        section { path PanLeafRib  scale [0.074, 0.038, 1]  rotate X -45  translate [0, 0.342, 0.152] }
+        section { path PanLeafRib  scale [0.022, 0.026, 1]  rotate X -75  translate [0, 0.314, 0.158] }
+    }
+}
+primitive PanHighLeaf() -> loft {
+    return loft {
+        section { path PanLeafRib  scale [0.15, 0.055, 1]  rotate X 90  translate [0, -0.01, 0] }
+        section { path PanLeafRib  scale [0.15, 0.058, 1]  rotate X 90  translate [0, 0.25, 0.006] }
+        section { path PanLeafRib  scale [0.15, 0.06, 1]  rotate X 89  translate [0, 0.36, 0.012] }
+        section { path PanLeafRib  scale [0.176, 0.06, 1]  rotate X 87  translate [0, 0.42, 0.018] }
+        section { path PanLeafRib  scale [0.146, 0.06, 1]  rotate X 86  translate [0, 0.46, 0.022] }
+        section { path PanLeafRib  scale [0.172, 0.058, 1]  rotate X 84  translate [0, 0.51, 0.03] }
+        section { path PanLeafRib  scale [0.136, 0.056, 1]  rotate X 81  translate [0, 0.555, 0.04] }
+        section { path PanLeafRib  scale [0.154, 0.054, 1]  rotate X 76  translate [0, 0.6, 0.052] }
+        section { path PanLeafRib  scale [0.112, 0.05, 1]  rotate X 64  translate [0, 0.645, 0.07] }
+        section { path PanLeafRib  scale [0.114, 0.046, 1]  rotate X 38  translate [0, 0.678, 0.1] }
+        section { path PanLeafRib  scale [0.082, 0.042, 1]  rotate X -2  translate [0, 0.684, 0.138] }
+        section { path PanLeafRib  scale [0.066, 0.036, 1]  rotate X -46  translate [0, 0.664, 0.166] }
+        section { path PanLeafRib  scale [0.02, 0.024, 1]  rotate X -75  translate [0, 0.634, 0.171] }
+    }
+}
+
+// The volute under each corner of the abacus, and the smaller one that meets its fellow at the middle of a side:
+// out (or across) along X and up along Y.
+PanVolute = path {
+    move to 0.5, 0.55  curve 0.52, 0.835, 0.6552, 1.025 to 0.845, 1.025
+    curve 0.9251, 1.025, 0.9608, 0.9439 to 0.9608, 0.88  curve 0.9608, 0.8161, 0.8961, 0.7876 to 0.845, 0.7876
+    curve 0.7939, 0.7876, 0.7712, 0.8392 to 0.7712, 0.88  curve 0.7712, 0.9208, 0.8125, 0.9389 to 0.845, 0.9389
+    curve 0.8775, 0.9389, 0.8921, 0.906 to 0.8921, 0.88  curve 0.8921, 0.854, 0.8658, 0.8424 to 0.845, 0.8424
+    curve 0.8242, 0.8424, 0.815, 0.8634 to 0.815, 0.88  line to 0.8375, 0.88
+    curve 0.8375, 0.8759, 0.8388, 0.8689 to 0.845, 0.8689  curve 0.8512, 0.8689, 0.8617, 0.8708 to 0.8617, 0.88
+    curve 0.8617, 0.8892, 0.8586, 0.9046 to 0.845, 0.9046  curve 0.8314, 0.9046, 0.8094, 0.8997 to 0.8094, 0.88
+    curve 0.8094, 0.8603, 0.8172, 0.8297 to 0.845, 0.8297  curve 0.8728, 0.8297, 0.9147, 0.8415 to 0.9147, 0.88
+    curve 0.9147, 0.9185, 0.8975, 0.975 to 0.845, 0.975  curve 0.68, 0.975, 0.565, 0.805 to 0.545, 0.55  close
+}
+PanHelix = path {
+    move to 0.255, 0.55  curve 0.275, 0.8182, 0.183, 0.997 to 0.095, 0.997
+    curve 0.1458, 0.997, 0.1675, 0.945 to 0.1675, 0.905  curve 0.1675, 0.865, 0.1265, 0.8479 to 0.095, 0.8479
+    curve 0.0635, 0.8479, 0.05, 0.8802 to 0.05, 0.905  curve 0.05, 0.9298, 0.0754, 0.9404 to 0.095, 0.9404
+    curve 0.1146, 0.9404, 0.1229, 0.9204 to 0.1229, 0.905  curve 0.1229, 0.8896, 0.1072, 0.883 to 0.095, 0.883
+    line to 0.095, 0.8983  curve 0.0987, 0.8983, 0.1045, 0.8997 to 0.1045, 0.905
+    curve 0.1045, 0.9103, 0.1027, 0.9189 to 0.095, 0.9189  curve 0.0873, 0.9189, 0.0747, 0.9162 to 0.0747, 0.905
+    curve 0.0747, 0.8938, 0.0788, 0.8757 to 0.095, 0.8757  curve 0.1112, 0.8757, 0.1366, 0.882 to 0.1366, 0.905
+    curve 0.1366, 0.928, 0.127, 0.963 to 0.095, 0.963  curve 0.1665, 0.963, 0.245, 0.7978 to 0.225, 0.55  close
+}
+
+// The abacus: four hollow sides and cut corners, `s` of its full size.
+primitive PanAbacus(s, y0, y1) -> extrusion {
+    a = 0.80 * s
+    b = 0.70 * s
+    c = 0.535 * s
+    return extrusion {
+        path {
+            move to a, -b
+            quad c, 0 to a, b
+            line to b, a
+            quad 0, c to -b, a
+            line to -a, b
+            quad -c, 0 to -a, -b
+            line to -b, -a
+            quad 0, -c to b, -a
+            close
+        }
+        min Y y0  max Y y1
+    }
+}
+
+// The capital, 1.21 m tall, for a shaft 0.962 across at the top; a side toward each axis.
+primitive PanCapital() -> group {
+    return group {
+        lathe {
+            path {
+                move to 0, 0
+                line to 0.50, 0
+                line to 0.50, 0.03
+                line to 0.47, 0.05
+                curve 0.47, 0.55, 0.49, 0.85 to 0.60, 1.0
+                line to 0.60, 1.04
+                line to 0, 1.04
+            }
+        }
+        for k in [0, 7] {
+            object PanLowLeaf() { translate [0, 0.05, 0.47]  rotate Y 45 * k }
+            object PanHighLeaf() { translate [0, 0.05, 0.475]  rotate Y 45 * k + 22.5 }
+        }
+        for k in [0, 3] {
+            group {
+                extrusion { path PanVolute  min Y -0.055  max Y 0.055  rotate X -90 }
+                rotate Y 45 + 90 * k
+            }
+            group {
+                extrusion { path PanHelix  min Y -0.045  max Y 0.045  rotate X -90  translate Z -0.56 }
+                extrusion { path PanHelix  min Y -0.045  max Y 0.045  rotate X -90  scale [-1, 1, 1]
+                            translate Z -0.56 }
+                sphere { scale [0.085, 0.10, 0.055]  translate [0, 1.115, -0.68] }
+                for p in [0, 4] {
+                    sphere { scale [0.042, 0.062, 0.03]  translate [0, 0.075, -0.70]  rotate Z 72 * p
+                             translate Y 1.115 }
+                }
+                rotate Y 90 * k
+            }
+        }
+        object PanAbacus(0.95, 1.03, 1.10)
+        object PanAbacus(1, 1.115, 1.21)
+        object PanAbacus(0.93, 1.09, 1.12)
+    }
+}
+
+// The base, 0.52 tall: a plinth, two rounds and the hollows between them.
+primitive PanBase() -> group {
+    return group {
+        object ColBlock(-0.77, 0.77, 0, 0.15, -0.77, 0.77)
+        lathe {
+            path {
+                move to 0, 0.15
+                line to 0.70, 0.15
+                curve 0.79, 0.16, 0.79, 0.28 to 0.70, 0.29
+                line to 0.66, 0.30
+                curve 0.62, 0.31, 0.62, 0.36 to 0.64, 0.37
+                line to 0.64, 0.385
+                curve 0.71, 0.39, 0.71, 0.46 to 0.64, 0.465
+                line to 0.61, 0.47
+                line to 0.61, 0.495
+                curve 0.575, 0.50, 0.557, 0.51 to 0.555, 0.52
+                line to 0, 0.52
+            }
+        }
+    }
+}
+
+// A fluted column, its flutes filled for the lowest third.
+primitive PanColumn(stone, trim) -> group {
+    return group {
+        object PanBase() { material trim }
+        extrusion { path PanCabled  min Y 0.52  max Y 3.46  material stone }
+        tapered extrusion { taper 0.8667  path PanFluted  min Y 3.46  max Y 9.33  material stone }
+        object PanCapital() { translate Y 9.33  material trim }
+    }
+}
+
+// The capital and base of a pilaster: the front of a column's, standing out of the wall behind it.
+primitive PanPilasterCapital() -> group {
+    return group {
+        object ColBlock(-0.50, 0.50, 0, 1.04, -0.10, 0.02)
+        for side in [0, 1] {
+            k = 2 * side - 1
+            object PanLowLeaf() { rotate Y 180  translate [0.25 * k, 0.05, -0.10] }
+            extrusion { path PanHelix  min Y -0.045  max Y 0.045  rotate X -90  scale [k, 1, 1]
+                        translate Z -0.16 }
+            group {
+                extrusion { path PanVolute  min Y -0.055  max Y 0.055  rotate X -90  translate X -0.545 }
+                scale [0.92, 1, 1]
+                rotate Y k == 1 ? 35 : 145
+                translate [0.42 * k, 0, -0.10]
+            }
+        }
+        for k in [-1, 1] { object PanHighLeaf() { rotate Y 180  translate [0.40 * k, 0.05, -0.105] } }
+        sphere { scale [0.085, 0.10, 0.055]  translate [0, 1.115, -0.27] }
+        extrusion {
+            path { move to -0.72, 0.02  line to -0.72, -0.22  line to -0.65, -0.30  quad 0, -0.18 to 0.65, -0.30
+                   line to 0.72, -0.22  line to 0.72, 0.02  close }
+            min Y 1.03  max Y 1.21
+        }
+    }
+}
+primitive PanPilasterBase() -> group {
+    return group {
+        object ColBlock(-0.70, 0.70, 0, 0.15, -0.22, 0.02)
+        extrusion {
+            path {
+                move to 0.02, 0.15
+                line to -0.17, 0.15
+                curve -0.24, 0.16, -0.24, 0.28 to -0.17, 0.29
+                line to -0.13, 0.30
+                curve -0.11, 0.31, -0.11, 0.36 to -0.12, 0.37
+                line to -0.12, 0.385
+                curve -0.18, 0.39, -0.18, 0.46 to -0.12, 0.465
+                line to -0.10, 0.47
+                line to -0.10, 0.495
+                line to -0.076, 0.52
+                line to 0.02, 0.52
+                close
+            }
+            min Y -0.63  max Y 0.63
+            rotate X -90  rotate Y -90
+        }
+    }
+}
+
+// A pilaster against a wall at z = 0, toward -Z.
+primitive PanPilaster(stone, trim) -> group {
+    return group {
+        object PanPilasterBase() { material trim }
+        extrusion { path PanPilasterOutline  min Y 0.52  max Y 9.33  material stone }
+        object PanPilasterCapital() { translate Y 9.33  material trim }
+    }
+}
+
+// -- The first storey, inside ------------------------------------------------------------------------------------
+//
+// Eight piers stand between the eight openings (the door, the apse and six recesses), each from 11.64 to 33.36
+// degrees from an opening's middle, with a fluted pilaster at either edge and a shrine before its middle.  A pier
+// is drawn at the door's bearing, its middle on +Z; along the wall, meters run toward the east.
+
+// The gray-violet breccia of the walls' panels.
+PanBreccia = material {
+    pigment layer {
+        crackle with seed 5 {
+            turbulence { amplitude 0.35  octaves 4 }
+            [0, [0.17, 0.15, 0.20, 0.95], 0.08, [0.24, 0.23, 0.29, 0.8], 0.2, [0.45, 0.43, 0.48, 0.25],
+             0.4, [0.6, 0.6, 0.6, 0], 1, [0.6, 0.6, 0.6, 0]]
+            scale [0.20, 0.26, 0.20]
+        },
+        granite with seed 3 {
+            [0, [0.33, 0.30, 0.34], 0.5, [0.56, 0.52, 0.52], 1, [0.66, 0.60, 0.56]]
+            scale 0.9
+        }
+    }
+    specular 0.22  shininess 60
+}
+
+// Whether what stands at bearing `b` is there when the building is shown cut open along its axis.
+function PanShown(b, open) -> number { return open == 0 || sin(b degrees) > -0.01 ? 1 : 0 }
+
+// A slab laid on the round wall, from `x0` to `x1` meters along it and `y0` to `y1` up, standing `proud` of it.
+primitive PanSlab(x0, x1, y0, y1, proud) -> group {
+    return group {
+        object ColShell(PanWall - proud, PanWall + 0.05, 90 - x1 * 2.6391, 90 - x0 * 2.6391, y0, y1)
+    }
+}
+
+// The same either side of a pier's middle.
+primitive PanSlabs(x0, x1, y0, y1, proud) -> group {
+    return group {
+        object PanSlab(x0, x1, y0, y1, proud)
+        object PanSlab(-x1, -x0, y0, y1, proud)
+    }
+}
+
+// The marbles of a pier between its pilasters, over the wall's own dark green.
+primitive PanPierMarbles() -> group {
+    return group {
+        // White: the foot, the moldings across, and a fillet round every panel.
+        group {
+            object PanSlabs(0, 3.02, 0, 0.42, 0.06)
+            object PanSlabs(0, 3.02, 0.42, 0.52, 0.03)
+            object PanSlabs(1.92, 2.97, 0.93, 1.91, 0.006)
+            object PanSlabs(1.92, 2.97, 2.05, 4.85, 0.006)
+            object PanSlabs(1.92, 2.97, 5.00, 6.00, 0.006)
+            object PanSlabs(1.40, 2.98, 7.42, 9.06, 0.006)
+            object PanSlabs(0, 1.30, 7.42, 9.06, 0.006)
+            object PanSlabs(0, 3.02, 6.28, 6.36, 0.04)
+            object PanSlabs(0, 3.02, 6.36, 6.45, 0.07)
+            object PanSlabs(0, 3.02, 7.06, 7.13, 0.05)
+            object PanSlabs(0, 3.02, 7.13, 7.21, 0.10)
+            object PanSlabs(0, 3.02, 9.17, 9.25, 0.04)
+            object PanSlabs(0, 3.02, 9.25, 9.33, 0.08)
+            material PanWhite
+        }
+        group {
+            object PanSlabs(1.97, 2.92, 0.98, 1.86, 0.012)
+            object PanSlabs(1.97, 2.92, 5.05, 5.95, 0.012)
+            object PanSlabs(1.97, 2.92, 6.53, 6.98, 0.012)
+            object PanSlabs(1.45, 2.93, 7.47, 9.01, 0.012)
+            object PanSlabs(0, 1.25, 7.47, 9.01, 0.012)
+            object PanSlabs(0, 0.43, 9.40, 10.50, 0.012)
+            object PanSlabs(1.29, 2.15, 9.40, 10.50, 0.012)
+            material PanGiallo
+        }
+        group {
+            object PanSlabs(1.97, 2.92, 2.10, 4.80, 0.012)
+            object PanSlabs(0.43, 1.29, 9.40, 10.50, 0.012)
+            object PanSlabs(2.15, 3.02, 9.40, 10.50, 0.012)
+            for side in [0, 1] {
+                cylinder { min Y 0  max Y 0.10  scale [0.60, 1, 0.60]  rotate X -90
+                           translate [0, 8.24, PanWall + 0.07]  rotate Y (2 * side - 1) * 5.78 }
+            }
+            material PanBreccia
+        }
+    }
+}
+
+// A length of the shrines' entablature: 0.93 tall, `half` to a side, standing `deep` off the wall, from y = 0.
+primitive PanShrineEntablature(half, deep) -> group {
+    return group {
+        object ColBlock(-half, half, 0, 0.14, -deep, 0)
+        object ColBlock(-half - 0.02, half + 0.02, 0.14, 0.32, -deep - 0.02, 0)
+        object ColBlock(-half - 0.05, half + 0.05, 0.32, 0.36, -deep - 0.05, 0)
+        object ColBlock(-half, half, 0.36, 0.62, -deep, 0) { material PanPorphyry }
+        object ColBlock(-half - 0.06, half + 0.06, 0.62, 0.70, -deep - 0.06, 0)
+        object ColBlock(-half - 0.20, half + 0.20, 0.70, 0.82, -deep - 0.20, 0)
+        object ColBlock(-half - 0.26, half + 0.26, 0.82, 0.93, -deep - 0.26, 0)
+    }
+}
+
+// The gable over it, 1.01 tall: three-cornered, or the arc of a round.
+PanGable = path {
+    move to -2.10, 0  line to 2.10, 0  line to 2.10, 0.10  line to 0, 1.01  line to -2.10, 0.10  close
+    move to -1.62, 0.12  line to 0, 0.80  line to 1.62, 0.12  close
+}
+PanRoundGable = path {
+    move to -2.10, 0  line to 2.10, 0  line to 2.10, 0.06
+    curve 1.62, 0.66, 0.84, 1.01 to 0, 1.01  curve -0.84, 1.01, -1.62, 0.66 to -2.10, 0.06
+    close
+    move to -1.68, 0.12  curve -1.26, 0.55, -0.66, 0.80 to 0, 0.80  curve 0.66, 0.80, 1.26, 0.55 to 1.68, 0.12
+    close
+}
+
+PanTympanum = path { move to -1.70, 0.05  line to 0, 0.86  line to 1.70, 0.05  close }
+PanRoundTympanum = path {
+    move to -1.76, 0.05  curve -1.30, 0.60, -0.70, 0.86 to 0, 0.86  curve 0.70, 0.86, 1.30, 0.60 to 1.76, 0.05
+    close
+}
+
+// A shrine against a wall at z = 0, toward -Z: two columns on pedestals before two pilasters, and a gable, `round`
+// or not.
+primitive PanShrine(round, stone) -> group {
+    return group {
+        // The pedestal: a step out under each column.
+        group {
+            object ColBlock(-1.92, 1.92, 0, 0.16, -1.40, 0)
+            object ColBlock(-1.86, 1.86, 0.16, 0.24, -1.34, 0)
+            object ColBlock(-1.88, 1.88, 1.80, 1.99, -1.36, 0)
+            object ColBlock(-1.84, 1.84, 1.72, 1.80, -1.32, 0)
+            for side in [0, 1] {
+                k = 2 * side - 1
+                object ColBlock(k * 1.54 - 0.27, k * 1.54 + 0.27, 0.24, 1.72, -1.29, 0)
+            }
+            object ColBlock(-1.27, 1.27, 0.24, 1.72, -1.12, 0)
+            material PanWhite
+        }
+        for side in [0, 1] {
+            k = 2 * side - 1
+            object ColBlock(k * 1.54 - 0.20, k * 1.54 + 0.20, 0.36, 1.60, -1.305, 0) { material PanGiallo }
+            object PanColumn(stone, PanWhite) { scale [0.4027, 0.407, 0.4027]  translate [1.54 * k, 1.99, -1.02] }
+            object PanPilaster(stone, PanWhite) {
+                scale [0.4027, 0.407, 0.6]  translate [1.54 * k, 1.99, 0]
+            }
+        }
+        object ColBlock(-1.02, 1.02, 0.42, 1.54, -1.13, 0) { material PanBreccia }
+        // The niche's frame.
+        group {
+            for side in [0, 1] {
+                k = 2 * side - 1
+                object ColBlock(k * 1.12 - 0.10, k * 1.12 + 0.10, 1.99, 5.96, -0.08, 0)
+            }
+            object ColBlock(-1.02, 1.02, 5.76, 5.96, -0.08, 0)
+            material PanWhite
+        }
+        object PanShrineEntablature(1.76, 1.24) { material PanWhite  translate Y 6.28 }
+        group {
+            if (round == 1) {
+                extrusion { path PanRoundGable  min Y 0  max Y 1.50 }
+                extrusion { path PanRoundTympanum  min Y 0  max Y 1.22 }
+            } else {
+                extrusion { path PanGable  min Y 0  max Y 1.50 }
+                extrusion { path PanTympanum  min Y 0  max Y 1.22 }
+            }
+            rotate X -90
+            translate Y 7.21
+            material PanWhite
+        }
+    }
+}
+
+// A pier's shrine and pilasters: `kind` 0 for a three-cornered gable on giallo columns, 1 for a round one on
+// porphyry's.
+primitive PanPier(kind) -> group {
+    return group {
+        object PanPierMarbles()
+        for side in [0, 1] {
+            object PanPilaster(PanGiallo, PanWhite) { translate Z PanWall  rotate Y (2 * side - 1) * 9.395 }
+        }
+        object PanShrine(kind, kind == 1 ? PanPorphyry : PanGiallo) { translate Z PanWall - 0.03 }
+    }
+}
+
+// -- The great entablature ---------------------------------------------------------------------------------------
+//
+// It runs right round over pilasters and columns, broken only by the arches of the door and the apse.
+PanArchitrave = path {
+    move to 22.95, 10.54  line to 21.655, 10.54  line to 21.655, 10.80  line to 21.63, 10.82
+    line to 21.63, 11.10  line to 21.60, 11.12  line to 21.60, 11.32  line to 21.53, 11.37
+    line to 21.53, 11.42  line to 22.95, 11.42  close
+}
+PanFrieze = path {
+    move to 22.95, 11.42  line to 21.66, 11.42  line to 21.66, 12.14  line to 22.95, 12.14  close
+}
+PanCornice = path {
+    move to 22.95, 12.14  line to 21.60, 12.14  curve 21.58, 12.20, 21.52, 12.20 to 21.50, 12.26
+    line to 21.50, 12.44  line to 21.42, 12.48  line to 21.42, 12.68  line to 20.98, 12.68
+    line to 20.98, 12.84  line to 20.95, 12.86  curve 20.93, 12.94, 20.84, 12.92 to 20.83, 13.0
+    line to 20.83, 13.05  line to 22.95, 13.05  close
+}
+primitive PanGreatEntablature(open) -> difference {
+    return difference {
+        union {
+            lathe { path PanArchitrave  material PanWhite }
+            lathe { path PanFrieze  material PanPorphyry }
+            lathe { path PanCornice  material PanWhite }
+        }
+        object ColBox(-4.03, 4.03, 10, 14, 18, 24) { material PanWhite }
+        object ColBox(-4.46, 4.46, 10, 14, -24, -17) { material PanWhite }
+        object ColBlock(-40, 0, 5, 20, -40, 40) {
+            translate Y open == 1 ? 0 : 100
+            material PanWhite
+        }
+    }
+}
+
+// A 144th of the cornice's carving, at the door's bearing: a bracket under the corona, and six dentils.
+primitive PanCorniceShare() -> group {
+    return group {
+        object ColBlock(-0.10, 0.10, 12.60, 12.68, 21.03, 21.45)
+        object ColBlock(-0.08, 0.08, 12.50, 12.60, 21.12, 21.45)
+        cylinder { min Y -0.08  max Y 0.08  scale [0.055, 1, 0.055]  rotate Z 90  translate [0, 12.55, 21.12] }
+        for k in [0, 5] {
+            object ColBlock(-0.045, 0.045, 12.29, 12.42, 21.42, 21.55) { rotate Y (k - 2.5) * 0.41667 }
+        }
+        material PanWhite
+    }
+}
+
+// The great order all round: the entablature and its carving, the piers under it, and the columns before the six
+// recesses and the apse.
+primitive PanGreatOrder(open) -> group {
+    return group {
+        object PanGreatEntablature(open)
+        for k in [0, 143] {
+            b = 2.5 * k + 1.25
+            gap = cos(b degrees) > 0 ? 4.25 : 4.70
+            if (PanShown(b, open) == 1 && abs(21.2 * sin(b degrees)) > gap || PanShown(b, open) == 1
+                && abs(cos(b degrees)) < 0.9) {
+                object PanCorniceShare() { rotate Y b }
+            }
+        }
+        for n in [0, 7] {
+            if (PanShown(22.5 + 45 * n, open) == 1) {
+                object PanPier(n == 1 || n == 2 || n == 5 || n == 6 ? 1 : 0) { rotate Y 22.5 + 45 * n }
+            }
+        }
+        for n in [1, 7] {
+            if (n != 4 && PanShown(45 * n, open) == 1) {
+                group {
+                    for side in [0, 1] {
+                        object PanColumn(n == 2 || n == 6 ? PanGiallo : PanPavonazzetto, PanWhite) {
+                            translate Z 22.19  rotate Y (2 * side - 1) * 4.60
+                        }
+                    }
+                    rotate Y 45 * n
+                }
+            }
+        }
+        // The apse's own two stand forward of the wall, the entablature stepping out over each.
+        for side in [0, 1] {
+            if (side == 0 || open == 0) {
+                group {
+                    object PanColumn(PanPavonazzetto, PanWhite) { translate Z 20.98 }
+                    object ColBlock(-0.58, 0.58, 10.54, 10.81, 20.42, 21.7) { material PanWhite }
+                    object ColBlock(-0.60, 0.60, 10.81, 11.11, 20.40, 21.7) { material PanWhite }
+                    object ColBlock(-0.67, 0.67, 11.11, 11.42, 20.33, 21.7) { material PanWhite }
+                    object ColBlock(-0.58, 0.58, 11.42, 12.14, 20.42, 21.7) { material PanPorphyry }
+                    object ColBlock(-0.70, 0.70, 12.14, 12.46, 20.30, 21.7) { material PanWhite }
+                    object ColBlock(-1.20, 1.20, 12.68, 12.86, 19.78, 21.7) { material PanWhite }
+                    object ColBlock(-1.33, 1.33, 12.86, 13.05, 19.65, 21.7) { material PanWhite }
+                    object ColBlock(-0.80, 0.80, 12.46, 12.68, 20.20, 21.7) { material PanWhite }
+                    rotate Y 180 + (2 * side - 1) * 13.1
+                }
+            }
+        }
+    }
+}
+
+// -- The attic, inside -------------------------------------------------------------------------------------------
+//
+// Fourteen windows, one every 22.5 degrees but over the door and the apse.  Hadrian's has sixty-four little
+// porphyry pilasters over a podium; Paolo Posi's of 1747 took its place, all but the stretch put back in the 1930s
+// to the right of the apse.
+
+PanMauve = material {
+    pigment layer {
+        crackle with seed 9 {
+            turbulence { amplitude 0.5  octaves 4 }
+            [0, [0.22, 0.14, 0.13, 0.7], 0.06, [0.30, 0.20, 0.18, 0.35],
+             0.16, [0.4, 0.3, 0.3, 0], 1, [0.4, 0.3, 0.3, 0]]
+            scale [0.4, 0.6, 0.4]
+        },
+        granite with seed 12 { [0, [0.36, 0.26, 0.24], 0.5, [0.55, 0.43, 0.39], 1, [0.62, 0.52, 0.47]]  scale 1.3 }
+    }
+    specular 0.12  shininess 40
+}
+PanBlueGreen = material {
+    pigment granite with seed 13 {
+        [0, [0.060, 0.075, 0.085], 0.5, [0.11, 0.13, 0.15], 1, [0.18, 0.21, 0.23]]
+        scale 0.6
+    }
+    specular 0.12  shininess 40
+}
+
+// The entablature under the dome's foot, both ages'.
+primitive PanAtticEntablature(open) -> difference {
+    return difference {
+        union {
+            lathe {
+                path { move to 21.80, 19.90  line to 21.655, 19.90  line to 21.655, 20.12  line to 21.625, 20.14
+                       line to 21.625, 20.40  line to 21.57, 20.45  line to 21.57, 20.49
+                       line to 21.80, 20.49  close }
+                material PanWhite
+            }
+            lathe {
+                path { move to 21.80, 20.49  line to 21.665, 20.49
+                       line to 21.665, 21.11  line to 21.80, 21.11  close }
+                material PanPorphyry
+            }
+            lathe {
+                path { move to 21.80, 21.11  line to 21.60, 21.11  curve 21.58, 21.20, 21.48, 21.20 to 21.46, 21.28
+                       line to 21.46, 21.40  line to 21.40, 21.44  line to 21.18, 21.50  line to 21.18, 21.66
+                       curve 21.16, 21.78, 21.06, 21.76 to 21.04, 21.84  line to 21.04, 21.89  line to 21.80, 21.89
+                       close }
+                material PanWhite
+            }
+        }
+        object ColBlock(-40, 0, 15, 25, -40, 40) { translate Y open == 1 ? 0 : 100  material PanWhite }
+    }
+}
+
+// A bay of Posi's attic, at the door's bearing: a window's frame and gable.
+primitive PanPosiWindow() -> group {
+    return group {
+        object PanSlab(-1.77, 1.77, 13.05, 13.55, 0.03) { material PanBlueGreen }
+        for side in [0, 1] {
+            k = 2 * side - 1
+            object ColBlock(k * 1.19 - 0.17, k * 1.19 + 0.17, 15.02, 18.74, 21.60, 21.76)
+            object ColBlock(k * 1.12 - 0.06, k * 1.12 + 0.06, 15.24, 18.50, 21.56, 21.76)
+        }
+        object ColBlock(-1.02, 1.02, 18.40, 18.74, 21.60, 21.76)
+        object ColBlock(-1.02, 1.02, 15.02, 15.30, 21.60, 21.76)
+        object ColBlock(-1.42, 1.42, 18.74, 18.98, 21.56, 21.76)
+        object ColBlock(-1.58, 1.58, 18.98, 19.10, 21.40, 21.76)
+        extrusion {
+            path { move to -1.62, 0  line to 1.62, 0  line to 1.62, 0.09
+                   line to 0, 0.74  line to -1.62, 0.09  close
+                   move to -1.18, 0.12  line to 0, 0.55  line to 1.18, 0.12  close }
+            min Y 0  max Y 0.36
+            rotate X -90  translate [0, 19.10, 21.74]
+        }
+        extrusion {
+            path { move to -1.24, 0.08  line to 0, 0.60  line to 1.24, 0.08  close }
+            min Y 0  max Y 0.16
+            rotate X -90  translate [0, 19.10, 21.74]
+        }
+        material PanWhite
+    }
+}
+
+// The square panel between two of them, at the door's bearing.
+primitive PanPosiPanel() -> group {
+    return group {
+        object PanSlab(-2.50, 2.50, 13.05, 13.55, 0.03) { material PanBlueGreen }
+        object PanSlabs(0, 1.96, 15.02, 18.90, 0.010) { material PanBlueGreen }
+        group {
+            object PanSlab(-1.72, -1.38, 15.24, 18.68, 0.055)
+            object PanSlab(1.38, 1.72, 15.24, 18.68, 0.055)
+            object PanSlabs(0, 1.38, 15.24, 15.58, 0.055)
+            object PanSlabs(0, 1.38, 18.34, 18.68, 0.055)
+            object PanSlab(-1.66, -1.52, 15.30, 18.62, 0.080)
+            object PanSlab(1.52, 1.66, 15.30, 18.62, 0.080)
+            object PanSlabs(0, 1.52, 15.30, 15.44, 0.080)
+            object PanSlabs(0, 1.52, 18.48, 18.62, 0.080)
+            object PanSlabs(0, 1.90, 19.10, 19.55, 0.030)
+            object PanSlabs(0, 1.96, 19.55, 19.62, 0.060)
+            material PanWhite
+        }
+        object PanSlabs(0, 1.24, 15.72, 18.20, 0.014) { material PanBlueGreen }
+        object PanSlabs(0, 1.18, 15.78, 18.14, 0.018) { material PanMauve }
+        object PanSlabs(0, 1.80, 19.18, 19.47, 0.036) { material PanBreccia }
+    }
+}
+
+// The first attic, laid out as Desgodetz drew it (plates VII and XVIII), in the marbles of the stretch put back in
+// the 1930s: porphyry pilasters on a green ground, two to a window and two between windows, three stacks of framed
+// panels to a gap and three little ones over a window, on a white podium with a gray foot.
+
+// The podium's gray foot.
+PanBardiglio = material {
+    pigment granite with seed 21 {
+        [0, [0.36, 0.38, 0.43], 0.5, [0.48, 0.50, 0.55], 1, [0.58, 0.60, 0.64]]
+        scale [2.4, 0.3, 2.4]
+    }
+    specular 0.15  shininess 50
+}
+
+// An oval laid on the round wall, `x` meters along it.
+primitive PanOval(x, y, rx, ry, proud) -> cylinder {
+    return cylinder {
+        min Y PanWall - proud  max Y PanWall + 0.05
+        scale [rx, 1, ry]
+        rotate X 90
+        translate Y y
+        rotate Y x * 2.6391
+    }
+}
+
+// The podium and the ground behind the pilasters, from `x0` to `x1`.
+primitive PanFirstGround(x0, x1) -> group {
+    return group {
+        object PanSlab(x0, x1, 13.05, 13.52, 0.020) { material PanBardiglio }
+        group {
+            object PanSlab(x0, x1, 13.52, 15.02, 0.012)
+            object PanSlab(x0, x1, 15.02, 15.12, 0.06)
+            object PanSlab(x0, x1, 15.12, 15.255, 0.14)
+            material PanWhite
+        }
+    }
+}
+
+// One of its pilasters.
+primitive PanFirstPilaster(x) -> group {
+    return group {
+        object PanSlab(x - 0.22, x + 0.22, 15.55, 15.72, 0.08) { material PanWhite }
+        object PanSlab(x - 0.18, x + 0.18, 15.72, 19.45, 0.055) { material PanPorphyry }
+        group {
+            object PanSlab(x - 0.19, x + 0.19, 19.45, 19.60, 0.075)
+            object PanSlab(x - 0.22, x + 0.22, 19.60, 19.80, 0.090)
+            object PanSlab(x - 0.25, x + 0.25, 19.80, 19.90, 0.105)
+            material PanGiallo
+        }
+    }
+}
+
+// A framed panel: white `edge` wide, then yellow `band` wide, round breccia.
+primitive PanFirstPanel(x0, x1, y0, y1, edge, band) -> group {
+    k = edge + band
+    return group {
+        object PanSlab(x0, x1, y0, y1, 0.014) { material PanWhite }
+        object PanSlab(x0 + edge, x1 - edge, y0 + edge, y1 - edge, 0.018) { material PanGiallo }
+        object PanSlab(x0 + k, x1 - k, y0 + k, y1 - k, 0.022) { material PanBreccia }
+    }
+}
+// One with an oval in it.
+primitive PanFirstOval(x0, x1, y0, y1, field) -> group {
+    x = (x0 + x1) / 2
+    y = (y0 + y1) / 2
+    return group {
+        object PanSlab(x0, x1, y0, y1, 0.014) { material PanWhite }
+        object PanSlab(x0 + 0.07, x1 - 0.07, y0 + 0.07, y1 - 0.07, 0.018) { material field }
+        object PanOval(x, y, 0.30 * (x1 - x0), 0.35 * (y1 - y0), 0.022) { material PanWhite }
+        object PanOval(x, y, 0.23 * (x1 - x0), 0.26 * (y1 - y0), 0.026) { material PanBreccia }
+    }
+}
+
+// A window's part of it, as far as just past the pilasters either side, with the window's middle on +Z.
+primitive PanFirstAtticWindow() -> group {
+    return group {
+        object PanFirstGround(-1.74, 1.74)
+        object PanSlabs(1.32, 1.74, 15.55, 19.90, 0.008) { material PanVerde }
+        object PanSlabs(0, 1.32, 18.98, 19.90, 0.008) { material PanVerde }
+        group {
+            object PanSlabs(1.32, 1.74, 15.255, 15.55, 0.05)
+            object PanSlabs(1.02, 1.32, 15.255, 18.70, 0.045)
+            object PanSlabs(1.12, 1.32, 15.255, 18.70, 0.065)
+            object PanSlab(-1.02, 1.02, 18.40, 18.70, 0.045)
+            object PanSlab(-1.32, 1.32, 18.50, 18.70, 0.065)
+            object PanSlab(-1.32, 1.32, 18.70, 18.80, 0.10)
+            object PanSlab(-1.40, 1.40, 18.80, 18.90, 0.17)
+            object PanSlab(-1.45, 1.45, 18.90, 18.98, 0.23)
+            material PanWhite
+        }
+        for x in list(-1.49, 1.49) { object PanFirstPilaster(x) }
+        for x in list(-0.86, 0.86) { object PanFirstPanel(x - 0.33, x + 0.33, 19.15, 19.77, 0.07, 0.11) }
+        object PanFirstOval(-0.38, 0.38, 19.15, 19.77, PanGiallo)
+    }
+}
+
+// What stands between two windows' parts, its middle on +Z.
+primitive PanFirstAtticPanels() -> group {
+    return group {
+        object PanFirstGround(-2.53, 2.53)
+        object PanSlab(-2.53, 2.53, 15.255, 15.55, 0.05) { material PanWhite }
+        object PanSlab(-2.53, 2.53, 15.55, 19.90, 0.008) { material PanVerde }
+        for x in list(-1, 1) { object PanFirstPilaster(x) }
+        for x in list(-1.89, 0, 1.89) { object PanFirstPanel(x - 0.57, x + 0.57, 16.72, 18.80, 0.08, 0.13) }
+        for x in list(-1.89, 1.89) {
+            object PanFirstPanel(x - 0.57, x + 0.57, 15.78, 16.46, 0.08, 0.12)
+            object PanFirstPanel(x - 0.57, x + 0.57, 18.99, 19.67, 0.08, 0.12)
+        }
+        object PanFirstOval(-0.57, 0.57, 15.78, 16.46, PanBreccia)
+        object PanFirstOval(-0.57, 0.57, 18.99, 19.67, PanBreccia)
+    }
+}
+
+// Over a great arch it runs on, and the arch cuts its feet off.  `b` is the arch's bearing.
+primitive PanFirstAtticArch(half, b, open) -> difference {
+    return difference {
+        group {
+            object PanFirstAtticPanels() { rotate Y 11.25 }
+            object PanFirstAtticPanels() { rotate Y -11.25 }
+            object PanSlab(-1.74, 1.74, 15.55, 19.90, 0.008) { material PanVerde }
+            for x in list(-1.49, 1.49) { object PanFirstPilaster(x) }
+            for x in list(-0.86, 0.86) { object PanFirstPanel(x - 0.33, x + 0.33, 19.15, 19.77, 0.07, 0.11) }
+            object PanFirstOval(-0.38, 0.38, 19.15, 19.77, PanGiallo)
+            object PanFirstPanel(-1.19, 1.19, 18.42, 18.96, 0.07, 0.10)
+            rotate Y b
+        }
+        cylinder {
+            min Y 20  max Y 23  scale [half + 0.62, 1, half + 0.62]
+            rotate X 90  translate Y 13.2  rotate Y b
+            material PanWhite
+        }
+        object ColBox(-half - 0.62, half + 0.62, 12, 13.2, 20, 23) { rotate Y b  material PanWhite }
+        object ColBlock(-40, 0, 12, 25, -40, 40) { translate Y open == 1 ? 0 : 100  material PanWhite }
+    }
+}
+
+// A window's grille, all squares and crosses, in the opening at the door's bearing.
+primitive PanGrille(stone) -> group {
+    return group {
+        for k in [0, 4] {
+            object ColBlock(-0.99 + 0.47 * k, -0.89 + 0.47 * k, 15.30, 18.40, 21.92, 21.98)
+        }
+        for k in [0, 6] { object ColBlock(-1.02, 1.02, 15.32 + 0.50 * k, 15.42 + 0.50 * k, 21.93, 21.97) }
+        material stone
+    }
+}
+
+// The molding round a great arch `half` to a side springing at 13.2, on the wall at the door's bearing.
+primitive PanArchMolding(half) -> group {
+    return group {
+        difference {
+            union {
+                object ColBlock(-half - 0.62, half + 0.62, 13.05, 13.2, 20.6, 22)
+                cylinder { min Y 20.6  max Y 22  scale [half + 0.62, 1, half + 0.62]  rotate X 90
+                           translate Y 13.2 }
+            }
+            cylinder { min Y 20  max Y 23  scale [half, 1, half]  rotate X 90  translate Y 13.2 }
+            object ColBox(-half, half, 13, 13.2, 20, 23)
+            object ColBox(-9, 9, 5, 13.05, 20, 23)
+            cylinder { min Y 12  max Y 20  scale [PanWall - 0.05, 1, PanWall - 0.05] }
+        }
+        difference {
+            cylinder { min Y 20.6  max Y 22  scale [half + 0.66, 1, half + 0.66]  rotate X 90  translate Y 13.2 }
+            cylinder { min Y 20  max Y 23  scale [half + 0.44, 1, half + 0.44]  rotate X 90  translate Y 13.2 }
+            object ColBox(-9, 9, 5, 13.2, 20, 23)
+            cylinder { min Y 12  max Y 20  scale [PanWall - 0.10, 1, PanWall - 0.10] }
+        }
+        material PanWhite
+    }
+}
+
+// The corner between a great arch and what stands beside it, drawn in by `d` all round.
+primitive PanSpandrel(half, d, proud) -> difference {
+    return difference {
+        object PanSlabs(1.6, half + 0.78 - d, 15.35 + 2 * d, 18.66 - d, proud)
+        cylinder { min Y 20  max Y 23  scale [half + 0.92 + d, 1, half + 0.92 + d]  rotate X 90  translate Y 13.2 }
+    }
+}
+
+// What Posi set round it: a narrow green panel either side, a panel in each corner, and a frieze over all.
+primitive PanPosiArch(half) -> group {
+    return group {
+        object PanSlabs(half + 0.60, 6.77, 13.05, 13.55, 0.03) { material PanBlueGreen }
+        object PanSlabs(half + 0.88, half + 1.80, 15.02, 18.74, 0.012) { material PanBlueGreen }
+        object PanSlabs(half + 1.04, half + 1.64, 15.18, 18.58, 0.040)
+        object PanSlabs(half + 1.16, half + 1.52, 15.30, 18.46, 0.045) { material PanVerde }
+        object PanSpandrel(half, 0, 0.030) { material PanWhite }
+        object PanSpandrel(half, 0.09, 0.034) { material PanBlueGreen }
+        object PanSpandrel(half, 0.26, 0.038) { material PanMauve }
+        object PanSlabs(0.55, half + 1.80, 18.76, 18.88, 0.05)
+        object PanSlabs(0.55, half + 1.80, 18.88, 19.00, 0.09)
+        for x in list(0.72, half + 0.88) {
+            object PanSlabs(x, x > half ? half + 1.80 : half + 0.70, 19.08, 19.66, 0.012) { material PanBlueGreen }
+            object PanSlabs(x + 0.09, x > half ? half + 1.71 : half + 0.61, 19.17, 19.57, 0.036)
+        }
+        object PanSlabs(0, 0.55, 18.55, 19.70, 0.06)
+        object PanSlabs(0, 0.40, 18.66, 19.55, 0.10)
+        material PanWhite
+    }
+}
+
+// Today's attic: Posi's all round, but for the windows at bearings 225 and 247.5 and what stands between them.
+primitive PanAtticToday(open) -> group {
+    return group {
+        object PanAtticEntablature(open)
+        for n in [1, 15] {
+            b = 22.5 * n
+            if (n != 8 && PanShown(b, open) == 1) {
+                if (n == 10 || n == 11) {
+                    group { object PanFirstAtticWindow()  object PanGrille(PanWhite)  rotate Y b }
+                } else {
+                    object PanPosiWindow() { rotate Y b }
+                }
+            }
+        }
+        for n in [0, 15] {
+            b = 22.5 * n + 11.25
+            // None where the two arches rise.
+            if (n != 0 && n != 15 && n != 7 && n != 8 && PanShown(b, open) == 1) {
+                if (n == 10) {
+                    object PanFirstAtticPanels() { rotate Y b }
+                } else {
+                    object PanPosiPanel() { rotate Y b }
+                }
+            }
+        }
+        if (open == 0) {
+            group { object PanArchMolding(4.03)  object PanPosiArch(4.03) }
+            group { object PanArchMolding(4.46)  object PanPosiArch(4.46)  rotate Y 180 }
+        }
+    }
+}
+
+// The first attic, all round.
+primitive PanAtticFirst(open) -> group {
+    return group {
+        object PanAtticEntablature(open)
+        for n in [1, 15] {
+            b = 22.5 * n
+            if (n != 8 && PanShown(b, open) == 1) {
+                group { object PanFirstAtticWindow()  object PanGrille(RomeBronze)  rotate Y b }
+            }
+        }
+        for n in [1, 14] {
+            b = 22.5 * n + 11.25
+            if (n != 7 && n != 8 && PanShown(b, open) == 1) { object PanFirstAtticPanels() { rotate Y b } }
+        }
+        object PanFirstAtticArch(4.03, 0, open)
+        object PanFirstAtticArch(4.46, 180, open)
+        if (open == 0) {
+            object PanArchMolding(4.03)
+            object PanArchMolding(4.46) { rotate Y 180 }
+        }
+    }
+}
+
+// -- The floor ---------------------------------------------------------------------------------------------------
+
+PanPolishedWhite = material PanPavonazzetto { fresnel  reflective 0.035  roughness 0.10 }
+PanPolishedYellow = material PanGiallo { fresnel  reflective 0.035  roughness 0.10 }
+PanPolishedRed = material PanPorphyry { fresnel  reflective 0.035  roughness 0.10 }
+PanPolishedGray = material PanGrayGranite { fresnel  reflective 0.035  roughness 0.10 }
+
+PanFloorFrame = path {
+    move to -1.4715, -1.4715  line to 1.4715, -1.4715  line to 1.4715, 1.4715  line to -1.4715, 1.4715  close
+    move to -1.02, -1.02  line to 1.02, -1.02  line to 1.02, 1.02  line to -1.02, 1.02  close
+}
+PanFloorPierced = path {
+    move to -1.4715, -1.4715  line to 1.4715, -1.4715  line to 1.4715, 1.4715  line to -1.4715, 1.4715  close
+    move to 1.055, 0
+    curve 1.055, 0.5827, 0.5827, 1.055 to 0, 1.055  curve -0.5827, 1.055, -1.055, 0.5827 to -1.055, 0
+    curve -1.055, -0.5827, -0.5827, -1.055 to 0, -1.055  curve 0.5827, -1.055, 1.055, -0.5827 to 1.055, 0
+    close
+}
+
+// A round of white paving `r` out, its top at `y`: turned, since a scaled cylinder's veins would stretch.
+primitive PanPaving(r, y) -> lathe {
+    return lathe {
+        path { move to 0, y - 0.3  line to r, y - 0.3  line to r, y  line to 0, y }
+        material PanPolishedWhite
+    }
+}
+
+primitive PanRound(stone) -> cylinder {
+    return cylinder { min Y -0.1  max Y 0.0003  scale [1.055, 1, 1.055]  material stone }
+}
+
+// The checker of squares, 2.943 m on a pitch of 3.82: rounds in yellow squares on the axes and every other
+// square from them, porphyry and gray granite by turns along one diagonal; squares framed in porphyry between.
+// They stand a third of a millimeter out of the white they are set in.
+primitive PanFloor(open) -> group {
+    return group {
+        object PanPaving(21.66, 0)
+        intersection {
+            group {
+                for i in [-6, 6] {
+                    for j in [-6, 6] {
+                        if (i * i + j * j < 40) {
+                            group {
+                                if (mod(i + j + 20, 2) == 0) {
+                                    extrusion {
+                                        path PanFloorPierced  min Y -0.1  max Y 0.0003
+                                        material PanPolishedYellow
+                                    }
+                                    red = mod((i - j + 40) / 2, 2) == 0
+                                    object PanRound(red ? PanPolishedRed : PanPolishedGray)
+                                } else {
+                                    extrusion { path PanFloorFrame  min Y -0.1  max Y 0.0003
+                                                material PanPolishedRed }
+                                    object ColBlock(-1.02, 1.02, -0.1, 0.0003, -1.02, 1.02) {
+                                        material PanPolishedWhite }
+                                }
+                                translate [3.82 * i, 0, 3.82 * j]
+                            }
+                        }
+                    }
+                }
+            }
+            cylinder { min Y -0.2  max Y 1  scale [21.60, 1, 21.60] }
+        }
+    }
+}
+
+// -- The recesses, the apse and the door, inside -----------------------------------------------------------------
+
+PanBronze = material { metal [0.55, 0.40, 0.22]  roughness 0.38 }
+PanOldBronze = material {
+    pigment bozo { [0, [0.10, 0.12, 0.09], 0.5, [0.15, 0.13, 0.09], 1, [0.20, 0.16, 0.10]]  scale 0.5 }
+    specular 0.35  shininess 30
+}
+PanMosaic = material {
+    pigment layer {
+        crackle with seed 3 {
+            [0, [0.30, 0.20, 0.08, 0.8], 0.1, [0.4, 0.3, 0.1, 0], 1, [0.4, 0.3, 0.1, 0]]
+            scale 0.03
+        },
+        bozo { [0, [0.62, 0.42, 0.14], 1, [0.78, 0.57, 0.22]]  scale 0.4 }
+    }
+    specular 0.5  shininess 40
+}
+
+// A panel on a flat wall at z = 0, toward -Z, from x0 to x1 and y0 to y1: a stone in a white fillet.
+primitive PanFlatPanel(x0, x1, y0, y1, stone) -> group {
+    return group {
+        object ColBlock(x0 - 0.05, x1 + 0.05, y0 - 0.05, y1 + 0.05, -0.006, 0.05) { material PanWhite }
+        object ColBlock(x0, x1, y0, y1, -0.012, 0.05) { material stone }
+    }
+}
+
+// The bands across a recess's wall, `half` to a side: the foot, the dado's cap and the middle entablature.
+primitive PanRecessBands(half) -> group {
+    return group {
+        object ColBlock(-half, half, 0, 0.42, -0.06, 0.05)
+        object ColBlock(-half, half, 1.78, 1.92, -0.07, 0.05)
+        object ColBlock(-half, half, 6.28, 6.42, -0.05, 0.05)
+        object ColBlock(-half, half, 6.42, 6.52, -0.10, 0.05)
+        object ColBlock(-half, half, 7.02, 7.14, -0.06, 0.05)
+        object ColBlock(-half, half, 7.14, 7.22, -0.12, 0.05)
+        object ColBlock(-half, half, 10.42, 10.60, -0.08, 0.05)
+        material PanWhite
+    }
+}
+
+// A square recess's walls at the door's bearing: four pilasters at the back, and panels between.
+primitive PanSquareWalls(stone) -> group {
+    return group {
+        group {
+            object PanRecessBands(4.42)
+            for side in [0, 1] {
+                k = 2 * side - 1
+                object PanPilaster(stone, PanWhite) { translate X k * 1.78 }
+                object PanPilaster(stone, PanWhite) { scale [0.6, 1, 1]  translate X k * 4.05 }
+                object PanFlatPanel(k * 3.06 - 0.50, k * 3.06 + 0.50, 2.10, 6.05, PanBreccia)
+                object PanFlatPanel(k * 3.06 - 0.50, k * 3.06 + 0.50, 0.60, 1.60, PanGiallo)
+                object PanFlatPanel(k * 3.06 - 0.50, k * 3.06 + 0.50, 7.45, 9.10, PanGiallo)
+            }
+            object PanFlatPanel(-1.02, 1.02, 2.10, 6.05, PanGiallo)
+            object PanFlatPanel(-1.02, 1.02, 0.60, 1.60, PanBreccia)
+            object PanFlatPanel(-1.02, 1.02, 7.45, 9.10, PanBreccia)
+            translate Z 25.63
+        }
+        for side in [0, 1] {
+            group {
+                object PanRecessBands(1.55)
+                object PanFlatPanel(-1.2, 1.2, 2.10, 6.05, PanBreccia)
+                object PanFlatPanel(-1.2, 1.2, 0.60, 1.60, PanGiallo)
+                object PanFlatPanel(-1.2, 1.2, 7.45, 9.10, PanGiallo)
+                rotate Y side == 1 ? 90 : -90
+                translate [(2 * side - 1) * 4.42, 0, 23.85]
+            }
+        }
+        object ColBlock(-4.42, 4.42, -0.1, 0.0004, 21.3, 25.63) { material PanPolishedWhite }
+        object ColBlock(-3.9, 3.9, -0.1, 0.0008, 22.9, 25.1) { material PanPolishedYellow }
+    }
+}
+
+// A slab on a round wall `r` across its own upright axis, from `a0` to `a1` degrees off +Z toward +X.
+primitive PanBentSlab(r, a0, a1, y0, y1, proud) -> group {
+    n = floor((a1 - a0) / 9) + 1
+    s = (a1 - a0) / n
+    return group {
+        for k in [0, n) {
+            object ColShell(r - proud, r + 0.05, 90 - a0 - (k + 1) * s, 90 - a0 - k * s, y0, y1)
+        }
+    }
+}
+
+// The bands, pilasters and panels of a round recess or of the apse, about its own axis: from -90 to 90 degrees.
+primitive PanRoundWalls(r, stone, turn, west) -> group {
+    lo = west == 1 ? -88 : 0
+    return group {
+        group {
+            object PanBentSlab(r, lo, 88, 0, 0.42, 0.06)
+            object PanBentSlab(r, lo, 88, 1.78, 1.92, 0.07)
+            object PanBentSlab(r, lo, 88, 6.28, 6.42, 0.05)
+            object PanBentSlab(r, lo, 88, 6.42, 6.52, 0.10)
+            object PanBentSlab(r, lo, 88, 7.02, 7.14, 0.06)
+            object PanBentSlab(r, lo, 88, 7.14, 7.22, 0.12)
+            object PanBentSlab(r, lo, 88, 10.42, 10.60, 0.08)
+            material PanWhite
+        }
+        for side in [1 - west, 1] {
+            k = 2 * side - 1
+            object PanPilaster(stone, PanWhite) { translate Z r  rotate Y k * turn }
+            object PanPilaster(stone, PanWhite) { translate Z r  rotate Y k * (turn + 40) }
+            for m in [0, 1] {
+                lo2 = m == 0 ? turn + 9 : turn + 49
+                hi2 = m == 0 ? turn + 31 : 86
+                a = k > 0 ? lo2 : -hi2
+                b = k > 0 ? hi2 : -lo2
+                object PanBentSlab(r, a, b, 2.05, 6.10, 0.006) { material PanWhite }
+                object PanBentSlab(r, a + 0.7, b - 0.7, 2.10, 6.05, 0.012) { material PanBreccia }
+                object PanBentSlab(r, a + 0.7, b - 0.7, 0.60, 1.60, 0.012) { material PanGiallo }
+                object PanBentSlab(r, a + 0.7, b - 0.7, 7.45, 9.10, 0.012) { material PanGiallo }
+            }
+        }
+        lo3 = west == 1 ? 9 - turn : 0
+        object PanBentSlab(r, lo3, turn - 9, 2.10, 6.05, 0.012) { material PanGiallo }
+        object PanBentSlab(r, lo3, turn - 9, 0.60, 1.60, 0.012) { material PanBreccia }
+        object PanBentSlab(r, lo3, turn - 9, 7.45, 9.10, 0.012) { material PanBreccia }
+    }
+}
+
+// The great cornice carried round inside the apse, about the apse's own axis toward +Z.
+primitive PanApseCornice(west) -> intersection {
+    return intersection {
+        union {
+            lathe {
+                path { move to 4.6, 10.60  line to 4.46, 10.60  line to 4.46, 11.0  line to 4.42, 11.02
+                       line to 4.42, 11.36  line to 4.36, 11.42  line to 4.6, 11.42  close }
+                material PanWhite
+            }
+            lathe {
+                path { move to 4.6, 11.42  line to 4.46, 11.42  line to 4.46, 12.14  line to 4.6, 12.14  close }
+                material PanPorphyry
+            }
+            lathe {
+                path { move to 4.6, 12.14  line to 4.40, 12.14  line to 4.30, 12.26  line to 4.30, 12.44
+                       line to 4.20, 12.50  line to 3.98, 12.68  line to 3.98, 12.84  line to 3.84, 13.0
+                       line to 3.84, 13.05  line to 4.6, 13.05  close }
+                material PanWhite
+            }
+        }
+        object ColBlock(west == 1 ? -5 : 0, 5, 10, 14, 0, 5)
+    }
+}
+
+// The wall the doors hang in, 1.78 m thick across the end of the passage, its opening 5.96 by 11.73.
+primitive PanDoorWall(open) -> difference {
+    return difference {
+        object ColBlock(-4.10, 4.10, -0.2, 17.3, 26.5, 28.28) { material PanPlaster }
+        object ColBlock(-2.98, 2.98, 0, 11.73, 26, 29) { material PanWhite }
+        object ColBlock(-9, 0, -1, 20, 20, 30) { translate Y open == 1 ? 0 : 100  material PanWhite }
+    }
+}
+
+// The door's marble frame, on the side toward -Z of a wall at z = 0.
+primitive PanDoorFrame() -> group {
+    return group {
+        for side in [0, 1] {
+            k = 2 * side - 1
+            object ColBlock(k * 3.30 - 0.32, k * 3.30 + 0.32, 0, 12.30, -0.10, 0)
+            object ColBlock(k * 3.42 - 0.14, k * 3.42 + 0.14, 0, 12.42, -0.16, 0)
+        }
+        object ColBlock(-2.98, 2.98, 11.73, 12.30, -0.10, 0)
+        object ColBlock(-3.28, 3.28, 12.18, 12.42, -0.16, 0)
+        material PanWhite
+    }
+}
+
+// One leaf of the doors, hung at x = 0 and reaching along +X: 2.42 m by 9.55, plated in bronze, two panels and
+// three small ones between rows of studs.
+primitive PanDoorLeaf(bronze) -> group {
+    return group {
+        object ColBlock(0, 2.42, 0.04, 9.55, -0.07, 0.07)
+        for face in [0, 1] {
+            group {
+                object ColBlock(0.36, 2.06, 0.55, 1.15, 0.07, 0.10)
+                object ColBlock(0.36, 2.06, 1.75, 5.05, 0.07, 0.10)
+                object ColBlock(0.36, 2.06, 5.65, 8.05, 0.07, 0.10)
+                object ColBlock(0.36, 2.06, 8.60, 9.10, 0.07, 0.10)
+                object ColBlock(0.50, 1.92, 1.89, 4.91, 0.10, 0.115)
+                object ColBlock(0.50, 1.92, 5.79, 7.91, 0.10, 0.115)
+                for y in list(0.28, 1.45, 5.35, 8.33, 9.33) {
+                    for k in [0, 5] {
+                        sphere { scale [0.055, 0.055, 0.03]  translate [0.18 + 0.412 * k, y, 0.07] }
+                    }
+                }
+                for k in [0, 14] {
+                    sphere { scale [0.055, 0.055, 0.03]  translate [0.18, 0.75 + 0.60 * k, 0.07] }
+                    sphere { scale [0.055, 0.055, 0.03]  translate [2.24, 0.75 + 0.60 * k, 0.07] }
+                }
+                scale [1, 1, face == 1 ? 1 : -1]
+            }
+        }
+        material bronze
+    }
+}
+
+// The bronze doors in their opening, `ajar` degrees open, inward: their posts, lintel and the grille over them.
+primitive PanDoors(bronze, ajar) -> group {
+    return group {
+        for side in [0, 1] {
+            k = 2 * side - 1
+            object ColBlock(k * 2.71 - 0.27, k * 2.71 + 0.27, 0, 9.62, 27.10, 27.50) { material bronze }
+            for f in [0, 3] {
+                cylinder { min Y 0.5  max Y 9.1  scale [0.045, 1, 0.045]
+                           translate [k * 2.71 - 0.165 + 0.11 * f, 0, 27.10]  material bronze }
+            }
+            object ColBlock(k * 2.71 - 0.30, k * 2.71 + 0.30, 0, 0.45, 27.04, 27.56) { material bronze }
+            object ColBlock(k * 2.71 - 0.30, k * 2.71 + 0.30, 9.15, 9.62, 27.04, 27.56) { material bronze }
+            object PanDoorLeaf(bronze) {
+                rotate Y side == 1 ? 180 - ajar : ajar
+                translate [k * 2.43, 0, 27.25]
+            }
+        }
+        group {
+            object ColBlock(-2.98, 2.98, 9.62, 9.82, 27.02, 27.58)
+            object ColBlock(-2.98, 2.98, 9.82, 9.94, 26.94, 27.66)
+            object ColBlock(-2.98, 2.98, 11.61, 11.73, 27.10, 27.50)
+            for k in [0, 8] {
+                object ColBlock(-2.98 + 0.7225 * k, -2.80 + 0.7225 * k, 9.94, 11.61, 27.20, 27.40)
+            }
+            for m in [0, 4] { object ColBlock(-2.98, 2.98, 10.17 + 0.29 * m, 10.21 + 0.29 * m, 27.27, 27.33) }
+            for m in [0, 24] { object ColBlock(-2.98 + 0.24 * m, -2.94 + 0.24 * m, 9.94, 11.61, 27.27, 27.33) }
+            material bronze
+        }
+    }
+}
+
+// The passage from the door into the room: its paving, and panels on its walls.
+primitive PanPassage(open) -> group {
+    return group {
+        object ColBlock(open == 1 ? 0 : -4.03, 4.03, -0.1, 0.0004, 21.0, 26.5) { material PanPolishedWhite }
+        object ColBlock(open == 1 ? 0 : -2.98, 2.98, -0.1, 0.02, 26.5, 28.28) { material PanPolishedGray }
+        for side in [open, 1] {
+            k = 2 * side - 1
+            group {
+                object ColBlock(-2.6, 2.6, 0, 0.42, -0.06, 0.05) { material PanWhite }
+                object ColBlock(-2.6, 2.6, 12.60, 12.80, -0.10, 0.05) { material PanWhite }
+                object ColBlock(-2.6, 2.6, 12.80, 13.05, -0.22, 0.05) { material PanWhite }
+                object PanFlatPanel(-2.2, 2.2, 0.80, 2.60, PanGiallo)
+                object PanFlatPanel(-2.2, 2.2, 3.00, 7.80, PanBreccia)
+                object PanFlatPanel(-2.2, 2.2, 8.20, 12.20, PanGiallo)
+                rotate Y k * 90
+                translate [k * 4.03, 0, 23.88]
+            }
+        }
+        if (open == 0) { object PanDoorFrame() { translate Z 26.5 } }
+    }
+}
+
+// The bronze that still lines the foot of the eye.
+primitive PanEyeRim() -> lathe {
+    return lathe {
+        path { move to 4.46, 43.02  line to 4.36, 43.02  line to 4.30, 43.10  line to 4.30, 43.22
+               line to 4.36, 43.26  line to 4.36, 43.40  curve 4.28, 43.44, 4.28, 43.54 to 4.36, 43.58
+               line to 4.36, 43.82  line to 4.30, 43.86  line to 4.30, 43.94
+               line to 4.46, 43.96  close }
+        material PanBronze
+    }
+}
+
+// What stands in and before the recesses, the apse and the door, all but the doors.
+primitive PanRecesses(open) -> group {
+    return group {
+        for n in [1, 7] {
+            if (n != 4 && PanShown(45 * n, open) == 1) {
+                if (n == 2 || n == 6) {
+                    group {
+                        object PanRoundWalls(4.49, PanGiallo, 25, 1) { translate Z 21.28 }
+                        object PanPaving(4.49, 0.0004) { translate Z 21.28 }
+                        rotate Y 45 * n
+                    }
+                } else {
+                    object PanSquareWalls(PanPavonazzetto) { rotate Y 45 * n }
+                }
+            }
+        }
+        group {
+            object PanRoundWalls(4.52, PanGiallo, 25, 1 - open) { scale [1, 1, -1] }
+            object PanApseCornice(1 - open) { scale [1, 1, -1] }
+            object PanPaving(4.52, 0.0004)
+            translate Z -21.24
+        }
+        object PanDoorWall(open)
+        object PanPassage(open)
+    }
+}
+
+// -- Outside -----------------------------------------------------------------------------------------------------
+
+// The drum's brick, laid round it: courses 4.3 cm of brick and 1.7 of mortar, patched, stained and bleached.
+PanRotundaBrick = material {
+    pigment layer {
+        bozo with seed 31 {
+            [0, [0.10, 0.09, 0.08, 0.6], 0.34, [0.12, 0.11, 0.10, 0], 0.70, [0.70, 0.66, 0.58, 0],
+             1, [0.70, 0.66, 0.58, 0.55]]
+            scale [1.6, 4.5, 1.6]
+        },
+        granite with seed 32 {
+            [0, [0.24, 0.16, 0.11, 0.5], 0.40, [0.26, 0.17, 0.11, 0.1], 0.55, [0.64, 0.50, 0.38, 0.1],
+             1, [0.64, 0.50, 0.38, 0.5]]
+            scale [4.5, 2.2, 4.5]
+        },
+        planks {
+            plank size [0.30, 0.060, 1000]  seam size 0.015
+            warp { X { 28 * atan2(x, z) } Y { y } Z { 0 } }
+            [0, [0.30, 0.27, 0.24], 0.5, [0.37, 0.24, 0.16], 0.7, [0.50, 0.35, 0.25], 0.9, [0.54, 0.43, 0.34],
+             1, [0.44, 0.39, 0.35]]
+        }
+    }
+    normal granite { depth 0.08  scale 1.2 }
+    specular 0.02  shininess 4
+}
+
+// The relieving arches that carry each storey over the hollows in it, as they show in its face: two rings of brick
+// on end, `s` meters from the middle to the inner one, and lesser ones between.
+PanGreatRing = path {
+    move to -5.45, 0  curve -5.45, 3.01, -3.01, 5.45 to 0, 5.45  curve 3.01, 5.45, 5.45, 3.01 to 5.45, 0
+    line to 4.20, 0  curve 4.20, 2.32, 2.32, 4.20 to 0, 4.20  curve -2.32, 4.20, -4.20, 2.32 to -4.20, 0  close
+}
+PanGreatJoint = path {
+    move to -4.86, 0  curve -4.86, 2.684, -2.684, 4.86 to 0, 4.86
+    curve 2.684, 4.86, 4.86, 2.684 to 4.86, 0
+    line to 4.78, 0  curve 4.78, 2.64, 2.64, 4.78 to 0, 4.78  curve -2.64, 4.78, -4.78, 2.64 to -4.78, 0  close
+}
+PanSmallRing = path {
+    move to -1.75, 0  curve -1.75, 0.966, -0.966, 1.75 to 0, 1.75  curve 0.966, 1.75, 1.75, 0.966 to 1.75, 0
+    line to 1.15, 0  curve 1.15, 0.635, 0.635, 1.15 to 0, 1.15  curve -0.635, 1.15, -1.15, 0.635 to -1.15, 0  close
+}
+PanBrickArches = material PanRotundaBrick {
+    decal { path PanGreatRing  color [0.36, 0.22, 0.14, 0.75]  cylindrical
+            min radius 27  max radius 29  translate Y 15.1  rotate Y -45 }
+    decal { path PanGreatJoint  color [0.55, 0.47, 0.38, 0.8]  cylindrical
+            min radius 27  max radius 29  translate Y 15.1  rotate Y -45 }
+    decal { path PanGreatRing  color [0.36, 0.22, 0.14, 0.75]  cylindrical
+            min radius 27  max radius 29  translate Y 15.1  rotate Y 0 }
+    decal { path PanGreatJoint  color [0.55, 0.47, 0.38, 0.8]  cylindrical
+            min radius 27  max radius 29  translate Y 15.1  rotate Y 0 }
+    decal { path PanGreatRing  color [0.36, 0.22, 0.14, 0.75]  cylindrical
+            min radius 27  max radius 29  translate Y 15.1  rotate Y 45 }
+    decal { path PanGreatJoint  color [0.55, 0.47, 0.38, 0.8]  cylindrical
+            min radius 27  max radius 29  translate Y 15.1  rotate Y 45 }
+    decal { path PanGreatRing  color [0.36, 0.22, 0.14, 0.75]  cylindrical
+            min radius 27  max radius 29  translate Y 15.1  rotate Y 90 }
+    decal { path PanGreatJoint  color [0.55, 0.47, 0.38, 0.8]  cylindrical
+            min radius 27  max radius 29  translate Y 15.1  rotate Y 90 }
+    decal { path PanGreatRing  color [0.36, 0.22, 0.14, 0.75]  cylindrical
+            min radius 27  max radius 29  translate Y 15.1  rotate Y 135 }
+    decal { path PanGreatJoint  color [0.55, 0.47, 0.38, 0.8]  cylindrical
+            min radius 27  max radius 29  translate Y 15.1  rotate Y 135 }
+    decal { path PanGreatRing  color [0.36, 0.22, 0.14, 0.75]  cylindrical
+            min radius 27  max radius 29  translate Y 15.1  rotate Y 180 }
+    decal { path PanGreatJoint  color [0.55, 0.47, 0.38, 0.8]  cylindrical
+            min radius 27  max radius 29  translate Y 15.1  rotate Y 180 }
+    decal { path PanGreatRing  color [0.36, 0.22, 0.14, 0.75]  cylindrical
+            min radius 27  max radius 29  translate Y 15.1  rotate Y 225 }
+    decal { path PanGreatJoint  color [0.55, 0.47, 0.38, 0.8]  cylindrical
+            min radius 27  max radius 29  translate Y 15.1  rotate Y 225 }
+    decal { path PanGreatRing  color [0.36, 0.22, 0.14, 0.75]  cylindrical
+            min radius 27  max radius 29  translate Y 24.0  rotate Y -45 }
+    decal { path PanGreatJoint  color [0.55, 0.47, 0.38, 0.8]  cylindrical
+            min radius 27  max radius 29  translate Y 24.0  rotate Y -45 }
+    decal { path PanGreatRing  color [0.36, 0.22, 0.14, 0.75]  cylindrical
+            min radius 27  max radius 29  translate Y 24.0  rotate Y 0 }
+    decal { path PanGreatJoint  color [0.55, 0.47, 0.38, 0.8]  cylindrical
+            min radius 27  max radius 29  translate Y 24.0  rotate Y 0 }
+    decal { path PanGreatRing  color [0.36, 0.22, 0.14, 0.75]  cylindrical
+            min radius 27  max radius 29  translate Y 24.0  rotate Y 45 }
+    decal { path PanGreatJoint  color [0.55, 0.47, 0.38, 0.8]  cylindrical
+            min radius 27  max radius 29  translate Y 24.0  rotate Y 45 }
+    decal { path PanGreatRing  color [0.36, 0.22, 0.14, 0.75]  cylindrical
+            min radius 27  max radius 29  translate Y 24.0  rotate Y 90 }
+    decal { path PanGreatJoint  color [0.55, 0.47, 0.38, 0.8]  cylindrical
+            min radius 27  max radius 29  translate Y 24.0  rotate Y 90 }
+    decal { path PanGreatRing  color [0.36, 0.22, 0.14, 0.75]  cylindrical
+            min radius 27  max radius 29  translate Y 24.0  rotate Y 135 }
+    decal { path PanGreatJoint  color [0.55, 0.47, 0.38, 0.8]  cylindrical
+            min radius 27  max radius 29  translate Y 24.0  rotate Y 135 }
+    decal { path PanGreatRing  color [0.36, 0.22, 0.14, 0.75]  cylindrical
+            min radius 27  max radius 29  translate Y 24.0  rotate Y 180 }
+    decal { path PanGreatJoint  color [0.55, 0.47, 0.38, 0.8]  cylindrical
+            min radius 27  max radius 29  translate Y 24.0  rotate Y 180 }
+    decal { path PanGreatRing  color [0.36, 0.22, 0.14, 0.75]  cylindrical
+            min radius 27  max radius 29  translate Y 24.0  rotate Y 225 }
+    decal { path PanGreatJoint  color [0.55, 0.47, 0.38, 0.8]  cylindrical
+            min radius 27  max radius 29  translate Y 24.0  rotate Y 225 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 4.0  rotate Y -67.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 4.0  rotate Y -22.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 4.0  rotate Y 22.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 4.0  rotate Y 67.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 4.0  rotate Y 112.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 4.0  rotate Y 157.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 4.0  rotate Y 202.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 4.0  rotate Y 247.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 15.6  rotate Y -67.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 15.6  rotate Y -22.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 15.6  rotate Y 22.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 15.6  rotate Y 67.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 15.6  rotate Y 112.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 15.6  rotate Y 157.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 15.6  rotate Y 202.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 15.6  rotate Y 247.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 25.2  rotate Y -67.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 25.2  rotate Y -22.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 25.2  rotate Y 22.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 25.2  rotate Y 67.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 25.2  rotate Y 112.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 25.2  rotate Y 157.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 25.2  rotate Y 202.5 }
+    decal { path PanSmallRing  color [0.36, 0.22, 0.14, 0.7]  cylindrical
+            min radius 27  max radius 29  translate Y 25.2  rotate Y 247.5 }
+}
+
+// The stucco and marble it wore: white, drawn as blocks.
+PanRotundaStucco = material {
+    pigment layer {
+        bozo with seed 31 {
+            [0, [0.40, 0.36, 0.30, 0.35], 0.3, [0.4, 0.36, 0.3, 0], 1, [0.4, 0.36, 0.3, 0]]
+            scale [1.6, 4.5, 1.6]
+        },
+        planks {
+            plank size [1.76, 0.88, 1000]  seam size 0.035
+            warp { X { 28 * atan2(x, z) } Y { y } Z { 0 } }
+            [0, [0.50, 0.47, 0.42], 0.5, [0.74, 0.71, 0.65], 0.75, [0.79, 0.76, 0.70], 1, [0.76, 0.73, 0.67]]
+        }
+    }
+    specular 0.04  shininess 10
+}
+PanGildedTile = material {
+    metal 'gold'
+    roughness 0.32
+    normal planks {
+        plank size [0.62, 0.42, 1000]  seam size 0.05
+        warp { X { 20 * atan2(x, z) } Y { y } Z { 0 } }
+        depth 0.5
+    }
+}
+
+// One of the drum's three cornices: `r` out at its wall, its top at `y`, in marble on brackets.
+primitive PanRotundaCornice(r, y, open, stone) -> difference {
+    return difference {
+        lathe {
+            path {
+                move to r - 1, y - 0.95  line to r + 0.06, y - 0.95  line to r + 0.06, y - 0.80
+                line to r + 0.14, y - 0.74  line to r + 0.14, y - 0.60  line to r + 0.10, y - 0.58
+                line to r + 0.10, y - 0.32  line to r + 0.72, y - 0.32  line to r + 0.72, y - 0.18
+                line to r + 0.76, y - 0.16  curve r + 0.80, y - 0.08, r + 0.92, y - 0.10 to r + 0.94, y - 0.02
+                line to r + 0.94, y  line to r - 1, y + 0.10  close
+            }
+        }
+        object ColBox(-15.2, 15.2, 0, 32, 20, 34)
+        object ColBlock(-40, 0, 0, 40, -40, 40) { translate Y open == 1 ? 0 : 100 }
+        material stone
+    }
+}
+primitive PanConsoles(r, y, open, stone) -> group {
+    return group {
+        for k in [0, 179] {
+            b = 2 * k + 1
+            if (PanShown(b, open) == 1 && (cos(b degrees) < 0 || abs(sin(b degrees)) > 0.55)) {
+                object ColBlock(-0.13, 0.13, y - 0.56, y - 0.32, r - 0.1, r + 0.62) { rotate Y b }
+            }
+        }
+        material stone
+    }
+}
+
+// -- The porch ---------------------------------------------------------------------------------------------------
+
+PanRoseGranite = material {
+    pigment granite with seed 41 {
+        [0, [0.30, 0.20, 0.17], 0.4, [0.46, 0.33, 0.28], 0.6, [0.54, 0.41, 0.35], 1, [0.36, 0.26, 0.22]]
+        scale 0.35
+    }
+    specular 0.18  shininess 30
+}
+PanSkyGranite = material {
+    pigment granite with seed 42 {
+        [0, [0.26, 0.26, 0.26], 0.4, [0.41, 0.41, 0.40], 0.6, [0.50, 0.50, 0.48], 1, [0.31, 0.31, 0.31]]
+        scale 0.35
+    }
+    specular 0.18  shininess 30
+}
+// Pentelic marble, nineteen centuries out of doors.
+PanOldMarble = material {
+    pigment layer {
+        bozo with seed 43 {
+            [0, [0.13, 0.12, 0.11, 0.75], 0.36, [0.16, 0.15, 0.13, 0.15],
+             0.5, [0.2, 0.2, 0.2, 0], 1, [0.2, 0.2, 0.2, 0]]
+            scale [0.9, 2.2, 0.9]
+        },
+        granite with seed 44 { [0, [0.40, 0.36, 0.30], 0.5, [0.62, 0.57, 0.48], 1, [0.70, 0.65, 0.56]]  scale 2 }
+    }
+    specular 0.05  shininess 10
+}
+
+// A column of the porch, 14.29 m: an unfluted shaft of one stone, 1.462 across at the foot and 1.275 at the top.
+primitive PanPorchColumn(stone, trim) -> group {
+    return group {
+        object PanBase() { scale 1.317  material trim }
+        lathe {
+            path {
+                move to 0, 0.68  line to 0.731, 0.68  curve 0.731, 4.8, 0.715, 9.0 to 0.638, 12.60
+                line to 0.68, 12.62  line to 0.68, 12.69  line to 0, 12.69
+            }
+            material stone
+        }
+        object PanCapital() { scale 1.322  translate Y 12.69  material trim }
+    }
+}
+
+// A length of the porch's entablature along X, `x0` to `x1`, its faces `w` either side of z = 0: architrave and
+// frieze to 2.05, the cornice on the +Z side alone.
+primitive PanBeam(x0, x1, w) -> group {
+    return group {
+        object ColBlock(x0, x1, 0, 0.36, -w, w)
+        object ColBlock(x0, x1, 0.36, 0.74, -w - 0.04, w + 0.04)
+        object ColBlock(x0, x1, 0.74, 0.98, -w - 0.08, w + 0.08)
+        object ColBlock(x0, x1, 0.98, 1.08, -w - 0.16, w + 0.16)
+        object ColBlock(x0, x1, 1.08, 2.05, -w - 0.02, w + 0.02)
+    }
+}
+primitive PanBeamCornice(x0, x1, w) -> group {
+    return group {
+        object ColBlock(x0, x1, 2.05, 2.22, -w, w + 0.10)
+        object ColBlock(x0, x1, 2.22, 2.42, -w, w + 0.24)
+        object ColBlock(x0, x1, 2.42, 2.66, -w, w + 0.28)
+        object ColBlock(x0, x1, 2.66, 2.92, -w, w + 1.00)
+        object ColBlock(x0, x1, 2.92, 3.18, -w, w + 1.16)
+    }
+}
+
+// The slope of both gables, rise over run.
+PanPitch = 0.4286
+// A gable's tympanum and its raking cornice, about x = 0, its foot at y = 0, `half` to a side at the wall's face;
+// drawn toward +Z from its own plane.
+primitive PanGreatGable(half, deep, back, stone) -> group {
+    h = half * PanPitch
+    return group {
+        extrusion {
+            path { move to -half, 0  line to half, 0  line to 0, h  close }
+            min Y 0  max Y back
+            rotate X -90
+        }
+        for side in [0, 1] {
+            k = 2 * side - 1
+            group {
+                extrusion {
+                    path { move to 0, h - 0.40  line to half + 1.3, h - 0.40 - (half + 1.3) * PanPitch
+                           line to half + 1.3, h + 0.02 - (half + 1.3) * PanPitch  line to 0, h + 0.02  close }
+                    min Y -0.30  max Y back
+                    rotate X -90  scale [k, 1, 1]
+                }
+                extrusion {
+                    path { move to 0, h  line to half + 1.3, h - (half + 1.3) * PanPitch
+                           line to half + 1.3, h + 0.52 - (half + 1.3) * PanPitch  line to 0, h + 0.52  close }
+                    min Y -deep  max Y back
+                    rotate X -90  scale [k, 1, 1]
+                }
+                n = floor(half / 0.95)
+                for m in [0, n] {
+                    object ColBlock(-0.14, 0.14, -0.40, 0, -0.1, deep - 0.18) {
+                        translate [k * (0.6 + 0.95 * m), h - (0.6 + 0.95 * m) * PanPitch, 0]
+                    }
+                }
+            }
+        }
+        material stone
+    }
+}
+
+// What a cut shows: the builders changed the rubble in their concrete as they rose, travertine and tufa at the
+// foot, then tufa and brick, brick alone, tufa and light volcanic slag round the eye (Lancaster).
+PanConcrete = material {
+    pigment layer {
+        crackle with seed 61 {
+            [0, [0.60, 0.57, 0.52, 0.7], 0.05, [0.60, 0.57, 0.52, 0.4],
+             0.12, [0.6, 0.6, 0.6, 0], 1, [0.6, 0.6, 0.6, 0]]
+            scale 0.30
+        },
+        granite with seed 62 {
+            [0, [0.2, 0.2, 0.2, 0.3], 0.5, [0.5, 0.5, 0.5, 0], 1, [0.9, 0.9, 0.9, 0.3]]
+            scale 0.4
+        },
+        linear Y gradient {
+            [0, [0.62, 0.58, 0.48], 0.27, [0.62, 0.58, 0.48], 0.28, [0.55, 0.43, 0.33],
+             0.48, [0.55, 0.43, 0.33], 0.49, [0.56, 0.33, 0.23], 0.68, [0.56, 0.33, 0.23],
+             0.69, [0.50, 0.42, 0.34], 0.85, [0.50, 0.42, 0.34],
+             0.86, [0.34, 0.32, 0.31], 1, [0.34, 0.32, 0.31]]
+            scale 45.2
+        }
+    }
+    specular 0
+}
+
+// The brick of the block, laid square, and its stucco.
+PanBlockBrick = material {
+    pigment layer {
+        bozo with seed 31 {
+            [0, [0.10, 0.09, 0.08, 0.6], 0.34, [0.12, 0.11, 0.10, 0], 0.70, [0.70, 0.66, 0.58, 0],
+             1, [0.70, 0.66, 0.58, 0.55]]
+            scale [1.6, 4.5, 1.6]
+        },
+        granite with seed 32 {
+            [0, [0.24, 0.16, 0.11, 0.5], 0.40, [0.26, 0.17, 0.11, 0.1], 0.55, [0.64, 0.50, 0.38, 0.1],
+             1, [0.64, 0.50, 0.38, 0.5]]
+            scale [4.5, 2.2, 4.5]
+        },
+        planks {
+            plank size [0.30, 0.060, 1000]  seam size 0.015
+            warp { X { x + z } Y { y } Z { 0 } }
+            [0, [0.30, 0.27, 0.24], 0.5, [0.37, 0.24, 0.16], 0.7, [0.50, 0.35, 0.25], 0.9, [0.54, 0.43, 0.34],
+             1, [0.44, 0.39, 0.35]]
+        }
+    }
+    normal granite { depth 0.08  scale 1.2 }
+    specular 0.02  shininess 4
+}
+PanBlockStucco = material {
+    pigment planks {
+        plank size [1.76, 0.88, 1000]  seam size 0.035
+        warp { X { x + z } Y { y } Z { 0 } }
+        [0, [0.50, 0.47, 0.42], 0.5, [0.74, 0.71, 0.65], 0.75, [0.79, 0.76, 0.70], 1, [0.76, 0.73, 0.67]]
+    }
+    specular 0.04  shininess 10
+}
+PanDullTile = material {
+    pigment layer {
+        bozo with seed 51 {
+            [0, [0.16, 0.14, 0.12, 0.6], 0.5, [0.2, 0.2, 0.2, 0], 1, [0.6, 0.55, 0.45, 0.3]]
+            scale 2
+        },
+        planks {
+            plank size [0.45, 1000, 0.42]  seam size 0.05
+            [0, [0.16, 0.12, 0.09], 0.5, [0.38, 0.26, 0.19], 0.8, [0.46, 0.33, 0.25], 1, [0.52, 0.42, 0.33]]
+        }
+    }
+    specular 0.03  shininess 6
+}
+PanFlatGilt = material {
+    metal 'gold'
+    roughness 0.32
+    normal planks { plank size [0.62, 1000, 0.55]  seam size 0.05  depth 0.5 }
+}
+
+// A round niche in the block's front, 5.80 across, under a half dome.
+primitive PanFrontNiche() -> union {
+    return union {
+        cylinder { min Y 0  max Y 9.6  scale [2.90, 1, 2.90]  translate Z 32.95 }
+        sphere { scale 2.90  translate [0, 9.6, 32.95] }
+        material PanPlaster
+    }
+}
+
+// The block between drum and porch: its middle passage vaulted, a round niche either side of it, its stairwells
+// in the thick of it.
+primitive PanBlock(brick, open) -> difference {
+    return difference {
+        object ColBlock(-16.77, 16.77, -0.2, 30.60, 16, 32.95) { material brick }
+        cylinder { min Y -1  max Y 40  scale [27.5, 1, 27.5]  material brick }
+        object ColArchway(11.4, 11.6, 20, 34) { rotate Y -90  material PanPlaster }
+        object PanFrontNiche() { translate X 11.47 }
+        object PanFrontNiche() { translate X -11.47 }
+        // The stairwells.
+        object ColBlock(8.2, 12.6, 0, 29, 27.8, 29.9) { material PanPlaster }
+        object ColBlock(-12.6, -8.2, 0, 29, 27.8, 29.9) { material PanPlaster }
+        object ColBlock(-40, 0, -5, 40, 10, 40) { translate Y open == 1 ? 0 : 100  material PanConcrete }
+    }
+}
+
+// The drum, the dome and the block, cut open or not: the lining, attic, roof and brick are the age's.
+primitive PanCut(open, brick, attic, roof, plaster, apse, block) -> group {
+    return group {
+        difference {
+            object PanDrum(brick, PanVerde, attic, plaster, apse)
+            object ColBlock(-40, 0, -5, 60, -40, 40) { translate Y open == 1 ? 0 : 100  material PanConcrete }
+        }
+        difference {
+            object PanDome(roof, plaster)
+            object ColBlock(-40, 0, -5, 60, -40, 40) { translate Y open == 1 ? 0 : 100  material PanConcrete }
+        }
+        object PanBlock(block, open)
+    }
+}
+
+// The inside that both ages share.
+primitive PanInside(open) -> group {
+    return group {
+        object PanGreatOrder(open)
+        object PanFloor(open)
+        object PanRecesses(open)
+        if (open == 0) { object PanEyeRim() }
+    }
+}
+
+primitive PanBlockRoof(open) -> difference {
+    return difference {
+        extrusion {
+            path { move to -17.6, 30.60  line to 17.6, 30.60  line to 17.6, 30.72  line to 0, 33.2
+                   line to -17.6, 30.72  close }
+            min Y -33.7  max Y -18  rotate X -90
+        }
+        cylinder { min Y 28  max Y 36  scale [25.4, 1, 25.4] }
+        object ColBlock(-40, 0, -5, 40, 10, 40) { translate Y open == 1 ? 0 : 100 }
+    }
+}
+
+// Everything on the block: the marble its foot is faced with, its pilasters, cornices, second gable and roof.
+primitive PanBlockTrim(open, stone, tile) -> group {
+    return group {
+        for which in [open, 1] {
+            side = 2 * which - 1
+            // The pilasters that answer the porch's columns.
+            for x in list(6.96, 15.98) {
+                object ColBlock(side * x - 0.70, side * x + 0.70, 0, 14.29, 32.9, 34.45)
+                object PanPilaster(stone, stone) {
+                    scale [1.30, 1.3558, 1.30]  rotate Y 180  translate [side * x, 0, 34.45] }
+                object PanBeam(-0.79, 0.79, 0.66) { rotate Y 90  translate [side * x, 14.29, 33.7] }
+            }
+            // Between niche and pilaster: a band of garlands, and moldings.
+            object ColBlock(side * 11.47 - 3.85, side * 11.47 + 3.85, 13.7, 14.29, 32.9, 33.10)
+            object ColBlock(side * 8.15 - 0.5, side * 8.15 + 0.5, 0, 14.29, 32.9, 33.02)
+            object ColBlock(side * 14.80 - 0.5, side * 14.80 + 0.5, 0, 14.29, 32.9, 33.02)
+            object ColBlock(side * 8.15 - 0.5, side * 8.15 + 0.5, 8.2, 8.45, 32.9, 33.12)
+            object ColBlock(side * 14.80 - 0.5, side * 14.80 + 0.5, 8.2, 8.45, 32.9, 33.12)
+            // The cornices along the block's side.
+            for y in list(12.61, 22.03, 30.65) {
+                object ColBlock(16.7, 16.90, y - 0.95, y - 0.6, 22, 32.95) { scale [side, 1, 1] }
+                object ColBlock(16.7, 17.50, y - 0.32, y - 0.17, 22, 33.6) { scale [side, 1, 1] }
+                object ColBlock(16.7, 17.72, y - 0.17, y, 22, 33.8) { scale [side, 1, 1] }
+                for m in [0, 9] {
+                    object ColBlock(16.7, 17.36, y - 0.56, y - 0.32, 22.6 + 1.05 * m, 22.86 + 1.05 * m) {
+                        scale [side, 1, 1] }
+                }
+            }
+        }
+        lo = open == 1 ? 0 : -16.77
+        object ColBlock(lo, 17.50, 30.33, 30.48, 32.9, 33.6)
+        object ColBlock(lo * 1.056, 17.72, 30.48, 30.65, 32.9, 33.8)
+        object ColBlock(lo, 16.90, 29.70, 30.05, 32.9, 33.05)
+        for m in [0, 16] {
+            object ColBlock(0.8 + m - 0.13, 0.8 + m + 0.13, 30.09, 30.33, 32.9, 33.5)
+            if (open == 0) { object ColBlock(-0.8 - m - 0.13, -0.8 - m + 0.13, 30.09, 30.33, 32.9, 33.5) }
+        }
+        material stone
+        // The roof, low, from the block's ridge.
+        object PanBlockRoof(open) { material tile }
+    }
+}
+// The second gable, on the block's face above the porch's roof.
+primitive PanSecondGable(stone) -> group {
+    return group {
+        object ColBlock(-16.3, 16.3, 21.3, 21.6, 32.9, 33.35)
+        object PanGreatGable(13.9, 0.55, 0.05, stone) { translate [0, 22.03, 33.02] }
+        material stone
+    }
+}
+
+// The bronze letters of the porch's frieze, 0.70 m tall.
+primitive PanInscription() -> extrusion {
+    return extrusion {
+        path { text { text 'M·AGRIPPA·L·F·COS·TERTIVM·FECIT'  font 'Merriweather'
+            layout { horizontal position center } } }
+        min Y 0  max Y 0.03
+        scale [1.0, 1, 1.0]
+        rotate X -90
+        rotate Y 180
+    }
+}
+
+// The porch: sixteen columns in three rows, the entablature and gable they carry, its roof and the trusses
+// under it.
+primitive PanPorch(open, first, stone, tile, timber, letters) -> group {
+    west = open == 1 ? 0 : 1
+    return group {
+        // The front row; the corner toward the east was made good in the seventeenth century, in rose.
+        for x in list(2.34, 6.96, 11.47, 15.98) {
+            object PanPorchColumn(first == 0 && x > 15 ? PanRoseGranite : PanSkyGranite, stone) {
+                translate [x, 0, 47.2] }
+            if (west == 1) { object PanPorchColumn(PanSkyGranite, stone) { translate [-x, 0, 47.2] } }
+        }
+        for z in list(42.67, 38.2) {
+            for x in list(6.96, 15.98) {
+                object PanPorchColumn(PanRoseGranite, stone) { translate [x, 0, z] }
+                if (west == 1) { object PanPorchColumn(PanRoseGranite, stone) { translate [-x, 0, z] } }
+            }
+        }
+        // The entablature round the front and sides, and the beams over the inner rows.
+        group {
+            object PanBeam(west == 1 ? -16.64 : 0, 16.64, 0.66) { translate [0, 14.29, 47.2] }
+            object PanBeamCornice(west == 1 ? -17.80 : 0, 17.80, 0.66) { translate [0, 14.29, 47.2] }
+            object PanBeam(-46.54, -34.4, 0.66) { rotate Y 90  translate [15.98, 14.29, 0] }
+            object PanBeamCornice(-48.0, -33.0, 0.66) { rotate Y 90  translate [15.98, 14.29, 0] }
+            object PanBeam(-46.54, -34.4, 0.60) { rotate Y 90  translate [6.96, 14.29, 0] }
+            if (west == 1) {
+                object PanBeam(34.4, 46.54, 0.66) { rotate Y -90  translate [-15.98, 14.29, 0] }
+                object PanBeamCornice(33.0, 48.0, 0.66) { rotate Y -90  translate [-15.98, 14.29, 0] }
+                object PanBeam(34.4, 46.54, 0.60) { rotate Y -90  translate [-6.96, 14.29, 0] }
+            }
+            for m in [0, 18] {
+                object ColBlock(0.45 + 0.94 * m - 0.14, 0.45 + 0.94 * m + 0.14, 16.68, 16.95, 47.9, 48.66)
+                if (west == 1) {
+                    object ColBlock(-0.45 - 0.94 * m - 0.14, -0.45 - 0.94 * m + 0.14, 16.68, 16.95, 47.9, 48.66)
+                }
+            }
+            for m in [0, 14] {
+                object ColBlock(16.6, 17.46, 16.68, 16.95, 33.6 + 0.98 * m, 33.88 + 0.98 * m)
+                if (west == 1) {
+                    object ColBlock(-17.46, -16.6, 16.68, 16.95, 33.6 + 0.98 * m, 33.88 + 0.98 * m)
+                }
+            }
+            material stone
+        }
+        if (west == 1) {
+            object PanInscription() { translate [0, 15.55, 47.88]  material letters }
+            object PanGreatGable(16.30, 1.10, 0.9, stone) { translate [0, 17.47, 47.84] }
+        }
+        // The roof's two slopes.
+        for which in [1 - west, 1] {
+            k = 2 * which - 1
+            extrusion {
+                path { move to 0, 24.60  line to 17.85, 16.95  line to 17.85, 17.45  line to 0, 25.10  close }
+                min Y -48.7  max Y -32.9
+                rotate X -90  scale [k, 1, 1]
+                material tile
+            }
+        }
+        // Trusses over the nave and half ones over the aisles.
+        group {
+            for z in list(35.4, 38.2, 40.4, 42.67, 44.9) {
+                object ColBlock(west == 1 ? -6.96 : 0, 6.96, 17.0, 17.45, z - 0.2, z + 0.2)
+                object ColBlock(west == 1 ? -0.2 : 0, 0.2, 17.45, 24.2, z - 0.2, z + 0.2)
+                for which in [1 - west, 1] {
+                    k = 2 * which - 1
+                    extrusion {
+                        path { move to 0, 24.10  line to 16.6, 16.98  line to 16.6, 17.36
+                               line to 0, 24.48  close }
+                        min Y -0.2  max Y 0.2  rotate X -90  scale [k, 1, 1]  translate Z z
+                    }
+                    extrusion {
+                        path { move to 0.1, 18.2  line to 4.4, 21.6  line to 4.4, 22.0
+                               line to 0.1, 18.6  close }
+                        min Y -0.15  max Y 0.15  rotate X -90  scale [k, 1, 1]  translate Z z
+                    }
+                    object ColBlock(k * 11.5 - 4.5, k * 11.5 + 4.5, 16.5, 16.85, z - 0.2, z + 0.2)
+                }
+            }
+            for which in [1 - west, 1] {
+                k = 2 * which - 1
+                // The walls over the inner rows that carry the trusses.
+                object ColBlock(k * 6.96 - 0.4, k * 6.96 + 0.4, 16.3, 21.2, 33, 46.6) { material PanBlockBrick }
+                for m in [0, 8] {
+                    object ColBox(-0.12, 0.12, -0.12, 0.12, 33, 47.4) {
+                        translate [k * (0.8 + 1.95 * m), 24.30 - (0.8 + 1.95 * m) * 0.4286 + 0.12, 0] }
+                }
+            }
+            material timber
+        }
+        // The floor, and its edge.
+        object ColBlock(west == 1 ? -17.1 : 0, 17.1, -0.25, 0, 28.28, 48.7) { material PanOldMarble }
+        for i in [-3 * west, 3] {
+            for j in [0, 3] {
+                z = 34.6 + 3.6 * j
+                object ColBlock(4.6 * i - 1.7, 4.6 * i + 1.7, -0.1, 0.0004, z - 1.3, z + 1.3) {
+                    material PanSkyGranite }
+            }
+        }
+    }
+}
+
+// The bolt holes left in the tympanum by the bronze it held.
+primitive PanBoltHoles() -> group {
+    return group {
+        for k in [0, 109] {
+            x = 28 * (random(k, 61) - 0.5)
+            y = 0.35 + random(k, 62) * max(0.2, (16.0 - abs(x)) * PanPitch - 1.1)
+            cylinder { min Y 0  max Y 0.004  scale [0.07, 1, 0.07]  rotate X 90  translate [x, 17.47 + y, 47.84] }
+        }
+        material { pigment [0.03, 0.03, 0.03]  specular 0 }
+    }
+}
+
+// -- The whole building ------------------------------------------------------------------------------------------
+
+// The way into the room for the sky's light: a clear sheet across the eye, marked `portal`, which nothing shows
+// and no shadow falls from.  It is for a scene seen from inside, and only for one: a portal is looked through from
+// every place below it, so that everything outside would spend three in four of its looks at the sky on a hole it
+// cannot see through.
+primitive PantheonEye() -> disc {
+    return disc {
+        center [0, 45, 0]  normal [0, 1, 0]  radius PanEye
+        portal  no shadow
+        material { transparency 1  ambient 0  diffuse 0  specular 0 }
+    }
+}
+
+// The Pantheon as it stands: bare brick and a lead roof, the attic Posi's.  Its doors stand `ajar` degrees; `open`
+// 1 leaves away everything west of its axis but the floor, to show how it is made.  What the church has put in it
+// is `PantheonChurch`.
+primitive PantheonToday(ajar = 78, open = 0) -> group {
+    return group {
+        object PanCut(open, PanBrickArches, PanMauve, PanLead, PanPlaster, PanMosaic, PanBlockBrick)
+        object PanAtticToday(open)
+        object PanInside(open)
+        for y in list(12.61, 22.03, 30.65) {
+            r = y < 13 ? 27.98 : (y < 23 ? 27.85 : 27.76)
+            object PanRotundaCornice(r, y, open, PanOldMarble)
+            object PanConsoles(r, y, open, PanOldMarble)
+        }
+        object PanBlockTrim(open, PanOldMarble, PanDullTile)
+        object PanPorch(open, 0, PanOldMarble, PanDullTile, RomeWood, PanOldBronze)
+        if (open == 0) {
+            object PanSecondGable(PanOldMarble)
+            object PanBoltHoles()
+            object PanDoors(PanOldBronze, ajar)
+        }
+    }
+}
+
+// -- The Piazza della Rotonda ------------------------------------------------------------------------------------
+
+// How high the square lies `z` meters north of the rotunda's middle: lowest at the porch, climbing north to the
+// fountain and beyond, and south up the streets either side.
+function PanLevel(z) -> number {
+    return z < -20 ? 1.6 : (z < 10 ? 1.6 - 0.35 * (z + 20) / 30 : (z < 40 ? 1.25 - 1.25 * (z - 10) / 30
+        : (z < 49.4 ? -0.32 * (z - 40) / 9.4 : (z < 56 ? -0.32 + 0.12 * (z - 49.4) / 6.6
+        : (z < 76 ? -0.20 + 0.75 * (z - 56) / 20 : (z < 92 ? 0.55 + 0.73 * (z - 76) / 16
+        : 1.28 + 0.039 * (z - 92)))))))
+}
+
+// Basalt setts in rows across the square, worn and rained on.
+PanSquareSetts = material {
+    pigment layer {
+        granite with seed 71 {
+            [0, [0.05, 0.05, 0.05, 0.5], 0.4, [0.08, 0.08, 0.08, 0.1], 0.6, [0.30, 0.28, 0.25, 0.05],
+             1, [0.34, 0.31, 0.27, 0.4]]
+            scale 5
+        },
+        planks {
+            plank size [0.13, 0.12, 1000]  seam size 0.022
+            warp { X { y + 0.03 * sin(9 * x) } Y { x + 0.05 * sin(1.7 * y) } Z { 0 } }
+            [0, [0.08, 0.075, 0.07], 0.5, [0.19, 0.187, 0.18], 1, [0.32, 0.31, 0.295]]
+        }
+    }
+    normal planks {
+        plank size [0.13, 0.12, 1000]  seam size 0.05
+        warp { X { y + 0.03 * sin(9 * x) } Y { x + 0.05 * sin(1.7 * y) } Z { 0 } }
+        depth 0.03
+    }
+    specular 0.25  shininess 40
+}
+
+// The land under the square and its streets, all raised by `up`: its profile south to north, carried across.
+primitive PanSquareLand(up) -> extrusion {
+    return extrusion {
+        path {
+            move to -90, -6
+            line to 135, -6
+            line to 135, PanLevel(135) + up
+            line to 92, PanLevel(92) + up
+            line to 76, PanLevel(76) + up
+            line to 56, PanLevel(56) + up
+            line to 49.4, PanLevel(49.4) + up
+            line to 40, PanLevel(40) + up
+            line to 10, PanLevel(10) + up
+            line to -20, PanLevel(-20) + up
+            line to -90, 1.6 + up
+            close
+        }
+        min Y -90  max Y 90
+        rotate X -90  rotate Y -90
+    }
+}
+
+// The hollow the building stands in, where the ground was dug away round it, `out` meters wider than it is.
+primitive PanHollow(out) -> union {
+    return union {
+        cylinder { min Y -0.75  max Y 20  scale [31.5 + out, 1, 31.5 + out] }
+        object ColBlock(-19.6 - out, 19.6 + out, -0.75, 20, 10, 47.6 + out / 2)
+    }
+}
+primitive PanSquareGround() -> group {
+    return group {
+        difference {
+            object PanSquareLand(0) { material PanSquareSetts }
+            object PanHollow(0) { material RomeBrickOf(3) }
+        }
+        // The wall round it.
+        difference {
+            intersection {
+                object PanSquareLand(0.95)
+                object PanHollow(0.38)
+            }
+            object PanHollow(0)
+            object ColBox(-19.0, 19.0, -7, 30, 30, 60)
+            material RomeTravertine
+        }
+        // What the porch stands on, and its two steps to the square.
+        object ColBlock(-17.1, 17.1, -0.8, -0.24, 28.3, 48.7) { material PanOldMarble }
+        object ColBlock(-17.7, 17.7, -0.8, -0.16, 40, 49.4) { material PanOldMarble }
+    }
+}
+
+// -- The fountain -- Giacomo della Porta's basin of 1575 under Filippo Barigioni's rock, arms and obelisk of 1711.
+
+// The basin's outline, a square with a round bay on each side, 9 m across.
+PanBasin = path {
+    move to -3.20, -3.20
+    line to -2.15, -3.20  line to -2.15, -3.45  curve -1.75, -4.85, 1.75, -4.85 to 2.15, -3.45
+    line to 2.15, -3.20  line to 3.20, -3.20
+    line to 3.20, -2.15  line to 3.45, -2.15  curve 4.85, -1.75, 4.85, 1.75 to 3.45, 2.15
+    line to 3.20, 2.15  line to 3.20, 3.20
+    line to 2.15, 3.20  line to 2.15, 3.45  curve 1.75, 4.85, -1.75, 4.85 to -2.15, 3.45
+    line to -2.15, 3.20  line to -3.20, 3.20
+    line to -3.20, 2.15  line to -3.45, 2.15  curve -4.85, 1.75, -4.85, -1.75 to -3.45, -2.15
+    line to -3.20, -2.15
+    close
+}
+PanGrayMarble = material {
+    pigment layer {
+        crackle with seed 81 {
+            turbulence { amplitude 0.4  octaves 3 }
+            [0, [0.55, 0.55, 0.54, 0.8], 0.06, [0.4, 0.4, 0.4, 0], 1, [0.4, 0.4, 0.4, 0]]
+            scale 0.9
+        },
+        granite with seed 82 {
+            [0, [0.13, 0.135, 0.14], 0.5, [0.21, 0.215, 0.22], 1, [0.30, 0.30, 0.30]]
+            scale 1.4
+        }
+    }
+    specular 0.35  shininess 60
+}
+PanCarvedStone = material {
+    pigment layer {
+        bozo with seed 83 {
+            [0, [0.16, 0.14, 0.11, 0.7], 0.36, [0.2, 0.18, 0.14, 0.15], 0.5, [0.2, 0.2, 0.2, 0],
+             1, [0.2, 0.2, 0.2, 0]]
+            scale 0.28
+        },
+        granite with seed 84 { [0, [0.52, 0.47, 0.38], 0.5, [0.68, 0.63, 0.54], 1, [0.76, 0.71, 0.62]]  scale 0.8 }
+    }
+    normal granite { depth 0.12  scale 0.3 }
+    specular 0.08  shininess 12
+}
+PanAswan = material {
+    pigment granite with seed 85 {
+        [0, [0.26, 0.13, 0.10], 0.4, [0.44, 0.24, 0.18], 0.6, [0.52, 0.31, 0.24], 1, [0.32, 0.18, 0.15]]
+        scale 0.22
+    }
+    specular 0.22  shininess 40
+}
+PanFountainWater = material {
+    pigment [0.02, 0.05, 0.05]
+    ambient 0.05  diffuse 0.4
+    normal bozo { depth 0.25  scale 0.16 }
+    fresnel  reflective 0.03  specular 0.6  shininess 200
+}
+
+// A dolphin of the Renaissance's kind, head down on the rock and tail curled over its back, diving toward -Z.
+primitive PanDolphin() -> group {
+    return group {
+        tube {
+            discontinuous
+            radius 0.10 at [0, 0.20, -0.86]
+            quad radius 0.25 at [0, 0.34, -0.70]
+                 radius 0.29 at [0, 0.42, -0.42]
+            quad radius 0.27 at [0, 0.50, -0.02]
+                 radius 0.20 at [0, 0.86, 0.16]
+            quad radius 0.13 at [0, 1.26, 0.30]
+                 radius 0.09 at [0.10, 1.42, -0.02]
+            quad radius 0.07 at [0.18, 1.52, -0.26]
+                 radius 0.05 at [0.05, 1.34, -0.36]
+        }
+        for side in [0, 1] {
+            k = 2 * side - 1
+            sphere { scale [0.24, 0.035, 0.13]  rotate Z 24 * k  translate [0.32 * k, 0.40, -0.40] }
+            sphere { scale [0.055, 0.055, 0.05]  translate [0.17 * k, 0.50, -0.70] }
+            sphere { scale [0.24, 0.05, 0.12]  rotate Z -34 * k  translate [0.05 + 0.18 * k, 1.36, -0.46] }
+        }
+        sphere { scale [0.04, 0.22, 0.24]  translate [0, 0.72, -0.22] }
+        sphere { scale [0.13, 0.05, 0.12]  translate [0, 0.22, -0.88] }
+    }
+}
+
+// The Albani arms on their cartouche, tiara and keys over them, standing out toward -Z from z = 0, 1.9 m tall.
+primitive PanArms() -> group {
+    return group {
+        sphere { scale [0.46, 0.60, 0.17]  translate [0, 0.72, 0] }
+        for side in [0, 1] {
+            k = 2 * side - 1
+            tube {
+                discontinuous
+                radius 0.07 at [0.10 * k, 0.04, -0.06]
+                quad radius 0.09 at [0.62 * k, 0.10, -0.10]  radius 0.09 at [0.56 * k, 0.62, -0.08]
+                quad radius 0.09 at [0.52 * k, 1.12, -0.08]  radius 0.10 at [0.30 * k, 1.30, -0.10]
+                quad radius 0.08 at [0.12 * k, 1.42, -0.12]  radius 0.05 at [0.14 * k, 1.24, -0.16]
+            }
+            sphere { scale [0.13, 0.13, 0.09]  translate [0.62 * k, 0.20, -0.06] }
+            sphere { scale [0.12, 0.12, 0.09]  translate [0.56 * k, 1.08, -0.06] }
+            // The keys.
+            tube { radius 0.035 at [-0.62 * k, 1.02, -0.02]  radius 0.035 at [0.56 * k, 1.78, -0.02] }
+            torus { radii 0.10, 0.03  rotate X 90  translate [-0.68 * k, 0.98, -0.02] }
+        }
+        // Three mounts and a star.
+        for m in [0, 2] {
+            sphere { scale [0.11, m == 1 ? 0.20 : 0.13, 0.06]  translate [0.15 * (m - 1), 0.42, -0.14] }
+        }
+        sphere { scale [0.09, 0.09, 0.05]  translate [0, 0.86, -0.16] }
+        // The tiara.
+        lathe {
+            path { move to 0, 1.34  line to 0.17, 1.34  curve 0.22, 1.52, 0.20, 1.72 to 0.08, 1.88
+                   line to 0.05, 1.96  line to 0, 1.98 }
+            translate Z -0.08
+        }
+        for m in [0, 2] {
+            torus { radii 0.185 + (m == 1 ? 0.012 : 0), 0.03  translate [0, 1.40 + 0.14 * m, -0.08] }
+        }
+    }
+}
+
+// The shaft's hieroglyphs down one face: a column of signs cut in, drawn from a few shapes.
+primitive PanGlyphs() -> group {
+    return group {
+        for n in [0, 13] {
+            y = 0.35 + 0.36 * n
+            w = 0.24 - 0.0085 * n
+            k = mod(5 * n, 4)
+            if (k == 0) {
+                cylinder { min Y 0  max Y 0.012  scale [0.45 * w, 1, 0.45 * w]  rotate X -90  translate [0, y, 0] }
+                object ColBox(-w, w, y - 0.17, y - 0.14, -0.012, 0)
+            }
+            if (k == 1) {
+                tube { discontinuous
+                       radius 0.012 at [-w, y - 0.05, 0]  radius 0.012 at [-w / 2, y + 0.05, 0]
+                       radius 0.012 at [0, y - 0.05, 0]  radius 0.012 at [w / 2, y + 0.05, 0]
+                       radius 0.012 at [w, y - 0.05, 0] }
+                object ColBox(-w, w, y - 0.16, y - 0.12, -0.012, 0)
+            }
+            if (k == 2) {
+                sphere { scale [0.6 * w, 0.075, 0.012]  translate [-0.02, y, 0] }
+                sphere { scale [0.05, 0.05, 0.012]  translate [0.62 * w, y + 0.08, 0] }
+                object ColBox(-0.02, 0.0, y - 0.16, y - 0.05, -0.012, 0)
+                object ColBox(0.04, 0.06, y - 0.16, y - 0.05, -0.012, 0)
+            }
+            if (k == 3) {
+                for m in [0, 2] { object ColBox(-w + 0.8 * w * m, -w + 0.8 * w * m + 0.3 * w, y - 0.15, y + 0.12,
+                                                -0.012, 0) }
+            }
+        }
+        for side in [0, 1] {
+            object ColBox(-0.012, 0.012, 0.1, 5.3, -0.012, 0) {
+                rotate Z (2 * side - 1) * 1.25  translate X (2 * side - 1) * 0.36 }
+        }
+        material { pigment [0.13, 0.075, 0.06]  specular 0.02 }
+    }
+}
+primitive PanObelisk() -> group {
+    return group {
+        tapered extrusion {
+            taper 0.64
+            path { move to -0.44, -0.44  line to 0.44, -0.44  line to 0.44, 0.44  line to -0.44, 0.44  close }
+            min Y 0  max Y 5.62
+            material PanAswan
+        }
+        tapered extrusion {
+            taper 0
+            path { move to -0.2816, -0.2816  line to 0.2816, -0.2816  line to 0.2816, 0.2816
+                   line to -0.2816, 0.2816  close }
+            min Y 5.62  max Y 6.34
+            material PanAswan
+        }
+        for q in [0, 3] {
+            group { object PanGlyphs() { rotate X 1.615  translate Z -0.441 }  rotate Y 90 * q }
+        }
+        // The star and the cross.
+        group {
+            sphere { scale 0.13  translate Y 6.42 }
+            for n in [0, 7] {
+                tube { radius 0.035 at [0, 6.42, 0]
+                       radius 0.004 at [0.38 * cos((45 * n) degrees), 6.42 + 0.38 * sin((45 * n) degrees), 0] }
+                tube { radius 0.03 at [0, 6.42, 0]
+                       radius 0.004 at [0, 6.42 + 0.30 * sin((45 * n) degrees), 0.30 * cos((45 * n) degrees)] }
+            }
+            tube { radius 0.03 at [0, 6.42, 0]  radius 0.03 at [0, 7.62, 0] }
+            tube { radius 0.03 at [-0.30, 7.28, 0]  radius 0.03 at [0.30, 7.28, 0] }
+            material PanOldBronze
+        }
+    }
+}
+
+// The whole of it, standing on the square with its middle at the origin and its top step at y = 0.
+primitive PanFountain(running = 1) -> group {
+    return group {
+        for n in [0, 4] {
+            s = 1.12 + 0.085 * n
+            extrusion { path PanBasin  min Y -0.17 * (n + 1) - (n == 4 ? 0.6 : 0)  max Y -0.17 * n  scale [s, 1, s]
+                        material RomeTravertine }
+        }
+        // The basin.
+        difference {
+            union {
+                extrusion { path PanBasin  min Y 0  max Y 0.24  scale [0.90, 1, 0.90] }
+                extrusion { path PanBasin  min Y 0.24  max Y 0.34  scale [0.83, 1, 0.83] }
+                tapered extrusion { taper 1.18  path PanBasin  min Y 0.34  max Y 0.86  scale [0.84, 1, 0.84] }
+                extrusion { path PanBasin  min Y 0.86  max Y 1.06  rounded 0.06  scale [1.02, 1, 1.02] }
+            }
+            extrusion { path PanBasin  min Y 0.45  max Y 2  scale [0.93, 1, 0.93] }
+            material PanGrayMarble
+        }
+        extrusion { path PanBasin  min Y 0.5  max Y 0.93  scale [0.935, 1, 0.935]  material PanFountainWater }
+        // The rock, the dolphins at its corners and the arms over it.
+        group {
+            for n in [0, 33] {
+                a = 360 * random(n, 71)
+                r = 0.5 + 1.25 * random(n, 72)
+                object ColBox(-0.36, 0.36, -0.30, 0.30, -0.34, 0.34) {
+                    rotate X 70 * random(n, 73)  rotate Y a  rotate Z 60 * random(n, 74)
+                    scale 0.8 + 0.6 * random(n, 75)
+                    translate [r * cos(a degrees), 0.80 + 0.9 * (1.75 - r) * random(n, 76), r * sin(a degrees)]
+                }
+            }
+            for q in [0, 3] {
+                group {
+                    object PanDolphin() { rotate Y 45  scale 1.12  translate [-1.0, 1.05, -1.0] }
+                    rotate Y 90 * q
+                }
+            }
+            // The plinth.
+            tapered extrusion {
+                taper 0.80
+                path { move to -1.0, -1.0  line to 1.0, -1.0  line to 1.0, 1.0  line to -1.0, 1.0  close }
+                min Y 1.0  max Y 3.75
+            }
+            object ColBox(-0.90, 0.90, 3.75, 3.87, -0.90, 0.90)
+            object ColBox(-1.00, 1.00, 3.87, 4.02, -1.00, 1.00)
+            object ColBox(-1.08, 1.08, 4.02, 4.14, -1.08, 1.08)
+            object ColBox(-0.80, 0.80, 4.14, 4.30, -0.80, 0.80)
+            for q in [0, 1] {
+                group { object PanArms() { scale 1.12  translate [0, 1.75, -0.96] }  rotate Y 180 * q }
+            }
+            for q in [0, 1] {
+                group { object ColBlock(-0.62, 0.62, 2.1, 3.4, -0.99, -0.86)  rotate Y 90 + 180 * q }
+            }
+            // The masks in the bays, on their blocks.
+            for q in [0, 3] {
+                group {
+                    object ColBox(-0.30, 0.30, 0.9, 1.10, -3.66, -3.20)
+                    sphere { scale [0.23, 0.30, 0.20]  translate [0, 1.36, -3.42] }
+                    sphere { scale [0.06, 0.08, 0.07]  translate [0, 1.33, -3.62] }
+                    for side in [0, 1] {
+                        k = 2 * side - 1
+                        sphere { scale [0.14, 0.20, 0.13]  translate [0.21 * k, 1.44, -3.36] }
+                        sphere { scale [0.07, 0.045, 0.05]  translate [0.09 * k, 1.44, -3.58] }
+                    }
+                    rotate Y 90 * q
+                }
+            }
+            material PanCarvedStone
+        }
+        object ColBox(-0.60, 0.60, 4.30, 4.98, -0.60, 0.60) { material PanSkyGranite }
+        object PanObelisk() { translate Y 4.98 }
+        // The water, thin arcs out of the dolphins' mouths and the masks'.
+        if (running == 1) {
+            group {
+                for q in [0, 3] {
+                    group {
+                        tube { discontinuous  radius 0.022 at [-1.74, 1.28, -1.74]
+                               quad radius 0.022 at [-2.05, 1.38, -2.05]  radius 0.034 at [-2.30, 0.93, -2.30] }
+                        tube { discontinuous  radius 0.018 at [0, 1.26, -3.24]
+                               quad radius 0.018 at [0, 1.28, -2.90]  radius 0.03 at [0, 0.93, -2.75] }
+                        rotate Y 90 * q
+                    }
+                }
+                material { pigment [0.75, 0.82, 0.85]  specular 0.8  shininess 120 }
+            }
+        }
+    }
+}
+
+// -- The houses round it -----------------------------------------------------------------------------------------
+
+// The stucco of the houses: orange, ochre, brick red, pale and gray, faded and streaked.
+function PanStuccoOf(v) -> color {
+    k = mod(v, 7)
+    return k == 0 ? [0.60, 0.33, 0.18] : (k == 1 ? [0.66, 0.44, 0.22] : (k == 2 ? [0.52, 0.27, 0.17]
+        : (k == 3 ? [0.66, 0.58, 0.45] : (k == 4 ? [0.62, 0.42, 0.29] : (k == 5 ? [0.42, 0.38, 0.35]
+        : [0.68, 0.50, 0.34])))))
+}
+primitive PanStucco(v) -> material {
+    c = PanStuccoOf(v)
+    return material {
+        pigment layer {
+            bozo with seed 90 + v {
+                [0, [0.10, 0.08, 0.06, 0.45], 0.36, [0.12, 0.10, 0.08, 0.05], 0.6, [0.8, 0.7, 0.6, 0],
+                 1, [0.8, 0.7, 0.6, 0.35]]
+                scale [1.3, 4.5, 1.3]
+            },
+            granite with seed 97 + v { [0, c * 0.80, 0.5, c, 1, c * 1.12]  scale 2.4 }
+        }
+        specular 0.02  shininess 6
+    }
+}
+PanHouseTrim = material {
+    pigment granite with seed 101 { [0, [0.44, 0.39, 0.31], 0.5, [0.58, 0.52, 0.42], 1, [0.66, 0.60, 0.50]]
+                                    scale 1.2 }
+    specular 0.03  shininess 8
+}
+
+// A window 1.2 by 2.0 with its shutters back, its sill at y = 0, on a wall at z = 0 facing -Z.  `kind` 0 is plain,
+// 1 has a cornice, 2 a small gable and 3 its shutters closed; `glow` is how brightly the room behind is lit.
+primitive PanWindow(kind, glow, green) -> group {
+    return group {
+        object ColBox(-0.60, 0.60, 0, 2.0, -0.02, 0.10) {
+            material { pigment glow > 0 ? [0.80, 0.55, 0.28] : [0.025, 0.03, 0.04]  emission 0.42 * glow
+                       specular 0.5  shininess 90  fresnel  reflective 0.04 }
+        }
+        group {
+            object ColBox(-0.76, -0.60, -0.02, 2.16, -0.07, 0.10)
+            object ColBox(0.60, 0.76, -0.02, 2.16, -0.07, 0.10)
+            object ColBox(-0.76, 0.76, 2.0, 2.16, -0.07, 0.10)
+            object ColBox(-0.88, 0.88, -0.16, 0, -0.16, 0.10)
+            if (kind == 1 || kind == 2) { object ColBox(-0.92, 0.92, 2.34, 2.46, -0.24, 0.10) }
+            if (kind == 2) {
+                extrusion { path { move to -0.92, 2.46  line to 0.92, 2.46  line to 0, 2.90  close }
+                            min Y -0.10  max Y 0.20  rotate X -90 }
+            }
+            material PanHouseTrim
+        }
+        group {
+            if (kind == 3) {
+                for k in [0, 1] { object ColBox(-0.59 + 0.60 * k, -0.01 + 0.60 * k, 0.02, 1.98, -0.06, 0) }
+            } else {
+                object ColBox(-0.04, 0.04, 0, 2.0, -0.05, 0)
+                object ColBox(-0.60, 0.60, 1.30, 1.36, -0.05, 0)
+                for k in [0, 1] { object ColBox(-1.36 + 2.12 * k, -0.76 + 2.12 * k, 0, 2.0, -0.10, -0.04) }
+            }
+            material { pigment green == 1 ? [0.07, 0.10, 0.07] : [0.10, 0.065, 0.045]  specular 0.05 }
+        }
+    }
+}
+
+// A shop's front at the foot of a house, 2.5 by 3.3, lit from within by `glow`.
+primitive PanShop(glow, v) -> group {
+    return group {
+        object ColBox(-1.25, 1.25, 0, 3.3, -0.02, 0.10) {
+            material { pigment glow > 0 ? [0.95, 0.72, 0.42] : [0.03, 0.03, 0.035]
+                       emission glow * (0.32 + 0.3 * random(v, 1))
+                       specular 0.5  shininess 90  fresnel  reflective 0.04 }
+        }
+        group {
+            object ColBox(-1.50, -1.25, 0, 3.55, -0.10, 0.10)
+            object ColBox(1.25, 1.50, 0, 3.55, -0.10, 0.10)
+            object ColBox(-1.50, 1.50, 3.3, 3.62, -0.14, 0.10)
+            material PanHouseTrim
+        }
+        group {
+            object ColBox(-0.05, 0.05, 0, 3.3, -0.06, 0)
+            object ColBox(-1.25, 1.25, 2.35, 2.43, -0.06, 0)
+            object ColBox(-1.25, 1.25, 0, 0.5, -0.05, 0)
+            // Things on shelves, dark against the light.
+            for n in [0, 5] {
+                object ColBox(-1.15 + 0.4 * n, -0.95 + 0.4 * n, 0.5, 0.75 + 0.8 * random(v, 10 + n), -0.03, 0)
+            }
+            material { pigment [0.08, 0.055, 0.04]  specular 0.1 }
+        }
+    }
+}
+
+// One face of a house `long` across from x = 0, `high` to the eaves over `floors` rows of windows.
+primitive PanHouseFace(long, high, floors, v, night, shops) -> group {
+    n = max(1, floor((long - 0.6) / 3.3))
+    step = long / n
+    rise = (high - 4.9) / floors
+    return group {
+        for i in [0, n - 1] {
+            x = step * (i + 0.5)
+            if (shops == 1) {
+                object PanShop(night > 0 && random(v, i, 3) < 0.8 ? 1 : 0, mod(i + v, 5)) { translate X x }
+            }
+            for f in [0, floors - 1] {
+                g = night > 0 && random(v, i, f + 7) < 0.22 ? (random(v, i, f + 31) < 0.5 ? 1 : 0.55) : 0
+                k = g == 0 && random(v, i, f + 57) < 0.28 ? 3 : (f == 0 ? 2 : (f == 1 ? 1 : 0))
+                object PanWindow(k, g, mod(v, 2)) { translate [x, 4.9 + rise * f + 0.35 * (rise - 2.0), 0] }
+            }
+        }
+        // The band over the shops, the string courses, the quoins and the eaves.
+        object ColBox(0, long, 4.15, 4.45, -0.12, 0.05)
+        if (floors > 3) { object ColBox(0, long, 4.9 + 2 * rise - 0.16, 4.9 + 2 * rise, -0.07, 0.05) }
+        for q in [0, floor(high / 0.8) - 2] {
+            w = mod(q, 2) == 0 ? 0.72 : 0.46
+            object ColBox(0, w, 0.8 * q + 0.03, 0.8 * q + 0.77, -0.05, 0.05)
+            object ColBox(long - w, long, 0.8 * q + 0.03, 0.8 * q + 0.77, -0.05, 0.05)
+        }
+        object ColBox(-0.12, long + 0.12, high - 0.72, high - 0.55, -0.12, 0.05)
+        object ColBox(-0.62, long + 0.62, high - 0.16, high, -0.72, 0.05)
+        for q in [0, floor(long / 0.9) - 1] {
+            object ColBox(0.45 + 0.9 * q - 0.10, 0.45 + 0.9 * q + 0.10, high - 0.55, high - 0.16, -0.58, 0.05)
+        }
+        material PanHouseTrim
+    }
+}
+
+// A house: `long` across its front, which runs from x = 0 along +X facing -Z, `deep`, `high` to its eaves.
+primitive PanHouse(long, deep, high, floors, v, night = 0) -> group {
+    return group {
+        object ColBlock(0, long, -3, high, 0, deep) { material PanStucco(v) }
+        object PanHouseFace(long, high, floors, v, night, 1)
+        object PanHouseFace(deep, high, floors, v + 11, night, 0) { rotate Y 90  translate Z deep }
+        object PanHouseFace(deep, high, floors, v + 23, night, 0) { rotate Y -90  translate X long }
+        // The roof, its tiles in rows down the slope.
+        shapes {
+            axiom Roof
+            size [long + 1.3, 0.1, deep + 1.3]
+            rules { Roof -> roof hip 19 overhang 0.05 material RomeOldTile }
+            translate [long / 2, high, deep / 2 ]
+        }
+        for c in [0, 1] {
+            object ColBox(-0.4, 0.4, 0, 3.2, -0.35, 0.35) {
+                translate [long * (0.22 + 0.5 * c + 0.1 * random(v, 91 + c)), high, deep * 0.4]
+                material PanStucco(v)
+            }
+        }
+        // A television aerial or two.
+        group {
+            tube { radius 0.02 at [0, 0, 0]  radius 0.02 at [0, 4.4, 0] }
+            for m in [0, 4] {
+                tube { radius 0.012 at [-0.5, 3.3 + 0.22 * m, 0]  radius 0.012 at [0.5, 3.3 + 0.22 * m, 0] } }
+            translate [long * 0.55, high + 1.5, deep * 0.5]
+            material { pigment [0.25, 0.25, 0.26]  specular 0.3 }
+        }
+    }
+}
+
+// The houses that stand round the square and the building, each where the map has its front.
+primitive PanSquareHouses(night = 0) -> group {
+    return group {
+        object PanHouse(21.3, 14, 29.0, 7, 3, night) {
+            rotate Y -86.78  translate [-24.0, 0.00, 56.7] }
+        object PanHouse(24.6, 20, 23.5, 5, 6, night) {
+            rotate Y -89.30  translate [-22.8, 0.64, 78.0] }
+        object PanHouse(13.1, 18, 24.0, 5, 4, night) {
+            rotate Y -84.29  translate [-38.2, 0.62, 12.0] }
+        object PanHouse(19.9, 18, 24.5, 5, 3, night) {
+            rotate Y -80.73  translate [-36.9, 0.00, 25.0] }
+        object PanHouse(29.8, 18, 21.5, 5, 1, night) {
+            rotate Y -82.09  translate [-42.5, 1.18, -17.9] }
+        object PanHouse(27.7, 18, 20.0, 4, 0, night) {
+            rotate Y -88.14  translate [-43.5, 1.58, -46.0] }
+        object PanHouse(12.6, 14, 20.0, 4, 1, night) {
+            rotate Y -3.18  translate [-35.0, 2.01, 110.6] }
+        object PanHouse(12.3, 14, 19.6, 4, 4, night) {
+            rotate Y -2.79  translate [-19.9, 2.04, 111.5] }
+        object PanHouse(7.1, 12, 16.0, 3, 1, night) {
+            rotate Y -3.22  translate [-7.5, 2.06, 112.1] }
+        object PanHouse(8.1, 12, 22.5, 5, 5, night) {
+            rotate Y -3.53  translate [-0.3, 2.08, 112.4] }
+        object PanHouse(16.5, 10, 19.0, 4, 0, night) {
+            rotate Y -22.38  translate [20.5, 0.84, 82.3] }
+        object PanHouse(18.0, 10, 20.0, 5, 1, night) {
+            rotate Y -0.00  translate [2.0, 2.88, 133.0] }
+        object PanHouse(23.6, 12, 19.5, 4, 2, night) {
+            rotate Y 84.65  translate [14.1, 0.76, 104.1] }
+        object PanHouse(14.6, 13, 18.0, 4, 2, night) {
+            rotate Y 90.39  translate [37.9, 0.12, 79.2] }
+        object PanHouse(14.5, 13, 19.5, 4, 0, night) {
+            rotate Y 89.21  translate [37.8, 0.00, 64.5] }
+        object PanHouse(6.3, 20, 18.0, 4, 6, night) {
+            rotate Y 87.27  translate [38.8, 0.00, 46.5] }
+        object PanHouse(22.6, 18, 20.5, 5, 3, night) {
+            rotate Y 86.71  translate [39.1, 0.00, 40.0] }
+        object PanHouse(13.4, 18, 21.5, 5, 1, night) {
+            rotate Y 87.01  translate [40.4, 0.95, 17.2] }
+        object PanHouse(14.4, 15, 23.0, 5, 4, night) {
+            rotate Y 87.22  translate [41.1, 1.32, 3.6] }
+        object PanHouse(31.2, 30, 17.5, 4, 6, night) {
+            rotate Y 87.98  translate [41.9, 1.50, -11.2] }
+        object PanHouse(31.0, 14, 22.0, 5, 2, night) {
+            rotate Y -180.00  translate [33.0, 1.60, -47.5] }
+        object PanHouse(32.9, 14, 20.0, 5, 3, night) {
+            rotate Y -180.00  translate [1.9, 1.60, -47.5] }
+        object PanHouse(32.0, 14, 21.0, 5, 6, night) {
+            rotate Y -180.00  translate [60.0, 1.60, -74.0] }
+    }
+}
+
+// -- What stands in the square ----------------------------------------------------------------------------------
+
+// A cafe's umbrella 3.2 m across, two tables under it and their chairs.
+primitive PanCafe(v, night = 0) -> group {
+    return group {
+        tapered extrusion {
+            taper 0.03
+            path { move to -1.6, -1.6  line to 1.6, -1.6  line to 1.6, 1.6  line to -1.6, 1.6  close }
+            min Y 2.45  max Y 3.20  open
+            material { pigment [0.72, 0.68, 0.60]  emission 0.10 * night  specular 0 }
+        }
+        for q in [0, 3] {
+            group { object ColBox(-1.6, 1.6, 2.25, 2.46, -1.61, -1.59)  rotate Y 90 * q
+                    material { pigment [0.70, 0.66, 0.58]  emission 0.08 * night  specular 0 } }
+        }
+        tube { radius 0.03 at [0, 0, 0]  radius 0.03 at [0, 3.3, 0]  material RomeWood }
+        for t in [0, 1] {
+            group {
+                object ColBox(-0.42, 0.42, 0.30, 0.76, -0.42, 0.42) {
+                    material { pigment [0.74, 0.72, 0.68]  specular 0.02 } }
+                for q in [0, 3] {
+                    group {
+                        object ColBox(-0.20, 0.20, 0.42, 0.46, -0.86, -0.46)
+                        object ColBox(-0.20, 0.20, 0.55, 0.88, -0.88, -0.85)
+                        for m in [0, 1] { for n in [0, 1] {
+                            object ColBox(-0.20 + 0.36 * m, -0.16 + 0.36 * m, 0, 0.44, -0.87 + 0.37 * n,
+                                          -0.83 + 0.37 * n) } }
+                        rotate Y 90 * q
+                        material RomeWood
+                    }
+                }
+                translate [-0.75 + 1.5 * t, 0, 0.3 - 0.6 * t]
+            }
+        }
+    }
+}
+
+// Somebody in the square, 1.7 m tall, facing +X: coat, trousers, shoes, hair, a bag for some.
+primitive PanPasserby(v) -> group {
+    k = random(v, 1)
+    coat = k < 0.30 ? [0.05, 0.05, 0.06] : (k < 0.45 ? [0.10, 0.12, 0.18] : (k < 0.60 ? [0.34, 0.26, 0.17]
+        : (k < 0.72 ? [0.30, 0.05, 0.05] : (k < 0.86 ? [0.24, 0.25, 0.26] : [0.60, 0.57, 0.50]))))
+    legs = random(v, 2) < 0.6 ? [0.06, 0.08, 0.14] : [0.05, 0.045, 0.04]
+    long = random(v, 3) < 0.35 ? 0.30 : 0
+    stride = 0.04 + 0.22 * random(v, 4)
+    skin = [0.58 - 0.18 * random(v, 5), 0.39 - 0.14 * random(v, 5), 0.29 - 0.12 * random(v, 5)]
+    return group {
+        lathe {
+            path { move to 0, 0.80 - long  line to 0.200 + 0.05 * long, 0.80 - long
+                   curve 0.185, 0.95, 0.165, 1.05 to 0.175, 1.16
+                   curve 0.20, 1.30, 0.21, 1.36 to 0.15, 1.43  curve 0.09, 1.47, 0.07, 1.49 to 0.065, 1.52
+                   line to 0, 1.52 }
+            scale [0.72, 1, 1.12]
+            material { pigment color coat  normal granite { depth 0.3  scale 0.4 }  specular 0.03 }
+        }
+        for side in [0, 1] {
+            s = 2 * side - 1
+            tube {
+                discontinuous
+                radius 0.090 at [0, 0.86, 0.085 * s]
+                radius 0.066 at [0.05 + 0.3 * stride * s, 0.48, 0.09 * s]
+                radius 0.050 at [stride * s - 0.03, 0.09, 0.09 * s]
+                material { pigment color legs  specular 0.02 }
+            }
+            sphere { scale [0.135, 0.05, 0.05]  translate [stride * s + 0.03, 0.05, 0.09 * s]
+                     material { pigment random(v, 6) < 0.4 ? [0.6, 0.6, 0.58] : [0.05, 0.04, 0.035] } }
+            up = side == 0 && random(v, 7) < 0.3 ? 1 : 0
+            tube {
+                discontinuous
+                radius 0.062 at [0, 1.38, 0.19 * s]
+                radius 0.052 at [-0.05 - 0.2 * stride * s, 1.10, 0.25 * s]
+                radius 0.042 at [up == 1 ? 0.20 : 0.10 - 0.6 * stride * s, up == 1 ? 1.32 : 0.87,
+                                 (0.24 - 0.12 * up) * s]
+                material { pigment color coat  specular 0.03 }
+            }
+            sphere { scale [0.045, 0.055, 0.03]
+                     translate [up == 1 ? 0.23 : 0.11 - 0.6 * stride * s, up == 1 ? 1.36 : 0.81,
+                                (0.24 - 0.12 * up) * s]
+                     material { pigment color skin } }
+        }
+        sphere { scale [0.095, 0.120, 0.078]  translate [0.012, 1.605, 0]  material { pigment color skin } }
+        sphere { scale [0.022, 0.026, 0.018]  translate [0.108, 1.60, 0]  material { pigment color skin } }
+        hair = random(v, 8)
+        sphere {
+            scale [0.106, 0.112, 0.090]  translate [-0.022, 1.642, 0]
+            material { pigment hair < 0.55 ? [0.035, 0.025, 0.02] : (hair < 0.8 ? [0.16, 0.09, 0.05]
+                : (hair < 0.92 ? [0.36, 0.26, 0.14] : [0.42, 0.41, 0.40]))  specular 0.15  shininess 20 }
+        }
+        if (random(v, 9) < 0.4) {
+            sphere { scale [0.07, 0.14, 0.095]  translate [-0.05, 1.50, 0]
+                     material { pigment hair < 0.55 ? [0.035, 0.025, 0.02] : [0.16, 0.09, 0.05]  specular 0.1 } }
+        }
+        if (random(v, 10) < 0.35) {
+            superellipsoid { east 0.4  north 0.4  scale [0.09, 0.19, 0.13]  translate [-0.20, 1.20, 0]
+                             material { pigment [0.09, 0.09, 0.12]  specular 0.05 } }
+        }
+    }
+}
+
+// People about the square and in the porch, `many` of them: thickest by the fountain and before the porch.
+primitive PanSquarePeople(many = 170) -> group {
+    return group {
+        for n in [0, many - 1] {
+            r = random(n, 201)
+            t = random(n, 202)
+            x = r < 0.45 ? -16 + 32 * t : (r < 0.8 ? -21 + 40 * t : -20 + 33 * t)
+            z = r < 0.45 ? 49.8 + 11 * random(n, 203) : (r < 0.8 ? 58 + 20 * random(n, 203)
+                : 34.5 + 13 * random(n, 203))
+            far = (x + 2.8) * (x + 2.8) + (z - 84) * (z - 84)
+            near = min(abs(mod(abs(x) + 2.27, 4.6) - 0.05), 5) + (z < 49 ? 0 : 9)
+            if (far > 62 && near > 0.9) {
+                object PanPasserby(mod(n, 24)) {
+                    rotate Y 360 * random(n, 204)
+                    scale 0.94 + 0.12 * random(n, 205)
+                    translate [x, z < 48.7 ? 0 : (z < 49.4 ? -0.16 : PanLevel(z)), z]
+                }
+            }
+        }
+    }
+}
+
+// A lantern on a wrought bracket, standing out toward -Z from a wall at z = 0.
+primitive PanLantern(night) -> group {
+    return group {
+        tube { discontinuous  radius 0.025 at [0, 0, 0]
+               quad radius 0.022 at [0, 0.42, -0.10]  radius 0.022 at [0, 0.44, -0.75] }
+        tapered extrusion {
+            taper 1.5
+            path { move to -0.11, -0.11  line to 0.11, -0.11  line to 0.11, 0.11  line to -0.11, 0.11  close }
+            min Y -0.10  max Y 0.30  translate Z -0.75
+            material { pigment night > 0 ? [1, 0.78, 0.48] : [0.5, 0.52, 0.52]  emission 3 * night }  no shadow
+        }
+        lathe { path { move to 0.25, 0.30  line to 0.05, 0.48  line to 0, 0.50 }  translate Z -0.75 }
+        material PanOldBronze
+    }
+}
+
+// The Piazza della Rotonda: its paving, fountain, houses and cafes.  `night` 1 lights the windows, the shops and
+// the lanterns' glass; the light they throw is `PantheonSquareLights`.
+primitive PantheonSquare(night = 0, running = 1) -> group {
+    return group {
+        object PanSquareGround()
+        object PanFountain(running) { translate [-2.8, 1.47, 84] }
+        object PanSquareHouses(night)
+        for n in [0, 5] {
+            object PanCafe(n, night) { translate [-20.4, PanLevel(62 + 4 * n), 62 + 4 * n] }
+            object PanCafe(n + 6, night) { translate [34.6, PanLevel(56 + 4 * n), 56 + 4 * n] }
+        }
+        for n in [0, 4] { object PanCafe(n + 12, night) { translate [-17.5 + 4.1 * n, PanLevel(108), 108.4] } }
+        for n in [0, 3] {
+            object PanLantern(night) { rotate Y -90  translate [-23.2, PanLevel(60 + 13 * n) + 5.6, 60 + 13 * n] }
+            object PanLantern(night) { rotate Y 90  translate [37.9, PanLevel(52 + 8 * n) + 5.6, 52 + 8 * n] }
+        }
+    }
+}
+
+// -- The lamps ---------------------------------------------------------------------------------------------------
+
+// What lights the square after dark: the porch's floodlights, hidden behind its columns and washing the inner wall
+// and the ceiling, the ones on the houses that pick out the gable, the lanterns on the walls and the shops' light
+// on the paving.  `share` scales them all.
+primitive PantheonSquareLights(share = 1) -> group {
+    return group {
+        // In the porch: from the feet of the columns up the inner wall, its niches and the trusses.
+        for x in list(-13.7, -9.2, -4.6, 0, 4.6, 9.2, 13.7) {
+            point light { location [x, 0.5, 44.9]  temperature 2700  brightness 1.15 * share  fade distance 6 }
+        }
+        for x in list(-11.47, 11.47) {
+            point light { location [x, 0.4, 36.0]  temperature 2600  brightness 0.95 * share  fade distance 4 }
+        }
+        for x in list(-4.6, 4.6) {
+            point light { location [x, 0.4, 37.0]  temperature 2700  brightness 0.8 * share  fade distance 4 }
+        }
+        // On the gable and the columns, from the roofs either side.
+        for k in list(-1, 1) {
+            spot light {
+                location [k * 21, 19.5, 78]  point at [k * 5, 15, 48]
+                radius 17  falloff 30
+                temperature 3000  brightness 0.62 * share  fade distance 34
+            }
+        }
+        // The lanterns.
+        for n in [0, 3] {
+            point light { location [-22.3, PanLevel(60 + 13 * n) + 5.7, 60 + 13 * n]
+                          temperature 2500  brightness 2.0 * share  fade distance 7 }
+            point light { location [37.0, PanLevel(52 + 8 * n) + 5.7, 52 + 8 * n]
+                          temperature 2500  brightness 2.0 * share  fade distance 7 }
+        }
+        for n in list(-15, -6, 4) {
+            point light { location [n, 7, 110.6]  temperature 2500  brightness 2.0 * share  fade distance 7 }
+        }
+        // The streets either side.
+        for z in list(34, 14, -8) {
+            point light { location [-34.5, 7.2, z]  temperature 2400  brightness 0.9 * share  fade distance 5 }
+            point light { location [37.0, 7.2, z]  temperature 2400  brightness 0.9 * share  fade distance 5 }
+        }
+        // The shops and the cafes, low over the paving.
+        for n in [0, 3] {
+            point light { location [-20.4, PanLevel(62 + 6 * n) + 2.1, 62 + 6 * n]
+                          temperature 2700  brightness 1.0 * share  fade distance 4 }
+            point light { location [34.6, PanLevel(56 + 6 * n) + 2.1, 56 + 6 * n]
+                          temperature 2700  brightness 1.0 * share  fade distance 4 }
+        }
+        // The fountain's own, under its rock.
+        for q in [0, 3] {
+            point light {
+                location [-2.8 + 2.75 * cos((90 * q + 45) degrees), 2.62, 84 + 2.75 * sin((90 * q + 45) degrees)]
+                temperature 2900  brightness 0.7 * share  fade distance 1.8
+            }
+        }
+    }
+}
+
+// -- AD 126 ------------------------------------------------------------------------------------------------------
+
+// The eagle in its wreath that is thought to have filled the gable, gilded bronze: the holes for its clamps are
+// all that is left of it.  It stands on z = 0, facing +Z, its middle at the origin.
+primitive PanEagle() -> group {
+    return group {
+        // The wreath, and its ribbons.
+        for n in [0, 47] {
+            sphere {
+                scale [0.40, 0.17, 0.12]  rotate Z 62  translate [2.25, 0, 0.08]
+                rotate Z 7.5 * n
+            }
+        }
+        torus { radii 2.25, 0.13  rotate X 90 }
+        for side in [0, 1] {
+            k = 2 * side - 1
+            tube {
+                discontinuous
+                radius 0.13 at [0.2 * k, -2.25, 0.1]
+                quad radius 0.12 at [2.6 * k, -2.9, 0.1]  radius 0.10 at [4.6 * k, -1.95, 0.1]
+                quad radius 0.10 at [6.2 * k, -1.5, 0.1]  radius 0.05 at [7.6 * k, -2.25, 0.1]
+            }
+            // The wings, each a fan of feathers.
+            for f in [0, 8] {
+                a = 74 - 13.5 * f
+                l = 1.55 - 0.085 * f
+                sphere {
+                    scale [l / 2, 0.13, 0.06]  translate X l / 2  rotate Z a
+                    translate [0.30 + 0.05 * f, 0.42 - 0.06 * f, 0.16 + 0.01 * f]
+                    scale [k, 1, 1]
+                }
+            }
+            tube { radius 0.09 at [0.16 * k, -0.62, 0.22]  radius 0.06 at [0.30 * k, -1.18, 0.26] }
+        }
+        sphere { scale [0.42, 0.78, 0.30]  translate [0, -0.10, 0.20] }
+        sphere { scale [0.20, 0.26, 0.20]  translate [0.02, 0.84, 0.30] }
+        sphere { scale [0.17, 0.07, 0.08]  translate [0.20, 0.82, 0.36] }
+        for f in [0, 4] {
+            sphere {
+                scale [0.10, 0.50, 0.05]  translate Y -0.40  rotate Z -24 + 12 * f
+                translate [0, -0.62, 0.12]
+            }
+        }
+        // The thunderbolt in its claws.
+        tube { radius 0.03 at [-0.85, -1.22, 0.28]  radius 0.11 at [0, -1.22, 0.28]
+               radius 0.03 at [0.85, -1.22, 0.28] }
+    }
+}
+
+// The Pantheon as Hadrian left it about AD 126: stucco and marble over the brick, gilded bronze on the dome and
+// the porch, bronze trusses, the attic as it was first built.  `ajar` and `open` are as for `PantheonToday`.
+primitive Pantheon(ajar = 78, open = 0) -> group {
+    return group {
+        object PanCut(open, PanRotundaStucco, PanWhite, PanGildedTile, PanPlaster, PanPlaster, PanBlockStucco)
+        object PanAtticFirst(open)
+        object PanInside(open)
+        for y in list(12.61, 22.03, 30.65) {
+            r = y < 13 ? 27.98 : (y < 23 ? 27.85 : 27.76)
+            object PanRotundaCornice(r, y, open, RomeMarble)
+            object PanConsoles(r, y, open, RomeMarble)
+        }
+        object PanBlockTrim(open, RomeMarble, PanFlatGilt)
+        object PanPorch(open, 1, RomeMarble, PanFlatGilt, PanBronze, PanFlatGilt)
+        if (open == 0) {
+            object PanSecondGable(RomeMarble)
+            object PanEagle() { scale 1.02  translate [0, 20.55, 47.86]  material PanFlatGilt }
+            object PanDoors(PanBronze, ajar)
+        }
+    }
+}
+
+// The court's paving, slabs of travertine.
+PanCourtPaving = material {
+    pigment layer {
+        bozo with seed 111 {
+            [0, [0.20, 0.17, 0.13, 0.4], 0.4, [0.2, 0.18, 0.14, 0], 1, [0.2, 0.18, 0.14, 0]]
+            scale 3
+        },
+        planks {
+            plank size [2.4, 1000, 1.2]  seam size 0.018
+            [0, [0.26, 0.23, 0.19], 0.5, [0.56, 0.51, 0.42], 0.75, [0.62, 0.57, 0.48], 1, [0.68, 0.63, 0.54]]
+        }
+    }
+    specular 0.14  shininess 24
+}
+PanYellowStep = material {
+    pigment crackle with seed 112 {
+        turbulence { amplitude 0.4  octaves 3 }
+        [0, [0.42, 0.22, 0.10], 0.08, [0.62, 0.43, 0.18], 1, [0.72, 0.54, 0.26]]
+        scale 0.7
+    }
+    specular 0.25  shininess 40
+}
+
+// A bay of the court's colonnade, 3.6 m along +Z from z = 0: a column 8.9 m high on three steps, what it carries,
+// the wall behind and the roof over, the open side toward -X at x = 0.
+primitive PanCourtBay() -> group {
+    return group {
+        group {
+            object PanCapital() { scale 0.80  translate [0.55, 7.92, 1.8] }
+            object PanBase() { scale 0.80  translate [0.55, 0, 1.8] }
+            object ColBlock(0.10, 1.00, 8.89, 9.55, 0, 3.6)
+            object ColBlock(0.06, 1.04, 9.35, 9.60, 0, 3.6)
+            object ColBlock(0.12, 0.98, 9.60, 10.10, 0, 3.6)
+            object ColBlock(-0.30, 1.00, 10.10, 10.30, 0, 3.6)
+            object ColBlock(-0.42, 1.00, 10.30, 10.48, 0, 3.6)
+            for n in [0, 4] { object ColBlock(-0.24, 0.10, 9.96, 10.10, 0.72 * n + 0.22, 0.72 * n + 0.46) }
+            // The wall's pilaster, dado and cornice.
+            object ColBlock(5.86, 6.02, 0, 8.9, 1.40, 2.20)
+            object ColBlock(5.92, 6.02, 0, 1.1, 0, 3.6)
+            object ColBlock(5.78, 6.02, 8.9, 9.3, 0, 3.6)
+            for n in [0, 2] { object ColBlock(-0.38 * (n + 1), 6.4, -0.22 * (n + 1), -0.22 * n, 0, 3.6) }
+            material RomeMarble
+        }
+        lathe {
+            path { move to 0, 0.41  line to 0.44, 0.41  curve 0.44, 3, 0.43, 5.6 to 0.385, 7.90
+                   line to 0, 7.90 }
+            translate [0.55, 0, 1.8]  material PanSkyGranite
+        }
+        object ColBlock(6.0, 6.4, -0.66, 10.2, 0, 3.6) { material PanStucco(2) }
+        object ColBlock(5.965, 6.0, 1.1, 8.9, 2.2, 3.6) { material PanPavonazzetto }
+        object ColBlock(5.965, 6.0, 1.1, 8.9, 0, 1.4) { material PanPavonazzetto }
+        object ColBlock(0.6, 6.2, 9.9, 10.05, 0, 3.6) { material RomeWood }
+        // The roof, its tiles in rows.
+        for n in [0, 11] {
+            object ColBlock(-0.55, 7.0, 0, 0.07, 0.3 * n + 0.02, 0.3 * n + 0.28) {
+                rotate Z 14  translate [0, 10.62, 0]  material RomeTile }
+            tube { radius 0.055 at [-0.55, 0.08, 0.3 * n]  radius 0.055 at [7.0, 0.08, 0.3 * n]
+                   rotate Z 14  translate [0, 10.62, 0]  material RomeTile }
+        }
+        object ColBlock(5.9, 6.6, 10.0, 12.3, 0, 3.6) { material PanStucco(2) }
+    }
+}
+
+// A statue in `stone`.
+primitive PanFigure(raised, stone) -> group {
+    return group { object ColStatue(raised) { material stone } }
+}
+
+// Hadrian's court before the porch, its paving 1.30 m under the porch's floor: the base carried out 7 m before the
+// columns, the steps up to it, and the colonnades down either side.  How wide and how long the court was is not
+// known for certain; here it is 62 m between its columns and 140 long.
+primitive PantheonForecourt() -> group {
+    return group {
+        // What lies beyond its walls, which nobody has recorded: bare ground, so that no gap shows the void.
+        object ColBlock(-900, 900, -2.2, -1.72, -900, 1100) { material { pigment [0.30, 0.25, 0.18]  specular 0 } }
+        object ColBlock(-60, 60, -1.7, -1.30, -60, 200) { material PanCourtPaving }
+        object ColBlock(-17.6, 17.6, -1.4, -0.02, 28.3, 52.5) { material PanCourtPaving }
+        object ColBlock(-17.9, 17.9, -0.20, -0.005, 48.0, 52.5) { material RomeMarble }
+        // The steps: white in front, and at the ends in yellow Numidian marble.
+        for n in [0, 4] {
+            object ColBlock(-15.4, 15.4, -1.4, -0.005 - 0.259 * n, 52, 52.5 + 0.38 * n) { material RomeMarble }
+            for k in list(-1, 1) {
+                w = 1.4 + 0.36 * n
+                object ColBlock(k * 18.6 - w, k * 18.6 + w, -1.4, -0.006 - 0.259 * n, 48.6, 52.4) {
+                    material PanYellowStep }
+            }
+        }
+        // The blocks either side of the front flight, and what stood on them.
+        for k in list(-1, 1) {
+            object ColBlock(k * 16.4 - 1.0, k * 16.4 + 1.0, -1.4, 0.55, 51.8, 54.6) { material RomeMarble }
+            object ColBlock(k * 16.4 - 0.85, k * 16.4 + 0.85, 0.55, 1.5, 52.2, 54.2) { material RomeMarble }
+            object ColStatue(1) { rotate Y -90  scale 1.35  translate [k * 16.4, 1.5, 53.2]  material PanFlatGilt }
+        }
+        // The colonnades.
+        for n in [0, 38] {
+            object PanCourtBay() { translate [31, -0.64, 33 + 3.6 * n] }
+            object PanCourtBay() { scale [-1, 1, 1]  translate [-31, -0.64, 33 + 3.6 * n] }
+        }
+        // Walls that shut the court off from the rotunda's sides.
+        for k in list(-1, 1) {
+            object ColBlock(k * 24.4 - 7.0, k * 24.4 + 7.0, -1.4, 9.8, 32.2, 33.0) { material PanBlockStucco }
+            object ColBlock(k * 24.4 - 7.1, k * 24.4 + 7.1, 9.8, 10.3, 31.9, 33.4) { material RomeMarble }
+        }
+        // The walls that end the colonnades beside the porch, and the range that shuts the court's far end.
+        for k in list(-1, 1) {
+            object ColBlock(k * 34.2 - 3.4, k * 34.2 + 3.4, -1.4, 10.2, 32.6, 33.0) { material PanBlockStucco }
+        }
+        for n in [0, 16] {
+            object PanCourtBay() { rotate Y -90  translate [30.6 - 3.6 * n, -0.64, 173.4] }
+        }
+        // Statues along the court, on their pedestals.
+        for n in [0, 4] {
+            for k in list(-1, 1) {
+                object ColBlock(k * 26 - 0.7, k * 26 + 0.7, -1.4, 0.35, 62 + 14 * n - 0.7, 62 + 14 * n + 0.7) {
+                    material RomeMarble }
+                object PanFigure(mod(n + (k + 1) / 2, 2), mod(n, 2) == 0 ? PanBronze : RomeMarble) {
+                    rotate Y k == 1 ? 180 : 0  translate [k * 26, 0.35, 62 + 14 * n] }
+            }
+        }
+    }
+}
+
+// A Roman of Hadrian's time, 1.7 m tall, facing +X, as `v` says: a citizen in his toga, or a tunic and cloak.
+primitive PanRoman(v) -> group {
+    k = random(v, 1)
+    toga = k < 0.55 ? 1 : 0
+    cloth = color (toga == 1 ? [0.74 - 0.1 * k, 0.70 - 0.1 * k, 0.60 - 0.1 * k]
+        : (k < 0.68 ? [0.36, 0.20, 0.11] : (k < 0.80 ? [0.40, 0.10, 0.07] : (k < 0.90 ? [0.22, 0.27, 0.31]
+        : [0.46, 0.36, 0.22]))))
+    skin = color [0.56 - 0.18 * random(v, 2), 0.37 - 0.13 * random(v, 2), 0.27 - 0.11 * random(v, 2)]
+    hem = toga == 1 ? 0.10 : 0.46
+    return group {
+        lathe {
+            path { move to 0, hem  line to 0.225, hem  curve 0.20, 0.7, 0.165, 0.90 to 0.150, 0.985
+                   curve 0.215, 0.99, 0.205, 1.10 to 0.192, 1.20
+                   curve 0.20, 1.30, 0.20, 1.36 to 0.14, 1.42  curve 0.08, 1.46, 0.06, 1.48 to 0.058, 1.52
+                   line to 0, 1.52 }
+            scale [0.78, 1, 1.08]
+            // Folds hanging round it: light and dark by the angle about the wearer, drifting as they fall.
+            material {
+                pigment radial {
+                    turbulence { amplitude 0.05  octaves 2 }
+                    sine wave
+                    frequency 13
+                    [0, cloth * 0.62, 0.5, cloth, 1, cloth * 1.08]
+                }
+                specular 0.02
+            }
+        }
+        if (toga == 1) {
+            // The toga's fall over the left shoulder and round to the right hip.
+            for m in [0, 4] {
+                tube {
+                    discontinuous
+                    radius 0.042 at [-0.10, 1.43 - 0.03 * m, -0.13 - 0.012 * m]
+                    quad radius 0.05 at [0.20 + 0.01 * m, 1.26 - 0.05 * m, -0.10]
+                         radius 0.045 at [0.17 + 0.008 * m, 0.92 - 0.06 * m, 0.15 + 0.01 * m]
+                    quad radius 0.04 at [0.05, 0.78 - 0.05 * m, 0.27]
+                         radius 0.03 at [-0.14, 0.80 - 0.05 * m, 0.18]
+                    material { pigment cloth  specular 0.02 }
+                }
+            }
+        }
+        for side in [0, 1] {
+            s = 2 * side - 1
+            tube { radius 0.050 at [0.05 * s, 0.60, 0.08 * s]  radius 0.036 at [0.09 * s, 0.08, 0.08 * s]
+                   material { pigment skin } }
+            sphere { scale [0.105, 0.034, 0.040]  translate [0.09 * s + 0.045, 0.042, 0.08 * s]
+                     material { pigment skin * 0.85 } }
+            sphere { scale [0.115, 0.012, 0.044]  translate [0.09 * s + 0.045, 0.012, 0.08 * s]
+                     material { pigment [0.24, 0.15, 0.09] } }
+            tube {
+                discontinuous
+                radius 0.055 at [0, 1.36, 0.19 * s]
+                radius 0.045 at [0.03, 1.10, 0.25 * s]
+                radius 0.035 at [0.22, side == 0 ? 1.12 : 0.92 + 0.3 * random(v, 5), 0.16 * s]
+                material { pigment side == 0 ? cloth : skin }
+            }
+        }
+        sphere { scale [0.092, 0.120, 0.078]  translate [0.012, 1.605, 0]  material { pigment skin } }
+        sphere { scale [0.022, 0.026, 0.018]  translate [0.105, 1.60, 0]  material { pigment skin } }
+        sphere { scale [0.102, 0.108, 0.088]  translate [-0.020, 1.640, 0]
+                 material { pigment random(v, 6) > 0.75 ? [0.36, 0.34, 0.31] : [0.06, 0.04, 0.03]
+                            specular 0.05 } }
+        if (toga == 1 && random(v, 7) < 0.6) {
+            // The beard Hadrian made the fashion.
+            sphere { scale [0.05, 0.062, 0.062]  translate [0.062, 1.535, 0]
+                     material { pigment [0.08, 0.05, 0.035] } }
+        }
+    }
+}
+
+// Romans about the court and on the steps, `many` of them.
+primitive PantheonRomans(many = 130) -> group {
+    return group {
+        for n in [0, many - 1] {
+            r = random(n, 301)
+            x = r < 0.35 ? -15 + 30 * random(n, 302) : -24 + 48 * random(n, 302)
+            z = r < 0.35 ? 49 + 3.4 * random(n, 303) : 56 + 52 * random(n, 303)
+            if (r > 0.35 || abs(mod(abs(x) + 2.27, 4.6) - 0.05) > 1.0) {
+                object PanRoman(mod(n, 22)) {
+                    rotate Y 360 * random(n, 304)
+                    scale 0.93 + 0.12 * random(n, 305)
+                    translate [x, r < 0.35 ? 0 : -1.30, z]
+                }
+            }
+        }
+    }
+}
+
+// -- What stands inside ------------------------------------------------------------------------------------------
+
+// The gods who had the shrines and recesses in Hadrian's time: which stood where is not known, but for Mars and
+// Venus; here they are draped figures in marble and gilded bronze, on their pedestals.
+primitive PantheonGods() -> group {
+    return group {
+        for n in [0, 7] {
+            object PanFigure(mod(n, 2), mod(n, 3) == 0 ? PanFlatGilt : RomeMarble) {
+                rotate Y 90  scale 1.32  translate [0, 1.99, 22.02]  rotate Y 22.5 + 45 * n }
+        }
+        for n in [1, 7] {
+            r = n == 4 ? 24.3 : 24.4
+            group {
+                object ColBlock(-0.85, 0.85, 0, 1.75, r - 0.85, r + 0.85)
+                object ColBlock(-0.95, 0.95, 0, 0.22, r - 0.95, r + 0.95)
+                object ColBlock(-0.95, 0.95, 1.60, 1.80, r - 0.95, r + 0.95)
+                object PanFigure(n == 4 ? 1 : mod(n + 1, 2), n == 4 ? PanFlatGilt : RomeMarble) {
+                    rotate Y 90  scale n == 4 ? 2.3 : 1.65  translate [0, 1.80, r] }
+                rotate Y 45 * n
+                material RomeMarble
+            }
+        }
+    }
+}
+
+// The church's walnut.
+PanWalnut = material {
+    pigment wood { [0, [0.07, 0.04, 0.022], 0.6, [0.12, 0.07, 0.038], 1, [0.16, 0.095, 0.05]]  scale 0.12 }
+    specular 0.25  shininess 40
+}
+
+// A candlestick `high` meters tall with its candle, unlit.
+primitive PanCandlestick(high) -> group {
+    return group {
+        lathe {
+            path { move to 0, 0  line to 0.13, 0  line to 0.13, 0.04  curve 0.06, 0.08, 0.05, 0.12 to 0.03, 0.2
+                   line to 0.03, 0.42  line to 0.06, 0.48  line to 0.03, 0.54  line to 0.025, 0.80
+                   line to 0.08, 0.86  line to 0.08, 0.88  line to 0, 0.88 }
+            scale [1, high / 1.3, 1]  material PanFlatGilt
+        }
+        cylinder { min Y 0  max Y 0.42 * high / 1.3  scale [0.022, 1, 0.022]  translate Y 0.88 * high / 1.3
+                   material { pigment [0.82, 0.78, 0.68]  specular 0.1 } }
+    }
+}
+
+// An altar against a wall at z = 0, facing -Z: `wide` across, its front of colored marble, candlesticks on it.
+primitive PanAltar(wide, lights) -> group {
+    return group {
+        object ColBlock(-wide / 2 - 0.55, wide / 2 + 0.55, 0, 0.17, -2.0, 0)
+        object ColBlock(-wide / 2, wide / 2, 0.17, 1.10, -1.05, -0.10)
+        object ColBlock(-wide / 2 - 0.10, wide / 2 + 0.10, 1.10, 1.20, -1.15, 0)
+        object ColBlock(-wide / 2 + 0.14, wide / 2 - 0.14, 0.32, 0.98, -1.07, -0.9) { material PanVerde }
+        object ColBlock(-0.36, 0.36, 0.36, 0.94, -1.09, -0.9) { material PanGiallo }
+        object ColBlock(-wide / 2, wide / 2, 1.20, 1.42, -0.32, 0)
+        for n in [0, lights - 1] {
+            object PanCandlestick(1.0) {
+                translate [(n - (lights - 1) / 2) * (wide - 0.3) / max(1, lights - 1), 1.42, -0.16] }
+        }
+        object ColBox(-0.025, 0.025, 1.42, 2.2, -0.19, -0.14) { material PanOldBronze }
+        object ColBox(-0.20, 0.20, 1.90, 1.95, -0.19, -0.14) { material PanOldBronze }
+        material PanWhite
+    }
+}
+
+// A picture `w` by `h` in a gilt frame, its foot at y = 0, on a wall at z = 0 facing -Z: figures in robes before a
+// dark or a golden ground, as `v` says -- the idea of an altarpiece, not any one of them.
+primitive PanPicture(w, h, v) -> group {
+    ground = color (mod(v, 2) == 0 ? [0.34, 0.24, 0.10] : [0.10, 0.075, 0.055])
+    return group {
+        object ColBox(-w / 2, w / 2, 0, h, -0.05, 0) {
+            material {
+                pigment bozo with seed v { [0, ground * 0.5, 1, ground * 1.5]  scale 0.7 }
+                specular 0.25  shininess 40
+            }
+        }
+        for n in [0, 1 + mod(v, 3)] {
+            s = (n - (1 + mod(v, 3)) / 2) * w * 0.33
+            t = random(v, n, 5)
+            robe = color (t < 0.35 ? [0.07, 0.10, 0.28] : (t < 0.65 ? [0.38, 0.06, 0.05]
+                : (t < 0.85 ? [0.50, 0.44, 0.34] : [0.12, 0.20, 0.12])))
+            sphere { scale [w * 0.13, h * 0.27, 0.012]  translate [s, h * 0.32, -0.05]
+                     material { pigment robe  specular 0.25  shininess 40 } }
+            sphere { scale [w * 0.09, h * 0.14, 0.014]  translate [s, h * 0.52, -0.05]
+                     material { pigment robe * 1.3  specular 0.25  shininess 40 } }
+            sphere { scale [w * 0.075, w * 0.075, 0.010]  translate [s, h * 0.70, -0.05]
+                     material { pigment [0.62, 0.44, 0.14]  specular 0.3 } }
+            sphere { scale [w * 0.045, w * 0.060, 0.016]  translate [s, h * 0.695, -0.05]
+                     material { pigment [0.52, 0.36, 0.26]  specular 0.2 } }
+        }
+        group {
+            object ColBox(-w / 2 - 0.16, -w / 2, -0.16, h + 0.16, -0.12, 0)
+            object ColBox(w / 2, w / 2 + 0.16, -0.16, h + 0.16, -0.12, 0)
+            object ColBox(-w / 2, w / 2, h, h + 0.16, -0.12, 0)
+            object ColBox(-w / 2, w / 2, -0.16, 0, -0.12, 0)
+            material PanFlatGilt
+        }
+    }
+}
+
+// Words in bronze or paint, `size` meters to the letter, their middle at the origin, on a wall at z = 0 facing -Z.
+primitive PanWords(words, size, stone) -> extrusion {
+    return extrusion {
+        path { text { text words  font 'Merriweather'  layout { horizontal position center } } }
+        min Y 0  max Y 0.02
+        scale [size, 1, size]
+        rotate X -90
+        material stone
+    }
+}
+
+// The tomb of Vittorio Emanuele II, dead in 1878: a bronze tablet under an eagle.  On z = 0, facing -Z.
+primitive PanFirstKing() -> group {
+    return group {
+        object ColBlock(-2.6, 2.6, 0, 0.35, -1.5, 0) { material PanGrayGranite }
+        object ColBlock(-2.2, 2.2, 0.35, 1.3, -0.8, 0) { material PanPorphyry }
+        object ColBlock(-2.05, 2.05, 1.3, 1.45, -0.7, 0) { material PanWhite }
+        object ColBlock(-1.75, 1.75, 1.7, 5.3, -0.16, 0) { material PanOldBronze }
+        for k in list(-1, 1) {
+            object ColBlock(k * 1.72 - 0.10, k * 1.72 + 0.10, 1.6, 5.4, -0.26, 0) { material PanBronze } }
+        for y in list(1.65, 5.35) {
+            object ColBlock(-1.82, 1.82, y - 0.10, y + 0.10, -0.26, 0) { material PanBronze } }
+        object PanWords('VITTORIO', 0.42, PanBronze) { translate [0, 4.35, -0.16] }
+        object PanWords('EMANVELE II', 0.36, PanBronze) { translate [0, 3.65, -0.16] }
+        object PanWords('PADRE', 0.36, PanBronze) { translate [0, 2.85, -0.16] }
+        object PanWords('DELLA PATRIA', 0.30, PanBronze) { translate [0, 2.25, -0.16] }
+        object PanEagle() { scale 0.42  rotate Y 180  translate [0, 6.35, -0.05]  material PanBronze }
+    }
+}
+
+// The tomb of Umberto I and Margherita: a slab of alabaster framed in gilded bronze over a porphyry altar.
+primitive PanSecondKing() -> group {
+    return group {
+        object ColBlock(-2.6, 2.6, 0, 0.35, -1.7, 0) { material PanGrayGranite }
+        object ColBlock(-1.5, 1.5, 0.35, 1.35, -1.25, -0.35) { material PanPorphyry }
+        object ColBlock(-1.62, 1.62, 1.35, 1.50, -1.35, -0.25) { material PanPorphyry }
+        for k in list(-1, 1) {
+            sphere { scale [0.16, 0.20, 0.14]  translate [k * 1.05, 0.9, -1.27]  material PanBronze } }
+        object ColBlock(-1.55, 1.55, 1.9, 5.5, -0.14, 0) {
+            material {
+                pigment agate {
+                    [0, [0.52, 0.38, 0.22], 0.5, [0.70, 0.58, 0.40], 1, [0.78, 0.70, 0.55]]
+                    scale 1.1
+                }
+                specular 0.35  shininess 60
+            }
+        }
+        for k in list(-1, 1) {
+            object ColBlock(k * 1.62 - 0.12, k * 1.62 + 0.12, 1.78, 5.62, -0.24, 0) { material PanFlatGilt } }
+        for y in list(1.84, 5.56) {
+            object ColBlock(-1.7, 1.7, y - 0.12, y + 0.12, -0.24, 0) { material PanFlatGilt } }
+        object PanWords('VMBERTO I', 0.40, PanOldBronze) { translate [0, 4.1, -0.14] }
+        object PanWords('RE D ITALIA', 0.34, PanOldBronze) { translate [0, 3.35, -0.14] }
+        object PanWords('MCM', 0.30, PanOldBronze) { translate [0, 2.65, -0.14] }
+    }
+}
+
+// The church's furnishing: the high altar and its stalls in the apse, altars and pictures in the recesses and
+// shrines, the two kings and Raphael in their tombs, and the benches before the altar.
+primitive PantheonChurch() -> group {
+    return group {
+        // The apse.
+        group {
+            object ColBlock(-3.3, 3.3, 0, 0.17, 18.3, 22.6) { material PanGiallo }
+            object ColBlock(-3.0, 3.0, 0.17, 0.34, 18.7, 22.6) { material PanWhite }
+            object ColBlock(-1.7, 1.7, 0.34, 1.30, 20.2, 21.3) { material PanPorphyry }
+            object ColBlock(-1.85, 1.85, 1.30, 1.44, 20.1, 21.4) { material PanWhite }
+            object ColBlock(-1.4, 1.4, 0.45, 1.2, 20.17, 20.4) { material PanFlatGilt }
+            for n in [0, 5] {
+                object PanCandlestick(1.5) {
+                    translate [n < 3 ? -1.65 + 0.42 * n : -0.03 + 0.42 * (n - 1), 1.44, 21.2] }
+            }
+            object ColBox(-0.05, 0.05, 1.44, 3.3, 21.2, 21.28) { material PanOldBronze }
+            object ColBox(-0.45, 0.45, 2.65, 2.75, 21.2, 21.28) { material PanOldBronze }
+            // The icon, high on the wall in its marble frame.
+            object PanPicture(1.0, 1.35, 4) { translate [0, 5.2, 25.42] }
+            for k in list(-1, 1) {
+                object ColBlock(k * 0.86 - 0.12, k * 0.86 + 0.12, 4.8, 6.9, 25.2, 25.5) { material PanGiallo } }
+            object ColBlock(-1.15, 1.15, 6.9, 7.15, 25.0, 25.5) { material PanWhite }
+            object ColBlock(-1.15, 1.15, 4.55, 4.8, 25.0, 25.5) { material PanWhite }
+            // The canons' stalls round the wall, in walnut.
+            for n in [0, 14] {
+                a = -77 + 11 * n
+                group {
+                    object ColBlock(-0.41, 0.41, 0, 3.0, 4.02, 4.14)
+                    object ColBlock(-0.30, 0.30, 1.35, 2.65, 3.99, 4.04)
+                    object ColBlock(-0.46, 0.46, 3.0, 3.22, 3.70, 4.20)
+                    object ColBlock(-0.40, 0.40, 0.44, 0.52, 3.52, 4.06)
+                    object ColBlock(-0.44, -0.37, 0, 1.05, 3.46, 4.06)
+                    object ColBlock(-0.38, 0.38, 0, 0.44, 3.62, 3.70)
+                    rotate Y a  translate Z 21.28
+                }
+            }
+            material PanWalnut
+            rotate Y 180
+        }
+        // The four square recesses: a picture over an altar.
+        for n in [0, 3] {
+            group {
+                object PanAltar(2.7, 4) { translate Z 25.55 }
+                object PanPicture(2.3, 3.5, 3 + n) { translate [0, 2.7, 25.55] }
+                rotate Y 45 + 90 * n
+            }
+        }
+        // The kings, each in a round recess.
+        group { object PanFirstKing() { translate Z 25.55 }  rotate Y 270 }
+        group { object PanSecondKing() { translate Z 25.55 }  rotate Y 90 }
+        // The shrines: pictures either side of the door, statues in the rest; the third on the left is Raphael's.
+        for n in [0, 7] {
+            group {
+                if (n == 0 || n == 7) {
+                    object PanPicture(1.7, 3.0, 5 + n) { translate [0, 2.35, 21.95] }
+                } else {
+                    object PanFigure(0, PanWhite) { rotate Y 90  scale 1.2  translate [0, 2.02, 22.02] }
+                }
+                object PanAltar(2.2, n == 2 ? 2 : 4) { translate Z 20.62 }
+                if (n == 2) {
+                    object PanWords('RAPHAEL', 0.20, PanOldBronze) { translate [0, 0.52, 19.51] }
+                }
+                rotate Y 22.5 + 45 * n
+            }
+        }
+        // The benches, either side of an aisle.
+        for r in [0, 5] {
+            for k in list(-1, 1) {
+                group {
+                    object ColBox(-2.3, 2.3, 0.42, 0.47, -0.20, 0.20)
+                    object ColBox(-2.3, 2.3, 0.62, 0.92, 0.19, 0.23)
+                    for m in [0, 2] { object ColBox(-2.25 + 2.2 * m, -2.17 + 2.2 * m, 0, 0.92, -0.20, 0.22) }
+                    object ColBox(-2.3, 2.3, 0.14, 0.19, 0.42, 0.56)
+                    translate [k * 3.6, 0, -8.6 + 1.15 * r]
+                    material PanWalnut
+                }
+            }
         }
     }
 }

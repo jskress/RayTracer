@@ -1,0 +1,66 @@
+// April 21 in the Pantheon
+//
+// Noon on the birthday of Rome, about AD 126, a year or so after Hadrian finished the building.  The sun stands 60
+// degrees up due south, and the light through the eye of the dome falls, on this day and the days round it,
+// exactly on the door: anyone coming in at noon comes in through the disc of the sun.  Nobody wrote down that it
+// was meant, but the geometry is the building's own.
+//
+// The building, its court and the Romans are the `rome` library's.
+
+import 'rome' { Pantheon, PantheonEye, PantheonGods, PantheonForecourt, PanRoman }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    diffuse bounces 2  diffuse samples 3
+    reflection samples 1
+    denoise
+    // Every pixel looked at in five places and no closer: with light this grainy, looking closer is mostly
+    // looking at grain, and the time is better spent on the light.
+    antialiasing depth 0
+    info {
+        title 'April 21 in the Pantheon'
+        author 'J. Stephen Kress'
+        description 'The noon sun through the Pantheon\'s eye falling on its open doors on the birthday of Rome.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [0.9, 1.7, -8.5]
+    look at [-0.1, 8.2, 21]
+    field of view 68
+    exposure 5.0
+}
+
+// Straight down the building's axis, which looks 3.4 degrees west of north: the sun crosses it some seven minutes
+// before noon.
+background physical sky { sun elevation 59.9  sun azimuth 0  turbidity 2.6  brightness 3 }
+sky light { samples 2 }
+
+object Pantheon(82)
+object PantheonEye()
+object PantheonGods()
+object PantheonForecourt()
+
+// The one coming in, and those who wait for him either side.
+object PanRoman(4) { rotate Y 90  translate [0.2, 0.03, 20.6] }
+object PanRoman(9) { rotate Y 90  translate [-1.3, 0.03, 22.4] }
+object PanRoman(12) { rotate Y 90  translate [1.2, 0.03, 23.0] }
+for n in [0, 17] {
+    k = 2 * mod(n, 2) - 1
+    object PanRoman(n + 3) {
+        rotate Y k == 1 ? 200 - 30 * random(n, 2) : -20 + 30 * random(n, 2)
+        translate [k * (3.4 + 1.8 * random(n, 1) + 0.12 * n), 0, 18.2 - 1.35 * n + 0.7 * random(n, 3)]
+    }
+}
+
+// The air: a little dust and incense, all through the room.
+cylinder {
+    min Y 0.01  max Y 42.9  scale [21.6, 1, 21.6]
+    material { transparency 1  interior { ior 1  medium { scattering 0.0018  samples 4 } } }
+    no shadow
+}
