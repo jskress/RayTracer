@@ -1,0 +1,53 @@
+// Athena in the Parthenon
+//
+// The great room of the Parthenon at sunrise, its eastern doors open: Phidias's Athena, ten meters of gold
+// and ivory on her base, seen from just inside the doorway over the shallow pool before her.  The sun comes
+// in level between the columns of the front, down the length of the room, and what it strikes lights
+// everything else.
+//
+// The statue was lost in antiquity.  This one follows the small Roman copy found at the Varvakeion in Athens.
+
+import 'athens' { Parthenon, ParthenonRoom, ParthenonDaylight, Athenian }
+
+context {
+    parallel pixel scanner
+    width 1200
+    height 1500
+    angles are degrees
+    white balance 4600
+    diffuse bounces 2  diffuse samples 3
+    reflection samples 2
+    denoise
+    // Five looks at every pixel and no closer: with light this grainy, looking closer is mostly looking at grain.
+    antialiasing depth 0
+    info {
+        title 'Athena in the Parthenon'
+        author 'J. Stephen Kress'
+        description 'The gold and ivory Athena in the great room of the Parthenon, lit by the rising sun.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [20.6, 2.55, 0.9]
+    look at [2.8, 6.35, -0.15]
+    field of view 66
+    exposure 7.2
+}
+
+background physical sky { sun elevation 0.3  sun azimuth 91.0  turbidity 2.6  brightness 3 }
+sky light { samples 4 }
+
+object Parthenon()
+object ParthenonRoom()
+object ParthenonDaylight()
+
+// Some who have come in to see her.
+object Athenian(3) { rotate Y -100  translate [9.4, .87, 4.66] }
+object Athenian(6) { rotate Y -75  translate [8.6, .87, 4.72] }
+object Athenian(8) { rotate Y -95  translate [10.6, .87, -4.66] }
+object Athenian(12, 1) { rotate Y -90  translate [13.0, .87, -4.70] }
+
+// The ground outside, which throws a little light up under the porch.
+plane { translate Y -1.9  material { pigment [0.52, 0.46, 0.40] } }
