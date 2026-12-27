@@ -512,9 +512,7 @@ public class TestDenoising
     /// <summary>
     /// A scene asks for denoising in its context block, and it reaches the render: a floor and a ball under forty-eight
     /// lamps held in a tree that takes one pick a place comes out closer to the same scene lit by every lamp when its
-    /// own filter smooths it -- by more than half -- and so does Intel's, when it is installed.  (A sky light looked
-    /// at in a few directions is no test: a plain sky's are the same at every place, and too few make steps in the
-    /// light, not grain.)
+    /// own filter smooths it -- by more than half -- and so does Intel's, when it is installed.
     /// </summary>
     [TestMethod]
     public void TestASceneAsksForDenoising()
@@ -536,7 +534,360 @@ public class TestDenoising
         }
     }
 
-    private static Canvas Lamplit(string context)
+    /// <summary>
+    /// A sky light looked at in sixteen directions throws a fence sixteen times over, faintly, on the floor behind it,
+    /// the same sixteen from everywhere, which no denoiser could clear.  Where the picture is to be denoised, they are
+    /// turned from place to place and come out as grain, which is cleared: so the picture is nearer the truth, by
+    /// more than half, than it is undenoised.  It is so wherever the scene's context stands, and when it is the
+    /// command line that asks.
+    /// </summary>
+    [TestMethod]
+    public void TestDenoisingClearsAFencesManyShadowsUnderASky()
+    {
+        const string denoise = "context { denoise filter }";
+        Canvas truth = Fenced(512);
+        double before = Apart(Fenced(16), truth);
+        double first = Apart(Fenced(16, denoise), truth);
+        double last = Apart(Fenced(16, after: denoise), truth);
+        double asked = Apart(Fenced(16, denoised: "filter"), truth);
+
+        Assert.IsTrue(first < before / 2, $"denoising should clear the shadows: {before:0.0000}, {first:0.0000}");
+        Assert.AreEqual(first, last, "it should not matter where the context stands");
+        Assert.AreEqual(first, asked, "nor whether it is the command line that asks");
+    }
+
+    /// <summary>
+    /// A picture that is not denoised has a plain sky looked at in the same directions from everywhere, and an open
+    /// floor under it comes out without a speck of grain however few they are.
+    /// </summary>
+    [TestMethod]
+    public void TestAPictureThatIsNotDenoisedLooksAtTheSkyTheSameWayEverywhere()
+    {
+        foreach (string denoised in new[] { null, "off" })
+        {
+            Canvas floor = Fenced(6, slats: 0, denoised: denoised);
+            Color corner = floor.GetPixel(0, floor.Height - 1);
+
+            for (int x = 0; x < floor.Width; x++)
+                Assert.IsTrue(corner.Matches(floor.GetPixel(x, floor.Height - 1)), $"the floor strays at {x}");
+        }
+    }
+
+    /// <summary>
+    /// An area light looked at in sixteen places throws a fence sixteen times over, as a sky does, and where the
+    /// picture is to be denoised those places are moved about from point to point, so that the shadows come out as
+    /// grain and are cleared.  It is so for a light in the scene, for one standing in a group, which joins the scene
+    /// only once everything is in its place, for one in a group that moves while the shutter is open, which is a light
+    /// of its own at each instant, and for many held in a tree.
+    /// </summary>
+    [TestMethod]
+    public void TestDenoisingClearsAFencesManyShadowsUnderAnAreaLight()
+    {
+        const string moving = "shutter 1  blur samples 4";
+
+        AssertCleared("in the scene", "STEPS");
+        AssertCleared("in a group", "group { STEPS  translate [0.4, 0, 0] }");
+        AssertCleared("in a group that moves", "group { STEPS  motion { translate [0.1, 0, 0] } }", moving);
+        AssertCleared("in a tree", "STEPS", tree: "light tree");
+
+        return;
+
+        void AssertCleared(string what, string placed, string camera = "", string tree = "")
+        {
+            Canvas truth = Panelled(16, placed, camera, tree);
+            double before = Apart(Panelled(4, placed, camera, tree), truth);
+            double after = Apart(Panelled(4, placed, camera, tree, "filter"), truth);
+
+            // Left where they were, the shadows lost only a tenth of their error to the denoiser.
+            Assert.IsTrue(after < before * 0.6,
+                $"{what}, denoising should clear the shadows: {before:0.0000}, {after:0.0000}");
+        }
+    }
+
+    /// <summary>
+    /// A picture that is not denoised has an area light looked at in the same places from everywhere, so that a soft
+    /// shadow comes out without a speck of grain: along the shadow of an endless wall, lit by a panel too far off for
+    /// its light to change from one end to the other, every place is as bright as the next.
+    /// </summary>
+    [TestMethod]
+    public void TestAPictureThatIsNotDenoisedHasNoGrainInItsSoftShadows()
+    {
+        foreach (string denoised in new[] { null, "off" })
+        {
+            RenderOptions options = new () { Width = 96, Height = 72 };
+
+            if (denoised is not null)
+                options.DenoiseText = denoised;
+
+            Canvas canvas = Rendered(
+                "context { no gamma  scale ambient by 0 }\n" +
+                "camera { location [0, 2.6, -5]  look at [0, 0.3, 0.4]  field of view 40 }\n" +
+                "area light { location [0, 6000, 8000]  axisU [3000, 0, 0]  axisV [0, 1600, -1200]  steps 4 }\n" +
+                "plane { material { pigment [0.85, 0.85, 0.85]  specular 0 } }\n" +
+                "cube { scale [1000, 0.5, 0.02]  translate [0, 0.5, 0.8]  material { pigment Black  specular 0 } }\n",
+                options);
+            double brightest = canvas.GetPixel(0, canvas.Height - 1).Red;
+            int soft = 0;
+
+            for (int y = 0; y < canvas.Height; y++)
+            {
+                double[] row = Enumerable.Range(0, canvas.Width).Select(x => canvas.GetPixel(x, y).Red).ToArray();
+
+                Assert.IsTrue(row.Max() - row.Min() < 0.01,
+                    $"row {y} strays from {row.Min():0.000} to {row.Max():0.000}");
+
+                if (row[0] > 0.05 && row[0] < brightest - 0.05)
+                    soft++;
+            }
+
+            Assert.IsTrue(soft > 5, $"only {soft} rows lie in the soft of the shadow");
+        }
+    }
+
+    // A white floor under a panel, with a fence of thin slats standing on it between the panel and the eye.
+    private static Canvas Panelled(int steps, string placed, string camera, string tree, string denoised = null)
+    {
+        string light = "area light { location [0.8, 3, 4]  axisU [1.6, 0, 0]  axisV [0, 0.9, 1.2]  " +
+                       $"steps {steps}  fade distance 5 }}";
+        RenderOptions options = new () { Width = 128, Height = 96 };
+
+        if (denoised is not null)
+            options.DenoiseText = denoised;
+
+        // A tree wants two lights to hold, so the panel is given a faint one for company.
+        string company = tree.Length > 0
+            ? "point light { location [0, 5, -4]  color [0.02, 0.02, 0.02]  fade distance 5 }\n"
+            : "";
+
+        return Rendered(
+            $"context {{ no gamma  scale ambient by 0  {tree} }}\n" +
+            $"camera {{ location [0, 2.6, -5]  look at [0, 0.3, 0.4]  field of view 40  {camera} }}\n" +
+            $"{placed.Replace("STEPS", light)}\n{company}" +
+            "plane { material { pigment [0.85, 0.85, 0.85]  specular 0 } }\n" +
+            "for slat in [0, 9] { cube { scale [0.05, 0.5, 0.05]  translate [-1.8 + 0.4 * slat, 0.5, 0.8]  " +
+            "material { pigment [0.3, 0.3, 0.3]  specular 0 } } }\n",
+            options);
+    }
+
+    /// <summary>
+    /// A denoised picture has a glow that gives light looked at in other places from one point to the next, so that a
+    /// fence before too few of them leaves grain, which is cleared, and not a faint, sharp copy of itself for each.
+    /// </summary>
+    [TestMethod]
+    public void TestDenoisingClearsAFencesManyShadowsBeforeAGlow()
+    {
+        Canvas truth = Glowing(300);
+        double before = Apart(Glowing(4), truth);
+        double after = Apart(Glowing(4, "filter"), truth);
+
+        Assert.IsTrue(after < before * 0.7,
+            $"denoising should clear the shadows: {before:0.0000}, {after:0.0000}");
+    }
+
+    /// <summary>
+    /// A denoised picture looks through other places on the lens, and at other instants, from one pixel to the next,
+    /// so that what a blur made of too few leaves is grain, which is cleared, and not so many sharp pictures.
+    /// </summary>
+    [TestMethod]
+    public void TestDenoisingClearsABlursManyPictures()
+    {
+        const string still = "sphere { scale 0.6  translate [0, 0.6, 3]  material Bright }";
+        const string moving =
+            "sphere { scale 0.4  translate [-1, 0.6, 0]  material Bright  motion { translate [2, 0, 0] } }";
+
+        AssertCleared("the lens's", still, "aperture 0.25  focal distance 3");
+        AssertCleared("the shutter's", moving, "shutter 1");
+        AssertCleared("both's", still + moving, "aperture 0.1  focal distance 5  shutter 1");
+
+        return;
+
+        void AssertCleared(string what, string things, string camera)
+        {
+            Canvas truth = Blurred(256, things, camera);
+            double before = Apart(Blurred(8, things, camera), truth);
+            double after = Apart(Blurred(8, things, camera, "filter"), truth);
+
+            Assert.IsTrue(after < before * 0.7,
+                $"denoising should clear {what} pictures: {before:0.0000}, {after:0.0000}");
+        }
+    }
+
+    /// <summary>
+    /// A picture that is not denoised is looked at through the same places on the lens, and at the same instants,
+    /// everywhere, so that what is out of focus or moving is blurred without a speck of grain: an endless wall's
+    /// upright edge comes out alike in every row.
+    /// </summary>
+    [TestMethod]
+    public void TestAPictureThatIsNotDenoisedHasNoGrainInItsBlur()
+    {
+        foreach (string denoised in new[] { null, "off" })
+        {
+            RenderOptions options = new () { Width = 48, Height = 36 };
+
+            if (denoised is not null)
+                options.DenoiseText = denoised;
+
+            Canvas canvas = Rendered(
+                "context { no gamma  scale ambient by 0 }\n" +
+                "orthographic camera { location [0, 0, -5]  look at [0, 0, 0]  field of view 40  " +
+                "aperture 0.3  focal distance 2  shutter 1  blur samples 8 }\n" +
+                "background Black\n" +
+                "distant light { direction [0, 0, 1] }\n" +
+                "cube { scale [1, 1000, 0.1]  translate X -1  material { pigment White  specular 0 }  " +
+                "motion { translate [0.4, 0, 0] } }\n",
+                options);
+            int soft = 0;
+
+            for (int x = 0; x < canvas.Width; x++)
+            {
+                double[] column = Enumerable.Range(0, canvas.Height).Select(y => canvas.GetPixel(x, y).Red).ToArray();
+
+                Assert.AreEqual(column.Min(), column.Max(), 1e-9, $"grain down column {x}");
+
+                if (column[0] > 0.05 && column[0] < 0.85)
+                    soft++;
+            }
+
+            Assert.IsGreaterThan(3, soft, "the wall's edge should be blurred");
+        }
+    }
+
+    /// <summary>
+    /// Guides seen through a lens, or while a shutter stands open, are averages that hold a little grain of their own,
+    /// so Intel's denoiser is had smooth each by itself before it is guided by them; and guides seen through neither
+    /// are handed to it as they are.
+    /// </summary>
+    [TestMethod]
+    public void TestIntelsDenoiserSmoothsTheGuidesOfABlurredPictureFirst()
+    {
+        if (!OperatingSystem.IsMacOS() && !OperatingSystem.IsLinux())
+        {
+            Assert.Inconclusive("a shell script stands in for the tool");
+
+            return;
+        }
+
+        CollectionAssert.AreEqual(
+            new[] { "--hdr light.pfm --alb albedo.pfm --nrm normal.pfm --clean_aux -o denoised.pfm" },
+            Asked(new PerspectiveRayConverter(Tiny(), 1)));
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "--alb albedo.pfm -o albedo.smooth.pfm",
+                "--nrm normal.pfm -o normal.smooth.pfm",
+                "--hdr light.pfm --alb albedo.smooth.pfm --nrm normal.smooth.pfm --clean_aux -o denoised.pfm"
+            },
+            Asked(new PerspectiveRayConverter(Tiny(), 1, null, new CameraSampler(0.5, 5, varies: true))));
+
+        return;
+
+        static RenderContext Tiny() => new () { Width = 4, Height = 4 };
+
+        // What the tool was asked for, the folder left off each file: a script that notes it, and hands back the first
+        // file it is given.
+        static string[] Asked(PixelToRayConverter converter)
+        {
+            string folder = Path.Combine(Path.GetTempPath(), $"noting-{Guid.NewGuid():N}");
+            string tool = Path.Combine(folder, "oidnDenoise");
+            string notes = Path.Combine(folder, "notes.txt");
+
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(
+                tool, $"#!/bin/sh\necho \"$@\" >> '{notes}'\nfor last; do :; done\ncp \"$2\" \"$last\"\n");
+            File.SetUnixFileMode(tool, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+            try
+            {
+                Guides guides = Guides.Gather(
+                    SceneOf(Colors.White), converter, false, new SingleThreadScanner(), 4, 4);
+
+                Denoiser.For(DenoiseMethod.Intel, folder).Denoise(new Canvas(4, 4), guides, new SingleThreadScanner());
+
+                return File.ReadAllLines(notes)
+                    .Select(line => string.Join(' ', line.Split(' ').Select(Path.GetFileName)))
+                    .ToArray();
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+    }
+
+    // A floor lit by a ball of glowing stuff, with a fence of slats standing before it.
+    private static Canvas Glowing(int samples, string denoised = null)
+    {
+        RenderOptions options = new () { Width = 128, Height = 96 };
+
+        if (denoised is not null)
+            options.DenoiseText = denoised;
+
+        return Rendered(
+            "context { no gamma  scale ambient by 0 }\n" +
+            "camera { location [0, 2.6, -5]  look at [0, 0.3, 0.4]  field of view 40 }\n" +
+            $"sphere {{ scale 1.2  translate [0.8, 3, 4]  no shadow  gives light samples {samples}\n" +
+            "  material { pigment [1, 1, 1, 0]  ambient 0  diffuse 0  specular 0\n" +
+            "    interior { ior 1  medium { emission [9.5, 9.5, 9.5] } } } }\n" +
+            "plane { material { pigment [0.85, 0.85, 0.85]  specular 0 } }\n" +
+            "for slat in [0, 9] { cube { scale [0.05, 0.5, 0.05]  translate [-1.8 + 0.4 * slat, 0.5, 1.6]  " +
+            "material { pigment [0.3, 0.3, 0.3]  specular 0 } } }\n",
+            options);
+    }
+
+    // Things on a floor under a lamp, seen through a camera that blurs.
+    private static Canvas Blurred(int samples, string things, string camera, string denoised = null)
+    {
+        RenderOptions options = new () { Width = 128, Height = 96 };
+
+        if (denoised is not null)
+            options.DenoiseText = denoised;
+
+        return Rendered(
+            "context { no gamma  scale ambient by 0 }\n" +
+            "camera { location [0, 1.6, -5]  look at [0, 0.6, 0]  field of view 40  " +
+            $"{camera}  blur samples {samples} }}\n" +
+            "point light { location [-3, 6, -4] }\n" +
+            "Bright = material { pigment [0.9, 0.5, 0.2]  specular 0 }\n" +
+            "plane { material { pigment [0.3, 0.35, 0.4]  specular 0 } }\n" +
+            $"{things}\n",
+            options);
+    }
+
+    // A white floor under a plain sky, with a fence of thin slats standing on it.
+    private static Canvas Fenced(
+        int samples, string before = "", string after = "", int slats = 24, string denoised = null)
+    {
+        string fence = slats == 0
+            ? ""
+            : $"for slat in [0, {slats}] {{ cube {{ scale [0.02, 0.5, 0.02]  " +
+              "translate [-1.8 + 0.15 * slat, 0.5, 0.8]  " +
+              "material { pigment [0.3, 0.3, 0.3]  specular 0 } } }\n";
+        RenderOptions options = new () { Width = 96, Height = 72 };
+
+        if (denoised is not null)
+            options.DenoiseText = denoised;
+
+        return Rendered(
+            $"{before}\ncontext {{ no gamma }}\n" +
+            "camera { location [0, 2.6, -5]  look at [0, 0.3, 0.4]  field of view 40 }\n" +
+            "background linear Y gradient { [0, [0.9, 0.9, 0.95], 1, [0.3, 0.45, 0.8]] }\n" +
+            $"sky light {{ samples {samples} }}\n" +
+            "plane { material { pigment [0.85, 0.85, 0.85]  specular 0 } }\n" +
+            $"{fence}{after}\n",
+            options);
+    }
+
+    private static Canvas Lamplit(string context) => Rendered(
+        $"context {{ no gamma  scale ambient by 0  {context} }}\n" +
+        "camera { location [0, 4, -7]  look at [0, 0.5, 0] }\n" +
+        "plane { material { pigment [0.6, 0.6, 0.6]  specular 0 } }\n" +
+        "sphere { translate [0, 1, 0]  material { pigment [0.8, 0.3, 0.2]  specular 0 } }\n" +
+        string.Join("\n", Enumerable.Range(0, 48).Select(index =>
+            $"point light {{ location [{(index % 8 - 3.5) * 1.5}, 2.5, {(index / 8 - 2.5) * 1.5}]  " +
+            "fade distance 1.5  color [0.5, 0.5, 0.5] }")),
+        new RenderOptions { Width = 48, Height = 36 });
+
+    internal static Canvas Rendered(string scene, RenderOptions options)
     {
         string directory = Path.Combine(Path.GetTempPath(), $"denoise-{Guid.NewGuid():N}");
 
@@ -546,19 +897,12 @@ public class TestDenoising
         {
             string path = Path.Combine(directory, "scene.igl");
 
-            File.WriteAllText(path,
-                $"context {{ no gamma  scale ambient by 0  {context} }}\n" +
-                "camera { location [0, 4, -7]  look at [0, 0.5, 0] }\n" +
-                "plane { material { pigment [0.6, 0.6, 0.6]  specular 0 } }\n" +
-                "sphere { translate [0, 1, 0]  material { pigment [0.8, 0.3, 0.2]  specular 0 } }\n" +
-                string.Join("\n", Enumerable.Range(0, 48).Select(index =>
-                    $"point light {{ location [{(index % 8 - 3.5) * 1.5}, 2.5, {(index / 8 - 2.5) * 1.5}]  " +
-                    "fade distance 1.5  color [0.5, 0.5, 0.5] }")));
-            new LanguageParser(path).Parse().Render(new RenderOptions
-            {
-                OutputFileName = Path.Combine(directory, "out.png"), Width = 48, Height = 36,
-                ProgressStyleText = "none"
-            });
+            File.WriteAllText(path, scene);
+
+            options.OutputFileName = Path.Combine(directory, "out.png");
+            options.ProgressStyleText = "none";
+
+            new LanguageParser(path).Parse().Render(options);
 
             return new ImageFile(Path.Combine(directory, "out.png")).Load()[0];
         }

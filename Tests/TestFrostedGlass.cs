@@ -314,8 +314,9 @@ public class TestFrostedGlass
         double[,] truth = RenderedLanternBehindAPane(1.0001, 1024, 0.25);
         double[,] shared = RenderedLanternBehindAPane(1, 16, 0.25);
         double[,] alone = RenderedLanternBehindAPane(1.0001, 16, 0.25);
-        (double sharedMean, double sharedNoise) = AgainstTruth(shared, truth);
-        (double _, double aloneNoise) = AgainstTruth(alone, truth);
+        double sharedMean = AgainstTruth(shared, truth).Mean;
+        double sharedNoise = SeenApart(shared, truth);
+        double aloneNoise = SeenApart(alone, truth);
 
         Assert.AreEqual(1, sharedMean, 0.08, "shared, the lantern was not counted once");
         Assert.IsTrue(sharedNoise < aloneNoise * 0.85, $"shared noise {sharedNoise:F3}, alone {aloneNoise:F3}");
@@ -713,6 +714,15 @@ public class TestFrostedGlass
 
         return (sum / truthSum, Math.Sqrt(squares / counted));
     }
+
+    /// <summary>
+    /// This method returns how far apart two pictures look, over all their pixels: by the square roots of their
+    /// brightness, near enough what a screen shows of it.  Taken as a share of each pixel's own brightness, three
+    /// nearly black pixels that a ray had brightened by chance outweighed all the rest.
+    /// </summary>
+    private static double SeenApart(double[,] render, double[,] truth) => Math.Sqrt(
+        render.Cast<double>().Zip(truth.Cast<double>(), (one, other) => Math.Pow(Math.Sqrt(one) - Math.Sqrt(other), 2))
+            .Average());
 
     /// <summary>
     /// This method returns how far the brightness of a picture strays from its own average, as a share of

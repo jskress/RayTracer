@@ -32,6 +32,9 @@ namespace RayTracer.Core;
 /// <param name="Seen">The place on a glowing surface this sample found, for the light of the glowing
 /// surfaces (see <see cref="EmissionLight"/>), which works out its glow there band by band in a spectral
 /// render.  Null for every other light.</param>
+/// <param name="Within">How much of the light's own stuff lies between this place in it and whoever is looking, as
+/// a length of stuff of density one: a glowing volume swallows some of its own light on the way out, each color as
+/// readily as it absorbs it (see <see cref="VolumeLight"/>).  Nought for every other light.</param>
 public readonly record struct LightSample(
     Vector Direction, double Distance, double Cone, Color Carried = null, double Odds = 0,
-    Intersection Seen = null);
+    Intersection Seen = null, double Within = 0);

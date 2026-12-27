@@ -84,8 +84,8 @@ sphere {
                 // Each color the light given off for each unit of density: black where it is thin, through
                 // red and orange to yellow at the dense hearts of the billows.
                 emission by density [
-                    0, Black, 0.1, [0.4, 0.04, 0.01], 0.25, [1.6, 0.35, 0.04], 0.45, [3, 1.1, 0.18],
-                    0.7, [3.6, 1.8, 0.4], 1, [4.2, 2.9, 1.2]
+                    0, Black, 0.1, [0.8, 0.08, 0.02], 0.25, [3.2, 0.7, 0.08], 0.45, [6, 2.2, 0.36],
+                    0.7, [7.2, 3.6, 0.8], 1, [8.4, 5.8, 2.4]
                 ]
             }
         }

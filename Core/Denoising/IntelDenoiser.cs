@@ -11,9 +11,9 @@ namespace RayTracer.Core.Denoising;
 /// FloatMaps and handing the light back.
 /// <para>
 /// The light is handed over as it stands, exposed but undeveloped, and the denoiser told it is light of any
-/// brightness (<c>--hdr</c>).  The guides are told it they hold no grain of their own (<c>--clean_aux</c>), which
-/// is so: nothing in them is drawn by chance (see <see cref="Guides"/>).  A pixel's coverage is the picture's own,
-/// and is left as it was.
+/// brightness (<c>--hdr</c>).  Of the guides it is told that they hold no grain of their own (<c>--clean_aux</c>),
+/// which is so: nothing in them is drawn by chance (see <see cref="Guides"/>), and those of a blurred picture, which
+/// do hold a little, it smooths first.  A pixel's coverage is the picture's own, and is left as it was.
 /// </para>
 /// </summary>
 internal static class IntelDenoiser
@@ -72,6 +72,14 @@ internal static class IntelDenoiser
             PortableFloatMap.Write(albedo, width, height, guides.Albedo);
             PortableFloatMap.Write(normal, width, height, guides.Normal);
 
+            // Guides seen through a lens or an open shutter hold a little grain, which would be kept as the scene's:
+            // each is smoothed first, by itself, as Intel advises.
+            if (guides.Blurred)
+            {
+                albedo = Smoothed(tool, "--alb", albedo);
+                normal = Smoothed(tool, "--nrm", normal);
+            }
+
             Run(tool, "--hdr", light, "--alb", albedo, "--nrm", normal, "--clean_aux", "-o", output);
 
             (int readWidth, int readHeight, float[] denoised) = PortableFloatMap.Read(output);
@@ -94,6 +102,22 @@ internal static class IntelDenoiser
         {
             Directory.Delete(folder, true);
         }
+    }
+
+    /// <summary>
+    /// This method has the tool smooth one of the guides by itself.
+    /// </summary>
+    /// <param name="tool">Where Intel's tool is.</param>
+    /// <param name="kind">How the tool is told which of the guides it is.</param>
+    /// <param name="guide">The file that holds it.</param>
+    /// <returns>The file that holds it smoothed.</returns>
+    private static string Smoothed(string tool, string kind, string guide)
+    {
+        string smoothed = Path.ChangeExtension(guide, ".smooth.pfm");
+
+        Run(tool, kind, guide, "-o", smoothed);
+
+        return smoothed;
     }
 
     /// <summary>

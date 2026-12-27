@@ -117,12 +117,7 @@ public class SkyLight : Light
         if (IsAPicture)
             return PictureSample(point, index, normal, normal is null ? 4 : 1);
 
-        // Two irrationals walked against each other, which spreads any number of samples about as
-        // evenly over a surface as they can be spread, and needs nothing remembered between them.  The
-        // same pattern is used for every point, which is what keeps a render the same twice over; that
-        // it is the same pattern everywhere shows as no artifact, the shading averaging all of it.
-        double alongOne = (index + 0.5) / Samples;
-        double alongTwo = index * 0.7548776662466927 % 1;
+        (double alongOne, double alongTwo) = EvenlySpread(point, index);
 
         // What a sample is worth differs between the two cases, and it is the cosine that makes the
         // difference.  A surface weighs every direction by how squarely it meets it, and over the half
@@ -157,10 +152,27 @@ public class SkyLight : Light
         if (IsAPicture)
             return PictureSample(point, index, null, 1);
 
-        double alongOne = (index + 0.5) / Samples;
-        double alongTwo = index * 0.7548776662466927 % 1;
+        (double alongOne, double alongTwo) = EvenlySpread(point, index);
 
         return new LightSample(OverTheWholeSphere(alongOne, alongTwo), double.PositiveInfinity, 4);
+    }
+
+    /// <summary>
+    /// This method returns where one of a smooth sky's samples falls, as two numbers from nothing up to one.
+    /// <para>
+    /// Two irrationals are walked against each other, which spreads any number of samples about as evenly over a
+    /// surface as they can be spread, and needs nothing remembered between them.  The pattern is the same for every
+    /// point, or the same but for being turned by a fixed function of the point where the sky has a
+    /// <see cref="Light.Variation"/>; either way a point gets the same directions every time, so a render
+    /// comes out the same twice over.
+    /// </para>
+    /// </summary>
+    /// <param name="point">The point being lit.</param>
+    /// <param name="index">Which sample this is.</param>
+    /// <returns>Where the sample falls.</returns>
+    private (double AlongOne, double AlongTwo) EvenlySpread(Point point, int index)
+    {
+        return (Varied((index + 0.5) / Samples, point, 0), Varied(index * 0.7548776662466927 % 1, point, 1));
     }
 
     /// <summary>
@@ -206,9 +218,9 @@ public class SkyLight : Light
     /// <para>
     /// **And the whole pattern is turned by an amount that is a fixed function of the point**, as a
     /// rough surface's reflection's is.  A smooth sky can be looked at in the same directions from
-    /// everywhere, but a photographed one is clouds against blue, and directions fixed to each point's
-    /// normal swept across them as the normal turned -- which laid the clouds over a white ball as
-    /// blotches.  Turned point by point, the same error is fine grain instead, which the samples
+    /// everywhere (see <see cref="Light.Variation"/>), but a photographed one is clouds against
+    /// blue, and directions fixed to each point's normal swept across them as the normal turned --
+    /// which laid the clouds over a white ball as blotches.  Turned point by point, the same error is fine grain instead, which the samples
     /// within a pixel average away and more samples settle; measured against a render of a thousand
     /// samples, the blotches' share of the error fell from 2.2 levels to 0.8, the error as a whole
     /// staying at 2.5.  A point gets the same directions every time, so a render comes out the same

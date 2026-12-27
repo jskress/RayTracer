@@ -118,7 +118,13 @@ internal static class TypeConversions
             return (CoercionResult.CouldNotCoerce, value);
 
         CoercionResult coercionResult = CoercionResult.OfProperType;
-        bool hasW = !double.IsNaN(tuple.W);
+
+        // The fourth number of a list is one its author wrote, a color's alpha.  A point's or a vector's is nobody's:
+        // it is only how the arithmetic tells the two apart, one for a point and nought for a vector, and means nothing
+        // to whatever the value is made into.  Carried over, it made every vector used as a color -- a blend of two
+        // lists, a list scaled -- wholly transparent, and every one used as a point a place that no transform could
+        // move: a lamp stood by such a blend stayed behind when its group was moved.
+        bool hasW = value.GetType() == typeof(NumberTuple) && !double.IsNaN(tuple.W);
 
         if (targetType == typeof(Color))
         {

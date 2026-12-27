@@ -50,8 +50,7 @@
 //     context { medium samples 120 }
 //
 // Sixty is enough for a flame across a room.  A hundred and twenty is what a flame filling the frame
-// wants.  Below about forty the flame goes banded, and the bands are steps of the walk showing
-// through.
+// wants.  Too few and it comes out grainy, at a dozen plainly so.
 //
 // -- What is here for the library and not for you --------------------------------------------------
 //

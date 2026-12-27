@@ -396,6 +396,17 @@ the medium gives off has an answer that can be written down — both become inte
 a shaped medium is *walked*, in the same number of steps the scattering is sampled in.  A medium
 without a shape is not walked, and is answered exactly as before.
 
+**Too few steps show as grain, not as the wrong brightness.**  Each step is answered exactly for stuff that
+is alike all along it, so all that is missed is how the stuff varies within a step, too much in one place
+and too little in the next.  The [gallery's fireball](../gallery/Local/media/a-fireball.igl), measured against
+the same thing walked in two thousand steps:
+
+| Steps | All its light | How far off one place is, as a share of the average |
+| --- | --- | --- |
+| 4 | 1.04 | 102% |
+| 16 | 1.02 | 28% |
+| 80 | 1.00 | 2% |
+
 **And a shape stands in its own light.**  A cloud's underside is dark because its top was in the way,
 and nothing but the medium shadowing itself gives that.  So each place the walk asks about asks every
 lamp what reaches it, and each of *those* answers walks the shape again — coarsely, in a fixed sixteen
@@ -760,6 +771,17 @@ Several take either numbers or vectors, and which they mean follows from what yo
 vector return its smallest or largest component.  Ask for something that does not exist and
 the answer says what does — `dot(1, 2)` reports that `dot` takes `(vector, vector)`.
 
+`lerp` works on colors as well, and blends how opaque they are along with everything else:
+
+```
+Rust = lerp(color Firebrick, color Tan, 0.4)
+Haze = lerp([1, 0.9, 0.8, 0.2], [1, 1, 1, 0.8], 0.5)    // four numbers are a color: alpha 0.5
+```
+
+A vector may be used where a color is wanted, whatever worked it out, and is that color, fully
+opaque: a direction has no alpha to give.  Only `lerp` carries an alpha through; the other
+functions that take vectors read three numbers of a list and leave the fourth.
+
 Where a function takes more than one value, the order is worth having to hand:
 
 | Call | Gives |
@@ -768,7 +790,7 @@ Where a function takes more than one value, the order is worth having to hand:
 | `mod(x, d)` | What is left of `x` after taking out whole multiples of `d`. |
 | `min(a, b)`, `max(a, b)` | The smaller or larger, component by component for vectors. |
 | `clamp(x, low, high)` | `x` held between `low` and `high`.  For vectors each component is held to its own. |
-| `lerp(from, to, t)` | The value `t` of the way from `from` to `to`; a `t` outside 0 to 1 carries on past the ends. |
+| `lerp(from, to, t)` | The number, vector or color `t` of the way from `from` to `to`; a `t` outside 0 to 1 carries on past the ends. |
 | `smoothstep(from, to, x)` | 0 below `from`, 1 above `to`, and a smooth climb between: the edges come first and the value last. |
 | `atan2(y, x)` | The angle, in radians from -π to π, of the direction from the origin to `(x, y)`: **`y` comes first**, as it does in most languages. |
 | `distance(p, q)` | How far apart two points are. |

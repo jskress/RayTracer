@@ -45,6 +45,7 @@ public class FisheyeRayConverter : PixelToRayConverter
         double shiftX = 0, double shiftY = 0, int sampleIndex = 0)
     {
         (double fx, double fy) = FrameCoordinate(x, y, centerX, centerY, shiftX, shiftY);
+        int instant = Sampler.InstantFor(sampleIndex, x + centerX + shiftX, y + centerY + shiftY);
 
         // Fit the circle to the shorter side of the image so it stays round rather than oval.
         double u = Aspect >= 1 ? fx * Aspect : fx;
@@ -60,7 +61,7 @@ public class FisheyeRayConverter : PixelToRayConverter
         {
             Vector away = (InverseTransform * new Point(0, 0, 1) - origin).Unit;
 
-            return new Ray(origin, away, sampleIndex, _spread) { Outside = true };
+            return new Ray(origin, away, instant, _spread) { Outside = true };
         }
 
         // How far a pixel lies from the middle is how far its ray tips away from straight ahead;
@@ -73,6 +74,6 @@ public class FisheyeRayConverter : PixelToRayConverter
 
         Vector direction = (InverseTransform * new Point(dirX, dirY, dirZ) - origin).Unit;
 
-        return new Ray(origin, direction, sampleIndex, _spread);
+        return new Ray(origin, direction, instant, _spread);
     }
 }

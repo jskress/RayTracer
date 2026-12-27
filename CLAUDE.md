@@ -218,8 +218,38 @@ one unit off the light so `PlaceBy` carries it through groups (a spotlight place
 group holding a light and NO surface was taken for empty and handed back as a new empty group (`SharedAs`), its
 light lost, until 2026-11-01.
 An area light's samples stand at the middles of its cells, jittered within them, so every one is on its face
-(POV-Ray's grid ran edge to edge and its jitter spilled past it); a spotlight's `radius` and `falloff` are angles
-read as `angles are` says (degrees unless told), the falloff 30 degrees unless said.
+(POV-Ray's grid ran edge to edge and its jitter spilled past it).  The jitter is one pattern for every point, so a
+soft shadow is grainless and, short of samples, in layers; only where the picture is to be denoised does
+`RenderInstruction.VaryTheLights` (after LightPlacer, at every instant) number every light's `Light.Variation` by its
+place n in the scene's list, and `Light.Varied(number, point, which)` move the numbers a sample is picked by along by
+`ShiftFor(point, -1 - 3n - which)`, wrapping: a plain sky's directions, a glow's places, and an area light's samples
+within their own cells, from a multi-jittered start
+(`BuildSpread`, shuffled by the seed: 7-11% nearer the truth, denoised, than a random one on a fence and on shiny
+balls, no different on fur).  Under a fence at 16 samples: 5.5 of 255 off with the pattern fixed, denoised; 1.7
+varied.  `no jitter` never varies.  A `VolumeLight` holds the density of its stuff in a grid of 48 parts each way
+over its surface's box, in the surface's own space, nought in the parts outside the surface, which are found by
+following a line through each row (`Containment.RunsWithin`).  Until 2026-12-26 the whole box counted: a solid ball
+gave 1.91 times the light it showed (6 / pi), two balls' overlap 3.1, a bed of embers in the foot of its shell 1.7.
+Its samples are a lattice (`StepNear`: steps of 0.7549 and 0.5698 of them all, to the nearest with no common factor),
+so their middle is the box's however few, and pick across, up and along each by a number of its own; picked by one
+number down the list of parts, 24 all lay at one end of it.  At 16 a fence before a glow is 2.5 of 255 off for 3.4
+before.  A part is picked by its density times the share of its light that gets out (`ShareLeaving`: averaged over 16
+ways, the stuff taken half as thick, the safer side to be wrong on), and `OddsOf` gives the odds for the pick and for
+`OddsAt` alike.  A glow gives the light it SHOWS: each sample carries what stands between its place and the point
+(`LightSample.Within`, walked through the grid by `StuffAlong`; a bent surface in 32 steps), and
+`VolumeLight.EmittedToward` takes off what that absorbs, per band -- `ColorFor` is the light before it.  Until
+2026-12-26 nothing was: at an optical depth of 2 a radius a ball gave 3 times what it showed, at 8, 10 times, and
+`gallery/Local/media/a-fireball.igl` 7 to 10 (a library blast now gives 0.89-0.96 of what it shows, its billows finer
+than the grid's parts).  What the stuff SCATTERS is not taken off (a ball that only scatters
+gives all its light, by an independent Monte Carlo), unless bounced light will find it: `findsWhatIsTurned`, with
+`diffuse bounces` and a shell that casts a shadow, since bounces pass by one that casts none.  So nothing else may
+charge a glow for its own medium: `IsTheGlowOf` keeps `SurvivingTheMedium` off it (a place inside takes
+`LeftUnturned` instead), and a photon is not charged the glow's own medium (`own`) until its light is set.  A
+medium turns lamp light toward the eye four times as brightly as physics has it (`PhaseFor` averages one over the
+sphere, on purpose), so what a scattering glow shows, and what bounces find of it, is brighter than what it gives
+without them.  A spotlight's
+`radius` and `falloff` are angles read as `angles are` says
+(degrees unless told), the falloff 30 degrees unless said.
 A `group` may hold point, spot and area lights in its own space (`Group.Lights`; a light travels through surface lists
 as a `ListedLight`, so loops and choices may set lights out, at a scene's top level too).  `LightPlacer` sets each out
 in the world after the scene is arranged -- once for every placement, walking instance chains, and once for every
@@ -505,7 +535,21 @@ spectral }` / `--spectral` carries light in `BandSpectrum` instead: 32 bands ove
 sky's own, `SpectralColor.Bands`), colors turned into smooth spectra by `RgbToSpectrumTable`
 (Jakob-Hanika, ported from PBRT and fitted against our own bands at render start) and back by
 `SpectralBasis`. Under white light a spectral render matches RGB; the physical sky and its sun reach
-it as the spectra they were worked out as. An interior that disperses (`dispersion`, an Abbe number,
+it as the spectra they were worked out as.  The sky (`Core/Atmosphere.cs`, kept in a `SkyTable`) is walked in 64
+stretches that lengthen as the square of their number (`StretchOf`: nearly all the haze lies in the lowest two
+kilometers), each stretch's light worth (1 - e^-d) / d of itself (`LeavingAStretch`), and the air toward the sun is
+summed by Simpson's rule over 8.  Until 2026-12-26 the steps were even and a step's light was charged the whole step:
+a level look came out 0.79 of what it should at turbidity 2.5 and 0.41 at 8, the sun's own light 6% and 31% too
+bright five degrees up; within 0.7% now, at no more cost (`TestSkyRadiance` holds it to the integral written out).
+What is turned more than once (`MultipleScattering`) is kept by height (20 rows) and sun (32 columns, crowded within
+`LowSun` of the horizon and running no lower than a sun that lights any air, `LowestSun`), as its FOURTH ROOT: at
+dusk the light halves with every degree, and mixed as it stood between even columns 3.7 degrees apart it was twice
+too bright.  An entry gathers 14 rings (Gauss-Legendre either side of the horizon seen from that height, crowded to
+it) by 5 ways round, those leaning to the sun by a Poisson kernel stepped along exactly (`Leaning`) and weighed by
+it; what the air sends back is asked once a row, the sun having no part in it.  32 even looks missed haze's ring
+round a low sun: a horizon 8% dark, 20% in thick haze.  Finished skies are within 1.5% of a finer table's, dusk to 5
+degrees down included, the table as quick to build as before.
+An interior that disperses (`dispersion`, an Abbe number,
 or a named `glass` from `Core/Glasses.cs`) splits a spectral ray crossing it into one `SingleBand` ray
 per band (`Scene.SplitThrough`), which never split again; RGB renders ignore dispersion. A light
 given a `temperature` (`Light.SetColorTemperature`) carries a Planck spectrum as well as its color,
@@ -582,6 +626,13 @@ power takes its parents' scale (`VolumeLight`: the stretch is |DirectionToWorld(
 highlights take each sample's delivered light (`HighlightsBySample`; until 2026-10-24 the light's own white, unfaded:
 a fire put a gray sheen across a polished floor); and a medium lit by
 a light of several samples picks the sample per point (`Scene.ShiftFor`, salt 141), not the same few for every place.
+A walked medium (`Scene.MarchedThrough`: a density or a light that varies, or any glow a rough surface shares) takes
+each step as alike throughout and answers it exactly: its light is worth (1 - e^(-s d)) / s of it, per band
+(`LeavingAStep`), and its lamps are asked at a place picked by what gets out of the step (`LeavesAStepFrom`), so a
+constant density function is the even medium in one step, and few steps are grain and not brightness.  Until
+2026-12-26 a step's light left out the step's own dimming: thick stuff showed 7% too bright in the fireball's 80
+steps, a thick cloud 47% in 16.  With the weight alone a cloud came out 12% dark in 16, a lamp's light falling off
+with depth.  A turned path's depth (`TurnedAgainAfter`) is found within its step too, or many turns came out 2% dim.
 `emission by density [map]` (`Medium.EmissionByDensity`, a `PigmentSet`) reads a medium's light from the map at its
 shape's RAW value (`ShapeAt`, before `Density` scales it), held under one (a map wraps its values round), the march
 handing over the density it has (`EmissionAt(point, density)`, so the shape is not asked twice); refused for an even
@@ -727,13 +778,19 @@ floor is an open cylinder scaled R that GLOWS (`emission`, the star always overh
 pattern at frequency 20 whose map is the shadow of a square across the star's disc (`RingCovered(t)`, the disc's share
 past a line), over a black underside cylinder 30 m out; the air one annulus from 10 m to 72 km with `density function`
 exp(-h/8 km) and glow-times-absorption emission under the same night (one shell: trace depth 4 counts every
-transparent face, and layered air made a look at the Arch cross seven); rim walls are discs with `inner radius`; the
+transparent face, and layered air made a look at the Arch cross seven); it takes out three
+fifths of a clear day's and glows 5/3 as brightly (2026-12-27: with a whole day's the horizon, which shows the glow
+alone, was a flat gray once media were answered exactly; overhead the sky is about their product, so the two move
+against each other), `RingAirRed/Green/Blue` serving `RingArchLights` too; rim walls are discs with `inner radius`; the
 shadow squares parallelograms at `rotate X -(0.5 - day + k) * 18`; the star an emissive ball.  A perspective view
 always shows the Arch as a straight spire (its plane holds the eye); `ultraWide` 200 across the Ring bends it.
 `RingArchLights(day, count)` lights a night as point lamps 10,000 km off along the Arch, each its strip's share of
-about a thousandth of daylight.  `SpillMountains` (shared: `SpillMountain` gives back a group, since only a group can
-be the one shape in many places) and `FistOfGod` are height fields.  The rim wall is scrith, milky gray (the wiki;
-the RPG says black), lit only at a graze and by the sky, so from inside the air hardly brighter than the haze; `gallery/Local/showcase/ringworld-*.igl` are the four views.
+about a thousandth of daylight (0.00097 in green on a white floor; the Arch itself, looked at every quarter degree
+and added up, 0.00094; until 2026-12-27 the lamps left out a 1/π and gave three times that).  `SpillMountains`
+(shared: `SpillMountain` gives back a group, since only a group can be the one shape in many places) and `FistOfGod`
+are height fields.  The rim wall is scrith, milky gray (the wiki; the RPG says black), lit only at a graze and by
+the sky, so from inside the air hardly brighter than the haze; `gallery/Local/showcase/ringworld-*.igl` are the four
+views.
 
 The `sailing-ships` library (meters, +X, waterline y = 0, port +Z, as `vessels`) holds particular ships.
 `SchoonerEnterprise(trim, belly)` is the 1799 USS Enterprise as in 1801 (84 ft 7 in on deck, 22 ft 6 in beam, 9 ft 6
@@ -1020,9 +1077,9 @@ function in km; `the-saturn-v-laid-apart.igl` (28 min) is the Apollo/Saturn V Ce
 0, 0)`; open 45 hid Eagle behind its petals, so `panels` 0, and the boost cover off to show Columbia); and
 `apollo-11-piece-by-piece.igl` (25 min) stands every piece upright on posts clearing its engines, before a GRAY
 background for the mirrors, in a MATTE cove (left glossy, its curve mirrored each light at the camera as a streak)
-under a key 170 m up (lower, the first stage's shadow climbed the wall behind the S-II).  An area light's jitter is
-FIXED per sample (one pattern for every point): a 5x5 key cast 25 copies of a soft shadow on a cove 50 m behind;
-12x12 hid them.
+under a key 170 m up (lower, the first stage's shadow climbed the wall behind the S-II).  Undenoised, an area light's
+jitter is FIXED per sample (one pattern for every point): a 5x5 key cast 25 copies of a soft shadow on a cove 50 m
+behind; 12x12 hid them.
 
 The `rome` library (2026-12-20..22) is the Colosseum twice, on one plan: `Colosseum(dressed, awning)` as Titus opened
 it in AD 80 and `ColosseumToday()` as it stands, with `ColosseumSquare(season)` (ground, Arch, Meta Sudans footing,
@@ -1272,9 +1329,11 @@ chromatic aberration and glare.  `Denoiser.For` settles it before the first pixe
 `oidnDenoise` is on the PATH (`IntelDenoiser.ToolOn`, as `MovieFile.FfmpegOn`), else the filter, said once a run;
 `intel` without the tool is refused.  Both are guided by `Core/Denoising/Guides.cs`, gathered after the scan with the
 render's statistics set aside: a pixel's middle without anti-aliasing, a 4x4 grid with, each place taking the lens's
-and shutter's samples in turn (`max(16, lens)` looks), each look `Scene.GuideFor` (`Core/Scene.Guides.cs`): the first
-hit's settled material (`SettledFor`, no regularizing) -- pigment held to [0, 1], bare metal's square-on mirroring
-plus the rest's paint -- normal and place; a SMOOTH surface whose `SharesOf` mirrors + passes reach a half is
+and shutter's samples in turn (`max(64, blur samples)` looks through either, `CameraSampler.ForGuides`, varied by the
+whole pixel: looked at as the picture is, the guides came out as grainy as it and the denoiser kept the grain; and
+Intel's smooths each guide by itself first, `Guides.Blurred`), each look `Scene.GuideFor` (`Core/Scene.Guides.cs`):
+the first hit's settled material (`SettledFor`, no regularizing) -- pigment held to [0, 1], bare metal's square-on
+mirroring plus the rest's paint -- normal and place; a SMOOTH surface whose `SharesOf` mirrors + passes reach half is
 followed (mirrored from `MirrorPoint`, bent by `Bent`, total internal reflection mirrored), each way weighed by its
 share and tinted (metal's hue, the filter tint), 4 deep, ways under 1/32 dropped; fine strands laid by coverage; the
 sky its color held to white, met nowhere.  Nothing in them is drawn by chance, so Intel's is told `--clean_aux`.
@@ -1288,7 +1347,14 @@ mirrors is shared out wrongly), and brightness against 4 sqrt(grain), the grain 
 pixel against the median of the same-surface 3x3, neighbors taken in mirrored pairs (else a ramp at an edge was
 grain), squared, averaged over the same-surface 7x7 with the largest 6% left out / 0.665 (the median kept a
 sprinkling of dark specks one pixel in five; the mean took a wet road's mirrored lamps for grain).  Pixels more than
-half sky are left alone.  A plain sky light's fixed directions make steps, not grain: no denoiser smooths them.
+half sky are left alone.  What is sampled alike at every point makes layers, not grain, which no denoiser smooths, so
+when a render is to be denoised the lights' samples are varied per point (`VaryTheLights`), and the camera's too
+(`Camera.Varies`, set before the surfaces are prepared): `CameraSampler.OffsetFor(index, x, y)` shifts the lens's
+unit-square places by a hash of the place in the picture (salts 161/162; `Passes` must ask by the same place), and
+`InstantFor` picks from a sample's own share of `Instants`, which every surface is prepared for ahead: as many as the
+samples or the next multiple past 32 (salt 163).  A ray's `TimeIndex` is an instant, then, not a sample.  At 16
+samples, by Intel's: depth of field 3.4 of 255 off -> 1.4, motion 2.6 -> 1.1, a flame-lit room 1.2 -> 0.6
+(0.8 -> 0.56 since glows take a lattice).
 
 Animation (`docs/animation.md`): `context { animation length L | frames N [rate R] [still S] }` makes a scene an
 animation; `ImageRenderer.Render` reads it first (`InstructionContext.AnimationOf`, ContextUpdaters' animation
@@ -1478,9 +1544,13 @@ image-based lighting: half its samples are picked by a `SkyMap` (luminance on a 
 4096, read at cell middles) and half evenly, each counted by the balance heuristic over both (`SkyLight.OddsToward`),
 and the pattern is turned per point (`Scene.ShiftFor`, salts 107/108) so a cloudy sky is grain, not blotches.  When it
 carries the shown background untinted (`Scene.SharedSky`), a rough surface shares it with its reflection, direction
-by direction (`HighlightShareOf`, `SkyShareOf` on a `LookingRun` with a `Mirror`).  Pattern skies keep the even
-fixed pattern.  A surface marked `portal` (`Surface.OpensToTheSky`; the cube a window is cut from a wall with) is an
-opening the sky comes into a room through: `Scene.OpenTheSky` (after LightPlacer and the glowing surfaces) finds every
+by direction (`HighlightShareOf`, `SkyShareOf` on a `LookingRun` with a `Mirror`).  Pattern skies keep the even fixed
+pattern, turned per point too (by `Light.Variation`, as an area light's samples are) only where
+the picture is to be denoised: fixed, a fence throws every bar once a sample, the same from pixel to pixel, and no
+denoiser clears it (16 samples: 5.6 of 255 off, denoised; 1.3 turned); undenoised it stays, open floors grainless,
+bit for bit as before.  A surface marked `portal` (`Surface.OpensToTheSky`; the cube a window is cut from a wall
+with) is an opening the sky comes into a room through: `Scene.OpenTheSky` (after LightPlacer and the glowing
+surfaces) finds every
 one per placement, takes the middle of its TRUE box between its two widest sides (refused: empty, endless, sheared,
 or no sky either side -- which side is found by 64 shadow-rule looks out of each face) and hands them to every sky
 light (`SkyLight.Openings`, `SkyPortal`).  At a point on the room's side of any opening with light beyond it
@@ -1531,8 +1601,13 @@ per type; read where no type is asked (`Shade = Coral`) a name holding several i
 (`VariableTerm`, `Variables.ValuesOf`).  Numbers compare near (`ComparisonOperation`: `==` by `Near`, and the
 orderings agree, so exactly one of less, equal, greater holds).  A `function`'s answer is held to its declared kind,
 coerced as a value written there would be (`UserFunction.AsPromised`); a built-in's `ArgumentException` or
-`InvalidOperationException` is rethrown carrying the call's token (`FunctionCallTerm`).  A loop's range open at its
-end leaves out only the end itself (`Interval.IsAtEnd`).
+`InvalidOperationException` is rethrown carrying the call's token (`FunctionCallTerm`).  Only a plain list brings its
+fourth number along when it is made into something else (`TypeConversions.CoerceTuples`): a vector's nought and a
+point's one are marks of what they are.  Until 2026-12-25 they were carried over, so a vector used as a color (`lerp`
+of two lists, `min`, a scaled vector) was wholly transparent, and one used as a point was never moved by a transform
+(a lamp in a moved group stayed behind).  `lerp` takes colors too, alpha and all; where a list could be either, the
+color form is taken only when a list has four numbers (`FunctionCatalog.SettledByTheLists`).  A loop's range open at
+its end leaves out only the end itself (`Interval.IsAtEnd`).
 
 ### Fonts and text (`Fonts/`)
 

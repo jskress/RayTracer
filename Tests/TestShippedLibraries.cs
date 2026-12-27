@@ -1277,7 +1277,7 @@ public class TestShippedLibraries
     /// </summary>
     private Canvas Blast(
         string pieces, double age, string where = "ground", int variant = 1, string camera = null, int wide = 60,
-        int high = 45)
+        int high = 45, int depth = 8)
     {
         File.Copy(
             Shipped.First(path => Path.GetFileName(path) == "explosions.igl"),
@@ -1289,7 +1289,7 @@ public class TestShippedLibraries
 
         File.WriteAllText(scene, $$"""
             import 'explosions' { Explosion, Debris, Sparks }
-            context { angles are degrees  no gamma  medium samples 40  gravity {{(where == "space" ? "[0, 0, 0]" : "[0, -9.81, 0]")}} }
+            context { angles are degrees  no gamma  color depth {{depth}}  medium samples 40  gravity {{(where == "space" ? "[0, 0, 0]" : "[0, -9.81, 0]")}} }
             {{camera ?? "camera { location [0, 6, -45]  look at [0, 6, 0]  field of view 60 }"}}
             background [0.3, 0.3, 0.3]
             {{(where == "space" ? "" : Floor)}}
@@ -1356,10 +1356,11 @@ public class TestShippedLibraries
     public void TestABlastLightsTheGroundLessAsItCools()
     {
         // Nothing lights the floor but the fireball, in the colors it burns in -- so the floor is bright while it
-        // burns, dimmer as it cools, and dark once it has gone out.
-        double burning = FloorLight(Blast("Explosion", 0.3));
-        double cooling = FloorLight(Blast("Explosion", 1.5));
-        double cold = FloorLight(Blast("Explosion", 3));
+        // burns, dimmer as it cools, and dark once it has gone out.  It is a dim light, the soot keeping most of it: a
+        // level or two of 255 out here, so the floor is read in sixteen bits.
+        double burning = FloorLight(Blast("Explosion", 0.3, depth: 16));
+        double cooling = FloorLight(Blast("Explosion", 1.5, depth: 16));
+        double cold = FloorLight(Blast("Explosion", 3, depth: 16));
 
         Assert.IsTrue(burning > cooling * 2, $"the floor should be brighter while it burns: {burning:F2} against {cooling:F2}");
         Assert.IsTrue(cooling > cold * 2, $"and brighter while it cools than once it is out: {cooling:F2} against {cold:F2}");
@@ -4656,7 +4657,9 @@ public class TestShippedLibraries
     {
         // A white level floor at midnight, lit by the Arch alone and seen straight down with the exposure raised eight
         // stops: the light on it is the Arch's strips' light, each W / 2R wide over its distance and lighting a level
-        // place by the sine of its height, so in all about a thousandth of the star's.
+        // place by the sine of its height, over the pi such light comes to from a whole sky.  Green, that is
+        // 0.34 x 0.005247 x the seven tenths of it by day, less what the air takes: 0.00097, and about a thousandth of
+        // the star's.  It was once without the pi, and three times that.
         UseRingworld();
 
         double green = SeenOnTheRing("RingArchLights", """
@@ -4664,7 +4667,7 @@ public class TestShippedLibraries
             plane { material { pigment White  ambient 0  diffuse 1  specular 0 }  translate Y -1 }
             """, -89.99, 8).Green / 256;
 
-        Assert.IsTrue(green > 0.0005 && green < 0.003, $"the Arch lit a white floor at midnight to {green}");
+        Assert.AreEqual(0.00097, green, 0.00005, "what the Arch lit a white floor to at midnight");
     }
 
     [TestMethod]

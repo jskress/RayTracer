@@ -55,7 +55,7 @@
 //
 //     context { medium samples 80 }
 //
-// Below about forty its billows go banded.
+// With far fewer its billows come out grainy.
 //
 // -- What is here for the library and not for you -----------------------------------------------------
 //
@@ -115,11 +115,11 @@ primitive BlastStuff(c, r, roll, ox, oz, drawn, heat, cold, thick, wide, high, m
         // the faster as it cools, so it reddens before it goes dark.
         emission by density [
             0, Black,
-            0.1, pow(heat, 0.7) * color [0.4, 0.04, 0.01],
-            0.25, pow(heat, 0.9) * color [1.6, 0.35, 0.04],
-            0.45, pow(heat, 1.2) * color [3, 1.1, 0.18],
-            0.7, pow(heat, 1.5) * color [3.6, 1.8, 0.4],
-            1, pow(heat, 1.8) * color [4.2, 2.9, 1.2]
+            0.1, pow(heat, 0.7) * color [0.8, 0.08, 0.02],
+            0.25, pow(heat, 0.9) * color [3.2, 0.7, 0.08],
+            0.45, pow(heat, 1.2) * color [6, 2.2, 0.36],
+            0.7, pow(heat, 1.5) * color [7.2, 3.6, 0.8],
+            1, pow(heat, 1.8) * color [8.4, 5.8, 2.4]
         ]
     }
 }
@@ -213,11 +213,11 @@ primitive BlastInSpace(size, age, variant) -> group {
                             density 3 * min(1, thins)
                             emission by density [
                                 0, Black,
-                                0.1, pow(heat, 0.7) * color [0.4, 0.04, 0.01],
-                                0.25, pow(heat, 0.9) * color [1.6, 0.35, 0.04],
-                                0.45, pow(heat, 1.2) * color [3, 1.1, 0.18],
-                                0.7, pow(heat, 1.5) * color [3.6, 1.8, 0.4],
-                                1, pow(heat, 1.8) * color [4.2, 2.9, 1.2]
+                                0.1, pow(heat, 0.7) * color [0.8, 0.08, 0.02],
+                                0.25, pow(heat, 0.9) * color [3.2, 0.7, 0.08],
+                                0.45, pow(heat, 1.2) * color [6, 2.2, 0.36],
+                                0.7, pow(heat, 1.5) * color [7.2, 3.6, 0.8],
+                                1, pow(heat, 1.8) * color [8.4, 5.8, 2.4]
                             ]
                         }
                     }

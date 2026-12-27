@@ -353,6 +353,39 @@ public class Medium
     }
 
     /// <summary>
+    /// This method returns how much light a given amount of the stuff does not absorb, band by band.
+    /// </summary>
+    /// <typeparam name="TS">The kind of light being carried.</typeparam>
+    /// <param name="thickness">How much of the stuff is in the way: its density added up along the way.</param>
+    /// <returns>The fraction of each band left.</returns>
+    public TS UnabsorbedBy<TS>(double thickness)
+        where TS : struct, ISpectrum<TS>
+    {
+        return LeftBy(TS.FromUnbounded(Absorption), thickness);
+    }
+
+    /// <summary>
+    /// This method returns how much light a given amount of the stuff does not turn aside, band by band.
+    /// </summary>
+    /// <typeparam name="TS">The kind of light being carried.</typeparam>
+    /// <param name="thickness">How much of the stuff is in the way: its density added up along the way.</param>
+    /// <returns>The fraction of each band left.</returns>
+    public TS UnturnedBy<TS>(double thickness)
+        where TS : struct, ISpectrum<TS>
+    {
+        return LeftBy(TS.FromUnbounded(Scattering), thickness);
+    }
+
+    private static TS LeftBy<TS>(TS rate, double thickness)
+        where TS : struct, ISpectrum<TS>
+    {
+        for (int band = 0; band < TS.Count; band++)
+            rate[band] = Math.Exp(-rate[band] * thickness);
+
+        return rate;
+    }
+
+    /// <summary>
     /// This property reports whether this medium does anything at all, so that a scene which names
     /// one but leaves it empty pays nothing for it.
     /// </summary>
@@ -462,7 +495,7 @@ public class Medium
         return root - 1 / root;
     }
 
-    private bool Absorbs => Absorption.Red > 0 || Absorption.Green > 0 || Absorption.Blue > 0;
+    internal bool Absorbs => Absorption.Red > 0 || Absorption.Green > 0 || Absorption.Blue > 0;
     private bool Emits => EmitsByPlace || Emission.Red > 0 || Emission.Green > 0 || Emission.Blue > 0;
 
     // Whether what the medium gives off is read place by place, by a pigment or by the density, either of which is

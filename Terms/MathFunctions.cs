@@ -1,5 +1,6 @@
 using RayTracer.Basics;
 using RayTracer.Extensions;
+using RayTracer.Graphics;
 
 namespace RayTracer.Terms;
 
@@ -324,6 +325,24 @@ public static class MathFunctions
     public static Vector Lerp(Vector from, Vector to, double fraction)
     {
         return from + (to - from) * fraction;
+    }
+
+    /// <summary>
+    /// This method returns the color a given fraction of the way from one color to another, how opaque it is
+    /// included.  The channels are blended here one by one, since the arithmetic of colors leaves alpha out of it.
+    /// </summary>
+    /// <param name="from">The color at a fraction of 0.</param>
+    /// <param name="to">The color at a fraction of 1.</param>
+    /// <param name="fraction">How far along to go.</param>
+    /// <returns>The color that far along.</returns>
+    [Function("lerp")]
+    public static Color Lerp(Color from, Color to, double fraction)
+    {
+        return new Color(
+            Lerp(from.Red, to.Red, fraction),
+            Lerp(from.Green, to.Green, fraction),
+            Lerp(from.Blue, to.Blue, fraction),
+            Lerp(from.Alpha, to.Alpha, fraction));
     }
 
     /// <summary>

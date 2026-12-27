@@ -14,7 +14,7 @@ public class TestDeformation
 {
     // An arc of a circle about the Y axis, in the XZ plane, starting at [radius, 0, 0] and heading +Z, as cubics
     // each a sixteenth of a right angle -- within a part in a hundred billion of the circle.
-    private static Spline Arc(double radius, double angle, int pieces)
+    internal static Spline Arc(double radius, double angle, int pieces)
     {
         Spline spline = new () { Start = new Point(radius, 0, 0) };
         double step = angle / pieces;

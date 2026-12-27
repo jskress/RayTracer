@@ -253,7 +253,11 @@ came to be replaced with worse ones.
 **Depth is for edges, not for grain.**  Where the light is grainy the sampler splits pixels for the grain as it
 would for an edge, and smooths it little for what that costs.  A scene lit mostly by [bounced light](#bounced-light)
 is better given `antialiasing depth 0`, which looks at every pixel in five places and no closer, or a high threshold,
-and the time spent on more `diffuse samples`.
+and the time spent on more `diffuse samples`.  So is one that is [denoised](#denoising) and lit by a sky, an area
+light or a glow, or blurred by its camera, whose light is grainy until it is: at a threshold of 0.1 and a depth of 2,
+a slatted fence took nearly three times the rays for that grain under a sky, half as many again under an area light
+and a third as many again before a glow, and pictures blurred by a lens or a shutter from a fifth to two thirds more.
+At 0.4 and a depth of 1, none of them took more than 2% more.
 
 ### Rough Reflections
 
@@ -592,7 +596,9 @@ is [`docs/examples/context/denoising.igl`](examples/context/denoising.igl).
 surface faces, and where it is.  Grain is smoothed out across a surface, and the smoothing stops where its color,
 its facing or its place says the surface does -- at a pattern's edge, a corner, the outline of a thing against what
 is behind it.  The guides are gathered through the same places in each pixel as its light was, and through a
-smooth mirror or clear glass they are what it shows, so a reflection keeps its edges too.  Gathering them costs a
+smooth mirror or clear glass they are what it shows, so a reflection keeps its edges too.  Through a
+[lens](cameras.md#depth-of-field) or an [open shutter](cameras.md#motion-blur) a pixel shows many things at once, and
+they are gathered in 64 looks at the least, however few the camera's `blur samples`.  Gathering them costs a
 look into the scene for each of those places and no lighting at all: on the
 [festoon-lit quay](../gallery/Local/lights/a-quay-by-festoon-light.igl), anti-aliased at 480x360, ten seconds
 against two minutes and a quarter of rendering, either denoiser's own work a fraction of a second of that.
@@ -607,9 +613,12 @@ against two minutes and a quarter of rendering, either denoiser's own work a fra
   edge and a lamp's glint in a mirror; it is quick and needs nothing installed, but it leaves blotches where the
   grain is heavy, and it smooths away faint light the grain drowns.
 
-**A denoiser smooths only grain.**  What comes out the same at every place is not grain, and stays: a plain sky
-looked at in too few directions makes steps in the light, and an area light's samples a soft shadow in layers, both
-the same wherever they are, and both mended only by more samples.  The grain is smoothed before the lens's
+**A denoiser smooths only grain.**  What comes out the same from one pixel to the next is not grain, and stays.  Looked
+at in the same few places from everywhere, an [area light](lights.md#area-lights) throws a soft shadow in layers, as
+does [glowing stuff that gives light](surfaces.md#a-surface-that-gives-light), and a [sky light](lights.md#sky-lights)
+outlines; and seen from the same few places on its lens, or at the same few instants, what a
+[camera blurs](cameras.md#depth-of-field) is so many sharp pictures.  So in a picture that is to be denoised all of
+these are varied from one point to the next, and leave grain instead.  The grain is smoothed before the lens's
 [chromatic aberration](cameras.md#chromatic-aberration) and [glare](cameras.md#glare) spread the picture, so a lamp's
 star is not taken for grain.  Each frame of an animation is smoothed alone, so what is left of the grain may move
 from frame to frame.

@@ -443,8 +443,7 @@ public partial class Scene
                 for (int index = 0; index < count; index++)
                 {
                     LightSample sample = light.SampleAround(target.Center, index);
-                    Color color = light.ColorFor(sample);
-                    double brightness = (color.Red + color.Green + color.Blue) / 3;
+                    double brightness = light.EmittedToward<RgbSpectrum>(sample).Average;
                     bool distant = double.IsPositiveInfinity(sample.Distance);
 
                     // How much of the light is aimed at the target: the most of it anywhere over its ball,
@@ -582,14 +581,16 @@ public partial class Scene
 
     /// <summary>
     /// This method returns what is left of a photon's light over a way through the insides of something:
-    /// its fade, and what any medium filling it takes out.
+    /// its fade, and what any medium filling it takes out, but for one that has been charged for already.
     /// </summary>
     private static RgbSpectrum Across(
-        Interior interior, Surface container, Portals portals, Ray ray, double distance, Hue hue)
+        Interior interior, Surface container, Portals portals, Ray ray, double distance, Hue hue, Medium charged)
     {
         RgbSpectrum left = RgbSpectrum.White * interior.GetFadeOver(distance);
 
-        return interior.Medium is null ? left : left * Across(interior.Medium, container, portals, ray, distance, hue);
+        return interior.Medium is null || ReferenceEquals(interior.Medium, charged)
+            ? left
+            : left * Across(interior.Medium, container, portals, ray, distance, hue);
     }
 
     /// <summary>
@@ -697,15 +698,18 @@ public partial class Scene
             // The photon's light is set where it first meets anything it does not pass straight by: the
             // light's there, its share of it.  A light with a place is asked from there, as anything it lights
             // would ask it -- how much of a spotlight's cone points that way, and, for a glowing volume, what
-            // its place gives that far off.  Not at what it passes straight by, which only dims it, as it dims
-            // a shadow ray: a glow's own place is often just outside the ball it fills, which its light is
-            // passed straight through, and set there, a hair from the glow, it came to nothing.
-            if (share > 0 && (turnsHere || !LetsLightBy(material)))
+            // its place gives that far off, less what its own stuff takes of that.  Not at what it passes
+            // straight by, which only dims it, as it dims a shadow ray: a glow's own place is often just
+            // outside the ball it fills, which its light is passed straight through, and set there, a hair
+            // from the glow, it came to nothing.
+            bool unset = share > 0;
+
+            if (unset && (turnsHere || !LetsLightBy(material)))
             {
                 LightSample there = beam.Light.PhotonSample(hit.Point, setOff.First, setOff.Second, setOff.Third);
                 double distance = (hit.Point - setOff.Origin).Magnitude;
 
-                carried *= RgbSpectrum.From(beam.Light.ColorFor(there)) *
+                carried *= beam.Light.EmittedToward<RgbSpectrum>(there) *
                            (there.Cone * beam.Light.FadingOver(distance) * distance * distance * share);
 
                 share = 0;
@@ -717,14 +721,17 @@ public partial class Scene
             // The way here is charged as an eye ray's is: going through something that fades light or is
             // filled with a medium charges for the way through it, whether the photon is leaving it or has met
             // something standing inside it -- a pool's floor is lit through the water above it, as it is seen
-            // through it -- and anything else crossed the surroundings.
+            // through it -- and anything else crossed the surroundings.  The glow the photon set off from takes nothing
+            // of it on the way to where its light is set, which was reckoned less all that.
+            Medium own = unset && beam.Light is VolumeLight glow ? glow.Medium : null;
+
             if (hit.Inside)
-                carried *= Across(material.Interior, hit.Surface, hit.Portals, ray, hit.Distance, hue);
+                carried *= Across(material.Interior, hit.Surface, hit.Portals, ray, hit.Distance, hue, own);
             else if (HasInsides(hit.InteriorBefore))
             {
                 carried *= Across(
                     hit.InteriorBefore, hit.ContainerBefore, hit.ContainerPortals,
-                    ray, hit.Distance, hue);
+                    ray, hit.Distance, hue, own);
             }
             else if (Environment.Medium is not null)
                 carried *= Across(Environment.Medium, hit.Distance, hue);

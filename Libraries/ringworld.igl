@@ -208,16 +208,19 @@ primitive RingFloor(day = 0, around = 0) -> group {
 
 // -- The air ---------------------------------------------------------------------------------------------------
 
-// How much of the light straight up the whole of the air takes out, red, green and blue: a clear day's.
-RingAirRed = 0.08
-RingAirGreen = 0.12
-RingAirBlue = 0.24
+// How much of the light straight up the whole of the air takes out, red, green and blue: three fifths of a clear
+// day's (see `RingAirGlow`).
+RingAirRed = 0.048
+RingAirGreen = 0.072
+RingAirBlue = 0.144
 
-// What the air takes out of the light crossing it, for each meter of it at the floor's density, and what it settles
-// at over a long way, which is the sky at the horizon: its own light is the second times the first, by day, and
-// the night laid over it in the dark.
+// What the air takes out of the light crossing it, for each meter of it at the floor's density, and what it
+// settles at over a long way, which is the sky at the horizon: its own light is the second times the first, by
+// day, and the night laid over it in the dark.  Overhead, where little is taken out, what shows is nearly their
+// product, so the second sets the horizon and the first is then what keeps the sky overhead as blue as it was: at
+// 0.48, with a whole clear day's air, the horizon was a flat gray.
 RingAirAbsorption = color [RingAirRed, RingAirGreen, RingAirBlue] / RingAirDepth
-RingAirGlow = color [0.78, 0.86, 1.0] * 0.48
+RingAirGlow = color [0.78, 0.86, 1.0] * 0.8
 
 // How high the air reaches: past this there is next to none of it (a ten-thousandth of the floor's density).
 RingAirTop = 9 * RingAirDepth
@@ -327,7 +330,9 @@ function RingSunShare(v) -> number {
 // degree of the Arch lights the ground alike -- and in all, about a thousandth of the star's light.  Each lamp is
 // the strip about it: as bright as the land and air of the Ring there (`shine`), lit as far as the star is
 // unhidden there at `day` (see `RingNight`), dimmed by the air between, and set so that its light on a level
-// place is its strip's.  They stand ten thousand kilometers off, which is as good as infinitely far.
+// place is its strip's.  (Over π, since a whole sky as bright as `shine` lights a white floor just that bright,
+// and such a sky, weighed by the sine of its height, comes to π.)  They stand ten thousand kilometers off, which
+// is as good as infinitely far.
 primitive RingArchLights(day = 0.5, count = 24, shine = [0.30, 0.34, 0.42]) -> group {
     step = 180 / count
     return group {
@@ -335,7 +340,7 @@ primitive RingArchLights(day = 0.5, count = 24, shine = [0.30, 0.34, 0.42]) -> g
             point light {
                 location [0, 1e7 * sin((k + 0.5) * step * 1°), 1e7 * cos((k + 0.5) * step * 1°)]
                 color color shine * RingSunShare(mod(2 * (k + 0.5) * step / (360 / RingSquares) + day, 1))
-                      * (RingWidth / (2 * RingRadius)) * (step * 1°) / sin((k + 0.5) * step * 1°)
+                      * (RingWidth / (2 * RingRadius)) * (step * 1°) / π / sin((k + 0.5) * step * 1°)
                       * color [exp(-RingAirRed / sin((k + 0.5) * step * 1°)), exp(-RingAirGreen / sin((k + 0.5) * step * 1°)),
                                exp(-RingAirBlue / sin((k + 0.5) * step * 1°))]
             }

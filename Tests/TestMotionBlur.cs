@@ -1,5 +1,6 @@
 using RayTracer.Basics;
 using RayTracer.Core;
+using RayTracer.General;
 using RayTracer.Geometry;
 using RayTracer.Graphics;
 using RayTracer.Patterns;
@@ -289,5 +290,105 @@ public class TestMotionBlur
             new Ray(new Point(x, 10, 0), new Vector(0, -1, 0), timeIndex), intersections);
 
         return intersections.Count > 0;
+    }
+
+    /// <summary>
+    /// Told to vary, a camera cuts its shutter's opening into more instants than it has samples, evenly, and each
+    /// sample looks at one of those in its own share of the opening: another from one place in the picture to the
+    /// next, and each as often as the others.
+    /// </summary>
+    [TestMethod]
+    public void TestTheInstantsVaryFromPlaceToPlaceOnlyWhenTold()
+    {
+        CameraSampler steady = new (0, 5, 0.5, 8);
+        CameraSampler varied = new (0, 5, 0.5, 8, varies: true);
+        int[] seen = new int[32];
+        const int places = 2000;
+
+        CollectionAssert.AreEqual(
+            Enumerable.Range(0, 8).Select(steady.TimeFractionFor).ToArray(), steady.Instants, "one for each sample");
+        Assert.HasCount(32, varied.Instants);
+
+        for (int instant = 0; instant < 32; instant++)
+            Assert.AreEqual((instant + 0.5) / 32 * 0.5, varied.Instants[instant], 1e-12, "even over the opening");
+
+        for (int index = 0; index < 8; index++)
+            Assert.AreEqual(index, steady.InstantFor(index, 3.5, 7.5));
+
+        for (int place = 0; place < places; place++)
+        {
+            int[] instants = Enumerable.Range(0, 8).Select(index => varied.InstantFor(index, place, 7.5)).ToArray();
+
+            CollectionAssert.AreEquivalent(
+                Enumerable.Range(0, 8).ToArray(), instants.Select(instant => instant / 4).ToArray(),
+                "one to each share of the opening");
+
+            foreach (int instant in instants)
+                seen[instant]++;
+        }
+
+        foreach (int count in seen)
+            Assert.AreEqual(places / 4, count, places / 20, "each should be looked at as often as the next");
+    }
+
+    /// <summary>
+    /// There are never fewer instants than samples, nor fewer than thirty-two for a shutter that lingers; and none are
+    /// added for one that does not, however much its lens varies.
+    /// </summary>
+    [TestMethod]
+    public void TestThereAreOnlyAsManyInstantsAsAreOfUse()
+    {
+        static int Count(double aperture, double shutter, int samples) =>
+            new CameraSampler(aperture, 5, shutter, samples, varies: true).Instants.Length;
+
+        Assert.AreEqual(1, Count(0, 0, 16));
+        Assert.AreEqual(16, Count(0.5, 0, 16));
+        Assert.AreEqual(32, Count(0, 1, 16));
+        Assert.AreEqual(36, Count(0, 1, 12));
+        Assert.AreEqual(100, Count(0, 1, 100));
+    }
+
+    /// <summary>
+    /// Every projection hands its rays the instant its sampler gives them for the place in the picture they are for,
+    /// from first to last.
+    /// </summary>
+    [TestMethod]
+    public void TestEveryProjectionLooksAtTheInstantsItsSamplerGives()
+    {
+        RenderContext context = new () { Width = 200, Height = 100 };
+        CameraSampler sampler = new (0, 5, 1, 4, varies: true);
+        CameraSampler lens = new (0.2, 5, 1, 4, varies: true);
+        PixelToRayConverter[] projections =
+        [
+            new PerspectiveRayConverter(context, 1, Matrix.Identity, sampler),
+            new PerspectiveRayConverter(context, 1, Matrix.Identity, lens),
+            new OrthographicRayConverter(context, 1, Matrix.Identity, sampler),
+            new OrthographicRayConverter(context, 1, Matrix.Identity, lens),
+            new FisheyeRayConverter(context, 1, Matrix.Identity, sampler),
+            new UltraWideRayConverter(context, 1, Matrix.Identity, sampler),
+            new PanoramicRayConverter(context, 1, Matrix.Identity, sampler),
+            new SphericalRayConverter(context, Matrix.Identity, sampler)
+        ];
+
+        foreach (PixelToRayConverter projection in projections)
+        {
+            HashSet<int> seen = [];
+
+            // Along the picture's middle, and from its very corner, which a fisheye does not reach.
+            foreach ((int x, int y) in Enumerable.Range(0, 200).Select(x => (x, 50)).Append((0, 0)))
+            {
+                for (int index = 0; index < 4; index++)
+                {
+                    int instant = projection.GetRayForPixel(x, y, 0.25, 0.75, 0.125, -0.25, index).TimeIndex;
+
+                    Assert.AreEqual(
+                        projection.Sampler.InstantFor(index, x + 0.375, y + 0.5), instant,
+                        $"{projection.GetType().Name} at {x}, {y}");
+                    seen.Add(instant);
+                }
+            }
+
+            Assert.HasCount(32, seen, $"{projection.GetType().Name} should look at every instant somewhere");
+        }
     }
 }

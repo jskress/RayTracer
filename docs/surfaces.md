@@ -145,18 +145,36 @@ position and nothing to keep in step — the fire is the light.
 **How bright it is, is not a setting.**  It follows from the emission, the density and the size of the
 volume, falling away as the square of the distance.  A bigger fire lights more; a dimmer one lights
 less.  If a fire is too bright in a scene, the honest fix is a smaller or dimmer fire, not a knob on
-the light.
+the light.  What counts is what is inside the surface, whatever its shape: a density function that goes on
+past the edge gives no light out there, as it shows none.  And what the stuff swallows of its own light on
+the way out is taken off, so a glow lights its surroundings by as much as it shows: a thick one, with a strong
+`absorption`, gives the light of its skin, whatever is burning at its heart.  A fireball can look bright and
+still light the ground under it only a little.  To light more, it has to be brighter to look at.
+
+Light the stuff turns aside — its `scattering` — is not swallowed.  It gets out some other way and lights the
+same surroundings, so it is not taken off.  The one exception is a scene that follows [bounced
+light](context.md#bounced-light), around a glow that casts a shadow.  There the bounces look into the glow and
+find that light for themselves.
 
 **`samples` is how many places inside the stuff are looked at** when a point is shaded, and it is a
 cost-against-grain trade like an [area light](materials.md)'s steps.  Eight is enough for a small flame
-lighting a wall a few units off; forty is what a large fire in the foreground wants.  Too few shows as
-mottling on smooth surfaces, since each point is guessing at the fire's shape from a handful of looks.
+lighting a wall a few units off; forty is what a large fire in the foreground wants.  They are spread
+evenly every way through it, so however few they are, its light comes from its middle.  Too few shows as
+layers in the shadows it throws, since the same places are looked at from everywhere: a fence before a fire
+throws every one of its bars once for each.  Where the picture is to be [denoised](context.md#denoising), each
+point looks at places of its own instead, and too few shows as grain, which the denoiser clears: a floor behind a
+fence, before a glow of 16 samples, is off by 2.5 levels in 255 as rendered, and by 1.6 when denoised by the
+renderer's own filter.
 
-The places are chosen **in proportion to how much stuff is there**, worked out once before rendering,
-so a flame filling a fifth of its shell does not spend four fifths of its samples on empty air.
+The places are chosen **in proportion to how much stuff is there, and how much of its light gets out**,
+worked out once before rendering.  So a flame filling a fifth of its shell does not spend four fifths of its
+samples on empty air, and a thick fireball does not spend them on a heart whose light never leaves it.  A
+thick glow still wants more samples than a clear one: at 24, a ball that absorbs its own light eight times over
+in a radius lit a floor by 7% less than it did at 401, and one that absorbs it twice over by 4% less.
 
 A surface that asks for this and has nothing to give — no medium, or one that emits nothing — is
 passed over rather than refused.  A fire that has gone out is a reasonable thing to have in a scene.
+So is a flat sheet, which has no inside to hold any.  A surface that goes on forever is refused.
 
 #### `bounded by`
 

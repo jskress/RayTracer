@@ -553,8 +553,8 @@ crossing the renderer stops to ask.  That is scene-wide and the library cannot s
 context { medium samples 120 }
 ```
 
-Sixty does for a flame across a room; a hundred and twenty for one filling the frame.  Below about
-forty a flame goes banded, and the bands are the steps of the walk showing through.
+Sixty does for a flame across a room; a hundred and twenty for one filling the frame.  Too few and a
+flame comes out grainy, at a dozen plainly so, though its color and its brightness stay right.
 
 **Two glowing volumes may overlap; three may not.**  Each shell a ray crosses spends one of the four
 refractions the renderer allows unless a scene asks for more with a
@@ -648,7 +648,7 @@ Gravity is the whole scene's to say, not a library's.  Left at the ground's, the
 ##### What a blast costs
 
 A fireball is a medium, and a medium is walked along: how many places each crossing stops at is the scene's to
-say, with `medium samples`.  Eighty does; below about forty the billows go banded.  A blast at its brightest lights
+say, with `medium samples`.  Eighty does; with far fewer the billows come out grainy.  A blast at its brightest lights
 everything near it from sixty-four places within it, which is most of what it costs: a frame of the gallery's
 blast on open ground takes about eight seconds at 400 by 300 while it burns, and four to six once it has gone out
 and is only smoke.  The gallery's blast in space fills more of its picture, and takes from fifteen seconds to
@@ -4225,8 +4225,8 @@ light straight down for the star, and a sky light for the blue overhead.  Its la
 at the sizes that read from across the Ring, so a scene builds the land it stands on itself.
 
 **The air is the sky.**  It is a shell over the floor thinning upward as the Earth's does, eight kilometers
-of it at the floor's density, taking out what a clear day's air takes and glowing its own blue by day; at
-night it glows a five-hundredth as much.  Seen through twice -- ours and the far side's own -- the Arch is
+of it at the floor's density, taking out three fifths of what a clear day's air takes and glowing its own
+blue by day, nearly white along the horizon; at night it glows a five-hundredth as much.  Seen through twice -- ours and the far side's own -- the Arch is
 pale.  The air's density is worked out place by place, so it is walked rather than answered exactly; it is
 one shell rather than layers because a ray is followed through only four faces that let light through
 unless [`trace depth`](context.md#trace-depth) says more, and a look at the Arch through layered air crossed seven.

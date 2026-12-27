@@ -11,8 +11,13 @@ namespace RayTracer.Core.Denoising;
 /// **The guides are gathered as the picture is**, so their edges fall where its edges do, as Intel's guide to its
 /// denoiser asks: a picture with no anti-aliasing looks through each pixel's middle, as its light was found, and
 /// one with anti-aliasing through sixteen places spread evenly over the pixel, which its adaptive samples average
-/// toward.  Through a lens or an open shutter each place takes the lens's and the shutter's samples in turn, every
-/// one of them at least once.  Nothing is drawn by chance, so the guides hold no grain of their own.
+/// toward.  Nothing in them is drawn by chance, so they hold no grain of their own.
+/// </para>
+/// <para>
+/// **Through a lens or an open shutter they take more looks than the picture does** (see
+/// <see cref="CameraSampler.ForGuides"/>), each place taking the lens's and the shutter's samples in turn, every one
+/// of them at least once.  A pixel is then the average of all that a blur mixes there, and even so many looks leave a
+/// little grain in it; see <see cref="Blurred"/>.
 /// </para>
 /// </summary>
 public sealed class Guides
@@ -63,6 +68,12 @@ public sealed class Guides
     /// </summary>
     internal float[] Mirrors { get; }
 
+    /// <summary>
+    /// This property notes whether the guides were gathered through a lens, or while a shutter stood open, so that a
+    /// pixel's may be the average of many things, and hold a little grain of their own.
+    /// </summary>
+    internal bool Blurred { get; init; }
+
     internal Guides(int width, int height)
     {
         Width = width;
@@ -89,7 +100,9 @@ public sealed class Guides
     internal static Guides Gather(
         Scene scene, PixelToRayConverter converter, bool antialiased, IScanner scanner, int width, int height)
     {
-        Guides guides = new (width, height);
+        converter = converter.ForGuides();
+
+        Guides guides = new (width, height) { Blurred = converter.Sampler.SampleCount > 1 };
         int lens = converter.Sampler.SampleCount;
         int places = antialiased ? Across * Across : 1;
         int count = Math.Max(places, lens);
