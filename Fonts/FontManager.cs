@@ -1,6 +1,5 @@
-using System.Net;
-using Newtonsoft.Json;
 using RayTracer.Extensions;
+using RayTracer.Utils;
 using Typography.OpenFont;
 
 namespace RayTracer.Fonts;
@@ -11,13 +10,11 @@ namespace RayTracer.Fonts;
 /// </summary>
 public class FontManager
 {
-    internal static readonly string FontsDirectory = Path.Combine(
+    private static readonly string FontsDirectory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         ".rayTracer", "Fonts");
 
-    private static readonly string CatalogPath = Path.Combine(FontsDirectory, "fonts.json");
-
-    private static readonly Lazy<FontManager> LazyInstance = new (() => new FontManager());
+    private static readonly Lazy<FontManager> LazyInstance = new (() => new FontManager(FontsDirectory));
 
     /// <summary>
     /// This property provides the singleton instance of the font catalog.
@@ -25,36 +22,32 @@ public class FontManager
     public static FontManager Instance => LazyInstance.Value;
 
     /// <summary>
-    /// This property holds the catalog of known font information.
+    /// This property holds the catalog of known font information, as it stood when this run last had cause to read
+    /// it.  Other runs may have added to it since.
     /// </summary>
-    public FontCatalog Catalog { get; }
+    public FontCatalog Catalog { get; private set; }
 
+    private readonly FontFolder _folder;
+    private readonly Func<string, HttpResponseMessage> _get;
     private readonly Dictionary<string, Kerning> _kerning;
 
     // The faces this run has already failed to find, by name, so that a scene using one font in a
     // dozen places asks the network for it once rather than a dozen times before falling back.
     private readonly HashSet<string> _unavailable = [];
 
-    private FontManager()
+    /// <summary>
+    /// This makes a manager of the fonts in the given folder.  Everything but the tests uses the one
+    /// <see cref="Instance"/>, whose folder is the user's own.
+    /// </summary>
+    /// <param name="directory">The folder the fonts are kept in.</param>
+    /// <param name="get">What gets a URL, when a font is to be fetched.</param>
+    internal FontManager(string directory, Func<string, HttpResponseMessage> get = null)
     {
-        if (!Directory.Exists(FontsDirectory))
-            Directory.CreateDirectory(FontsDirectory);
-
-        if (File.Exists(CatalogPath))
-        {
-            string json = File.ReadAllText(CatalogPath);
-
-            Catalog = JsonConvert.DeserializeObject<FontCatalog>(json);
-        }
-        else
-        {
-            Catalog = new FontCatalog
-            {
-                FontFamilies = []
-            };
-        }
-
+        _folder = new FontFolder(directory);
+        _get = get ?? HttpUtils.Get;
         _kerning = new Dictionary<string, Kerning>();
+
+        Catalog = _folder.Read();
     }
 
     /// <summary>
@@ -194,8 +187,18 @@ public class FontManager
         if (face == null)
             return null;
 
-        Typeface typeface = LoadTypeFace(Path.Combine(FontsDirectory, face.FileName));
-        
+        string path = _folder.PathTo(face.FileName);
+        Typeface typeface = LoadTypeFace(path);
+
+        if (typeface == null)
+        {
+            string option = face.IsLocal ? "--import" : "--fetch";
+
+            throw new Exception(
+                $"The file for the {id.ForDisplay()} font face, '{path}', is missing or damaged.  Use the " +
+                $"'fonts' verb's {option} option, with --overwrite, to replace it.");
+        }
+
         _kerning[face.FileName] = face.GetKerning();
 
         typeface.Filename = face.FileName;
@@ -210,34 +213,47 @@ public class FontManager
     /// </summary>
     /// <param name="id">The ID of the font face.</param>
     /// <param name="path">The path to the true type font file to import.</param>
-    public void ImportTypeFace(FaceIdentifier id, string path)
+    /// <param name="replace">Whether to replace a face of that ID that is already registered, keeping its kerning
+    /// pairs, rather than refuse.</param>
+    public void ImportTypeFace(FaceIdentifier id, string path, bool replace = false)
     {
-        FontFace face = GetFontFace(id, false);
-
-        if (face != null)
-            throw new Exception("The specified font face is already registered.");
-        
         if (!File.Exists(path))
             throw new Exception($"The file, '{path}', does not exist.");
 
-        if (LoadTypeFace(path) == null)
-            throw new Exception($"The file, '{path}', does not appear to be a true type font file.");
+        string aside = _folder.PathAside();
 
-        FontFamily family = Catalog.FontFamilies?
-            .FirstOrDefault(id.BelongsTo);
-        string fileName = id.AsFileName(Path.GetExtension(path));
-
-        File.Copy(path, Path.Combine(FontsDirectory, fileName));
-
-        face = new FontFace
+        try
         {
-            Weight = id.Weight,
-            Italic = id.Italic,
-            FileName = fileName,
-            IsLocal = true
-        };
+            File.Copy(path, aside);
 
-        RegisterFontFace(family, face, id.FamilyName);
+            if (LoadTypeFace(aside) == null)
+                throw new Exception($"The file, '{path}', does not appear to be a true type font file.");
+
+            FontFace face = new FontFace
+            {
+                Weight = id.Weight,
+                Italic = id.Italic,
+                FileName = id.AsFileName(Path.GetExtension(path)),
+                IsLocal = true
+            };
+
+            if (!RegisterFontFace(id, face, aside, replace))
+                throw new Exception("The specified font face is already registered.");
+        }
+        finally
+        {
+            File.Delete(aside);
+        }
+    }
+
+    /// <summary>
+    /// This method is used to fetch a font face from Google Fonts, whether or not we have it already.  If we do, it
+    /// is replaced, keeping its kerning pairs; if it cannot be fetched, then the one we have is left as it was.
+    /// </summary>
+    /// <param name="id">The ID of the font face.</param>
+    public void FetchTypeFace(FaceIdentifier id)
+    {
+        FetchFontFace(id, true);
     }
 
     /// <summary>
@@ -273,46 +289,115 @@ public class FontManager
     /// the font and were not asked to fetch it.</returns>
     public FontFace GetFontFace(FaceIdentifier id, bool fetchFromGoogle = true)
     {
-        FontFamily family = Catalog.FontFamilies?
-            .FirstOrDefault(id.BelongsTo);
-        FontFace face = family?.Faces
-            .FirstOrDefault(id.MatchesFace);
+        FontFace face = FindFace(Catalog, id);
 
-        // If we don't have the specific font face, we need to go fetch it.
+        // If we don't have the specific font face, we need to go fetch it -- unless another run has
+        // done so since we last looked.
         if (face == null && fetchFromGoogle)
         {
-            FontFaceLoader loader = new FontFaceLoader(id);
+            Catalog = _folder.Read();
 
-            face = loader.CacheFontFile();
-
-            RegisterFontFace(family, face, id.FamilyName);
+            face = FindFace(Catalog, id) ?? FetchFontFace(id, false);
         }
 
         return face;
     }
 
     /// <summary>
-    /// This method is used to register a new font face.
+    /// This method is used to find a font face in a catalog.
     /// </summary>
-    /// <param name="family">The owning font family, if it already exists.</param>
-    /// <param name="face">The font face to register.</param>
-    /// <param name="name">The font family name, in case we need to create the family.</param>
-    private void RegisterFontFace(FontFamily family, FontFace face, string name)
+    /// <param name="catalog">The catalog to look in.</param>
+    /// <param name="id">The ID of the font face.</param>
+    /// <returns>The font face, or <c>null</c>, if it is not in the catalog.</returns>
+    private static FontFace FindFace(FontCatalog catalog, FaceIdentifier id)
     {
-        if (family == null)
-        {
-            family = new FontFamily
-            {
-                Name = name,
-                Faces = [face]
-            };
+        return catalog.FontFamilies
+            .FirstOrDefault(id.BelongsTo)?.Faces
+            .FirstOrDefault(id.MatchesFace);
+    }
 
-            Catalog.FontFamilies!.Add(family);
+    /// <summary>
+    /// This method is used to fetch a font face from Google and register it.
+    /// </summary>
+    /// <param name="id">The ID of the font face.</param>
+    /// <param name="replace">Whether to replace a face of that ID that is already registered.  If not, and
+    /// another run registers one while we are fetching ours, theirs is the one kept.</param>
+    /// <returns>The font face that is now registered.</returns>
+    private FontFace FetchFontFace(FaceIdentifier id, bool replace)
+    {
+        string aside = _folder.PathAside();
+
+        try
+        {
+            FontFace face = new FontFaceLoader(id, _get).Fetch(aside);
+
+            RegisterFontFace(id, face, aside, replace);
+
+            return FindFace(Catalog, id);
         }
-        else
+        finally
+        {
+            File.Delete(aside);
+        }
+    }
+
+    /// <summary>
+    /// This method is used to register a font face, moving its file into place.  A face it replaces hands on its
+    /// kerning pairs.
+    /// </summary>
+    /// <param name="id">The ID of the font face.</param>
+    /// <param name="face">The font face to register.</param>
+    /// <param name="aside">The path to the face's file, which has yet to be given its own name.</param>
+    /// <param name="replace">Whether to replace a face of that ID that is already registered.</param>
+    /// <returns><c>false</c>, if there was already a face of that ID and we were not to replace it, or
+    /// <c>true</c>, if the face was registered.</returns>
+    private bool RegisterFontFace(FaceIdentifier id, FontFace face, string aside, bool replace)
+    {
+        bool registered = false;
+
+        Catalog = _folder.Change(catalog =>
+        {
+            FontFace old = FindFace(catalog, id);
+
+            if (old != null && !replace)
+                return;
+
+            FontFamily family = catalog.FontFamilies.FirstOrDefault(id.BelongsTo);
+
+            if (family == null)
+            {
+                family = new FontFamily { Name = id.FamilyName, Faces = [] };
+
+                catalog.FontFamilies.Add(family);
+            }
+
+            if (old != null)
+            {
+                face.KerningData = old.KerningData;
+
+                family.Faces.Remove(old);
+            }
+
+            // Names made from a family's, as an imported font's is, can come out alike for two families.
+            FontFamily sharing = face.IsLocal
+                ? catalog.FontFamilies.FirstOrDefault(other => other.Faces.Any(
+                    one => string.Equals(one.FileName, face.FileName, StringComparison.OrdinalIgnoreCase)))
+                : null;
+
+            if (sharing != null)
+            {
+                throw new Exception(
+                    $"The file name, '{face.FileName}', is already that of a {sharing.Name} font face.");
+            }
+
             family.Faces.Add(face);
 
-        RewriteCatalog();
+            _folder.MoveIntoPlace(aside, face.FileName);
+
+            registered = true;
+        });
+
+        return registered;
     }
 
     /// <summary>
@@ -323,18 +408,10 @@ public class FontManager
     /// <param name="pair">The kerning pair to add.</param>
     public void AddKerningPair(FaceIdentifier id, KerningPair pair)
     {
-        Kerning kerning = GetFontFace(id, false)?.GetKerning();
-
-        if (kerning == null)
-            throw new ArgumentException("The specified font face is not registered.");
-
         if (pair == null)
             throw new ArgumentException("A kerning pair must be provided.");
 
-        kerning.AddKerning(pair.Left, pair.Right, pair.Kern);
-        kerning.UpdateFontFace();
-
-        RewriteCatalog();
+        ChangeKerning(id, kerning => kerning.AddKerning(pair.Left, pair.Right, pair.Kern));
     }
 
     /// <summary>
@@ -344,73 +421,27 @@ public class FontManager
     /// <param name="pair">The kerning pair to remove.</param>
     public void RemoveKerningPair(FaceIdentifier id, KerningPair pair)
     {
-        Kerning kerning = GetFontFace(id, false).GetKerning();
-
-        if (kerning == null)
-            throw new ArgumentException("The specified font face is not registered.");
-
-        if (kerning.RemoveKern(pair.Left, pair.Right))
-        {
-            kerning.UpdateFontFace();
-
-            RewriteCatalog();
-        }
+        ChangeKerning(id, kerning => kerning.RemoveKern(pair.Left, pair.Right));
     }
 
     /// <summary>
-    /// This method is used to replace a face already in the catalog with one had afresh -- fetched again, or
-    /// imported from another file.  The old face is set aside while the new one is had, so that one that cannot be
-    /// had leaves the old face just as it was, and the kerning pairs added to the old face are kept for the new.
+    /// This method is used to change the kerning pairs of the indicated font.
     /// </summary>
     /// <param name="id">The ID of the font face.</param>
-    /// <param name="have">What has the new face, finding no face of that ID in the catalog.</param>
-    public void ReplaceFontFace(FaceIdentifier id, Action have)
+    /// <param name="change">What makes the change.</param>
+    private void ChangeKerning(FaceIdentifier id, Action<Kerning> change)
     {
-        FontFamily family = Catalog.FontFamilies?
-            .FirstOrDefault(id.BelongsTo);
-        FontFace old = family?.Faces
-            .FirstOrDefault(id.MatchesFace);
-
-        if (old == null)
+        Catalog = _folder.Change(catalog =>
         {
-            have();
+            Kerning kerning = FindFace(catalog, id)?.GetKerning();
 
-            return;
-        }
+            if (kerning == null)
+                throw new ArgumentException("The specified font face is not registered.");
 
-        string path = Path.Combine(FontsDirectory, old.FileName);
-        string aside = path + ".replaced";
+            change(kerning);
 
-        family.Faces.Remove(old);
-
-        if (File.Exists(path))
-            File.Move(path, aside, true);
-
-        try
-        {
-            have();
-        }
-        catch
-        {
-            if (File.Exists(aside))
-                File.Move(aside, path, true);
-
-            family.Faces.Add(old);
-
-            throw;
-        }
-
-        if (File.Exists(aside))
-            File.Delete(aside);
-
-        FontFace made = GetFontFace(id, false);
-
-        if (made != null)
-            made.KerningData = old.KerningData;
-
-        _kerning.Remove(old.FileName);
-
-        RewriteCatalog();
+            kerning.UpdateFontFace();
+        });
     }
 
     /// <summary>
@@ -420,25 +451,15 @@ public class FontManager
     /// <param name="id">The ID of the font face.</param>
     public void RemoveFontFace(FaceIdentifier id)
     {
-        FontFamily family = Catalog.FontFamilies?
-            .FirstOrDefault(id.BelongsTo);
-        FontFace face = family?.Faces
-            .FirstOrDefault(id.MatchesFace);
-
-        if (face != null)
+        Catalog = _folder.Change(catalog =>
         {
-            string path = Path.Combine(FontsDirectory, face.FileName);
+            FontFamily family = catalog.FontFamilies.FirstOrDefault(id.BelongsTo);
 
-            if (File.Exists(path))
-                File.Delete(path);
+            family?.Faces.RemoveAll(id.MatchesFace);
 
-            family.Faces.Remove(face);
-
-            if (family.Faces.Count == 0)
-                Catalog.FontFamilies.Remove(family);
-
-            RewriteCatalog();
-        }
+            if (family?.Faces.Count == 0)
+                catalog.FontFamilies.Remove(family);
+        });
     }
 
     /// <summary>
@@ -469,15 +490,5 @@ public class FontManager
         }
 
         return result;
-    }
-
-    /// <summary>
-    /// This method is used to persist the current content of the font catalog.
-    /// </summary>
-    private void RewriteCatalog()
-    {
-        string json = JsonConvert.SerializeObject(Catalog);
-
-        File.WriteAllText(CatalogPath, json);
     }
 }

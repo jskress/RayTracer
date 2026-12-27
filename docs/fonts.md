@@ -28,7 +28,9 @@ about that verb.
 
 The catalog lives under your home directory, at `.rayTracer/Fonts`, with the font files
 themselves beside a `fonts.json` describing them.  It is shared across every scene you
-render, so a font need only be added once.
+render, so a font need only be added once.  Renders running at the same time may add to it
+together: each waits its turn, and none loses what another has added.  (The empty `fonts.lock`
+beside it is how they take turns; leave it be.)
 
 To see what is in it:
 
