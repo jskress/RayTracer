@@ -1,0 +1,59 @@
+// Midtown in 1931
+//
+// A clear morning in the year the Empire State Building opened, from high over what would become Rockefeller
+// Center.  Its limestone is new, its mast bare, and nothing else comes near its height but the Chrysler Building,
+// out of the picture to the left.
+//
+// `midtown-at-blue-hour.igl` is the same view, from the same camera, today.
+
+import 'new-york' { EmpireState }
+import 'manhattan' { Manhattan }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    white balance 5900
+    reflection samples 4
+    denoise
+    antialiasing depth 1
+    antialiasing threshold 0.6
+    trace depth 5
+    info {
+        title 'Midtown in 1931'
+        author 'J. Stephen Kress'
+        description 'The Empire State Building in the year it opened, from over Midtown, looking downtown.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [-95, 335, 1190]
+    look at [-20, 215, 0]
+    field of view 46
+    exposure 1.15
+}
+
+background physical sky { sun elevation 34  sun azimuth 112  turbidity 2  brightness 2.5 }
+sky light { samples 8 }
+
+// The haze that lies over the city, thickest where one looks through most of it.
+cube {
+    material {
+        transparency 1
+        interior { medium { absorption 0.00005  emission [0.0000190, 0.0000225, 0.0000280] } }
+    }
+    no shadow
+    scale [24000, 450, 24000]
+    translate Y 429
+}
+
+object EmpireState()
+object Manhattan(0)
+
+plane {
+    translate Y -15.24
+    material { pigment [0.03, 0.05, 0.06]  specular 0  fresnel reflective 0.02 }
+}

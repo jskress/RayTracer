@@ -1,0 +1,196 @@
+// -- Crowns that everyone knows ----------------------------------------------------------------------------------
+//
+// The survey gives a tower's stages as flat boxes; these are the tops that belong over theirs.  `lit` turns their
+// lamps on.
+primitive NyFrustum(r0, r1, y0, y1) -> group {
+    return group {
+        for a in [0, 3] {
+            group {
+                triangle { points [-r0, y0, -r0], [r0, y0, -r0], [r1, y1, -r1] }
+                triangle { points [-r0, y0, -r0], [r1, y1, -r1], [-r1, y1, -r1] }
+                rotate Y 90 * a
+            }
+        }
+        if (r1 > 0.05) { cube { scale [r1, 0.1, r1]  translate Y y1 } }
+    }
+}
+primitive NyGilt(lit) -> material {
+    return material { pigment [0.70, 0.48, 0.17]  specular 0.3  emission 0.9 * lit }
+}
+// A color as floodlights leave it: `dim` of it on the faces turned from most of them, and all of it by day, at 0.
+primitive NyFlooded(c, dim, e) -> material {
+    return material {
+        pigment facing { toward [-0.55, 0.15, 1]  [0, c * (1 - dim), 0.35, c * (1 - 0.75 * dim), 1, c] }
+        specular 0  emission e
+    }
+}
+// A roof of seven bands, each less brightly lit than the one below it, from `foot` to `head` of the floodlights'
+// light.
+primitive NyFloodedRoof(r0, r1, y0, y1, c, dim, foot, head) -> group {
+    return group {
+        for i in [0, 6] {
+            object NyFrustum(lerp(r0, r1, i / 7), lerp(r0, r1, (i + 1) / 7), lerp(y0, y1, i / 7), lerp(y0, y1,
+                (i + 1) / 7)) {
+                material NyFlooded(c, dim, lerp(foot, head, sqrt(i / 6)))
+            }
+        }
+    }
+}
+primitive NyWashed(c, e) -> material { return material { pigment c  specular 0  emission e } }
+
+// Metropolitan Life's tower (1909): the loggia, the pyramid and the gilded lantern, with its four clocks.
+primitive NyMetLifeCrown(lit = 0) -> group {
+    return group {
+        group {
+            object NyBlock(-11.6, 11.6, 143.5, 146.5, -11, 11)
+            for i in [-2, 2] { for s in list(-1, 1) {
+                object NyBlock(4.6 * i - 0.8, 4.6 * i + 0.8, 146, 157, 9.8 * s - 0.6, 9.8 * s + 0.6)
+                object NyBlock(10.4 * s - 0.6, 10.4 * s + 0.6, 146, 157, 4.3 * i - 0.8, 4.3 * i + 0.8)
+            } }
+            object NyBlock(-11.8, 11.8, 157, 160.5, -11.2, 11.2)
+            object NyBlock(-3.9, 3.9, 188.5, 190.2, -3.9, 3.9)
+            material NyFlooded(color [0.68, 0.65, 0.59], 0.55 * min(lit, 1), 0.42 * lit)
+        }
+        object NyBlock(-9, 9, 146, 157, -8.4, 8.4) { material NyFlooded(color [0.68, 0.65, 0.59], 0.55 * min(lit,
+            1), 0.13 * lit) }
+        object NyFloodedRoof(10.2, 3.4, 160.5, 189, color [0.68, 0.65, 0.59], 0.55 * min(lit, 1), 0.55 * lit,
+            0.14 * lit)
+        group {
+            cylinder { min Y 190  max Y 195.4  scale [2.1, 1, 2.1] }
+            sphere { scale [2.6, 3.4, 2.6]  translate Y 195.6 }
+            sphere { scale 0.8  translate Y 200.4 }
+            material NyGilt(3 * lit)
+        }
+        for a in [0, 3] { group {
+            cylinder { min Y -11.2  max Y -11  scale [4.1, 1, 4.1]  rotate X 90  translate Y 101
+                material { pigment [0.95, 0.90, 0.76]  specular 0  emission 1.6 * lit } }
+            rotate Y 90 * a
+        } }
+        translate [259.8, 0, -766.2]
+    }
+}
+// New York Life's gilded roof (1928), and Consolidated Edison's Tower of Light (1928).
+primitive NyNewYorkLifeCrown(lit = 0) -> group {
+    return group {
+        object NyFloodedRoof(8, 1.6, 152.3, 176, color [0.70, 0.48, 0.17], 0.6 * min(lit, 1), 0.72 * lit,
+            0.2 * lit)
+        object NyFrustum(1.6, 0, 176, 183) { material NyGilt(1.2 * lit) }
+        // The dormers in the gilded roof, in two rows.
+        for a in [0, 3] { for k in [0, 1] { for i in [-1 + k, 1 - k] {
+            object NyBlock(2.9 * i - 0.55, 2.9 * i + 0.55, 154.4 + 8 * k, 156.7 + 8 * k, 5.2 - 2.1 * k,
+                7.55 - 2.1 * k) {
+                rotate Y 90 * a  material NyWashed([0.09, 0.08, 0.06], 0) }
+        } } }
+        for i in list(-1, 1) { for j in list(-1, 1) {
+            object NyFrustum(1.5, 0, 140.6, 154) { translate [10 * i, 0, 10 * j]  material NyWashed([0.6, 0.55,
+                0.47], 0.4 * lit) }
+        } }
+        translate [311.6, 0, -549]
+    }
+}
+primitive NyEdisonCrown(lit = 0) -> group {
+    return group {
+        object NyFrustum(6.3, 2.4, 123.2, 132) { material NyFlooded(color [0.30, 0.33, 0.30], 0.6 * min(lit, 1),
+            0.4 * lit) }
+        object NyBlock(-2.2, 2.2, 132, 138, -2.2, 2.2) { material { pigment [1, 0.86, 0.6]  specular 0
+            emission 3 * lit } }
+        object NyFrustum(2.6, 0, 138, 142) { material NyWashed([0.25, 0.27, 0.25], 0) }
+        translate [576.5, 0, -1501]
+    }
+}
+// One World Trade Center (2014): a square that turns into another an eighth round as it climbs, 1,368 feet of it
+// over the street, and its mast to 1,776.
+primitive NyOneWorldTrade(lit = 0) -> group {
+    r = 31.2
+    t = 31.2
+    return group {
+        group {
+            object NyA('M-312 -312h624v624h-624z', 47, -20)
+            for a in [0, 3] {
+                group {
+                    triangle { points [-r, 47, -r], [r, 47, -r], [0, 404, -t] }
+                    triangle { points [r, 47, -r], [t, 404, 0], [0, 404, -t] }
+                    rotate Y 90 * a
+                }
+            }
+            material NyStyle(51, [0.20, 0.24, 0.27], 1.5, 4.05, 0.94, 0.90, 0.36 * lit, 0.4, 0.20)
+        }
+        cylinder { min Y 404  max Y 412  scale [15, 1, 15]  material { pigment [0.3, 0.31, 0.32]  specular 0 } }
+        for k in [0, 4] {
+            cylinder { min Y 408 + 24 * k  max Y 432 + 24 * k  scale [2.2 - 0.42 * k, 1, 2.2 - 0.42 * k]
+                material { pigment [0.6, 0.62, 0.65]  specular 0  emission 0.5 * lit } }
+        }
+        sphere { scale 1.4  translate Y 528.5  material { pigment [1, 0.9, 0.8]  specular 0  emission 6 * lit } }
+        rotate Y -29
+        translate [-128, 0, -4570]
+    }
+}
+// The Chrysler Building's crown (1930): seven stages of steel arches, each narrower than the last, with triangular
+// windows round their edges, and the needle.  The stages' widths and heights are the survey's; the needle's tip is
+// 1,046 feet over the street.
+primitive NyChryslerArch(w, d, foot, spring, top) -> extrusion {
+    return extrusion {
+        path {
+            move to -w, foot  line to w, foot  line to w, spring
+            curve w, spring + 0.62 * (top - spring), 0.46 * w, top to 0, top
+            curve -0.46 * w, top, -w, spring + 0.62 * (top - spring) to -w, spring  close
+        }
+        min Y -d  max Y d  rotate X -90
+    }
+}
+primitive NyChryslerWindow(w, h) -> extrusion {
+    return extrusion { path { move to -w, 0  line to w, 0  line to 0, h  close } min Y 0  max Y 0.25
+        rotate X -90 }
+}
+primitive NyChryslerCrown(lit = 0) -> group {
+    return group {
+        for k in [0, 6] {
+            w = item(list(12.2, 10.45, 9.35, 8.2, 6.4, 4.15, 2.65), k)
+            foot = item(list(214, 222, 228, 233, 240, 250, 258), k)
+            spring = item(list(219.5, 226, 231.5, 238.5, 247.5, 258, 266), k)
+            top = item(list(229.6, 235, 242.5, 252.5, 260, 267.5, 275.5), k)
+            object NyChryslerArch(w, w, foot, spring, top) { material NySteelCrown }
+            object NyChryslerArch(w, w, foot, spring, top) { rotate Y 90  material NySteelCrown }
+            n = item(list(4, 3, 3, 2, 2, 1, 1), k)
+            for a in [0, 3] { group {
+                for j in [-n, n] {
+                    group {
+                        object NyChryslerWindow(0.09 * w + 0.5, 0.17 * w + 1.6)
+                        rotate Z -0.8 * j * 62 / n
+                        translate [0.74 * w * sin(j * 62 / n), spring +
+                            (0.62 * (top - spring)) * cos(j * 62 / n), w]
+                    }
+                }
+                rotate Y 90 * a
+                material { pigment [0.03, 0.035, 0.045]  specular 0  emission [30 * lit, 25 * lit, 17 * lit] }
+            } }
+        }
+        object NyFrustum(1.35, 0.55, 273, 286) { material NySteelCrown }
+        object NyFrustum(0.55, 0, 286, 316.2) { material NySteelCrown }
+        translate [592.05, 0, 732.35]
+    }
+}
+// The spires the survey stops short of, each on the top it stands on: 40 Wall Street (927 feet) and the Woolworth
+// Building (792) in 1931, and the Bank of America Tower's (1,200) and One Vanderbilt's (1,401) today.
+primitive NySpire(x, z, from, to, r) -> group {
+    return group { object NyFrustum(r, 0, from, to)  translate [x, 0, z]  material NyWashed([0.45, 0.47, 0.47],
+        0) }
+}
+primitive NySpiresOf1931() -> group {
+    return group {
+        object NySpire(455.6, -5012.6, 253, 276.7, 0.8)
+        object NySpire(275.7, -4424.9, 226, 236.2, 1.6)
+        material NyCopper
+    }
+}
+primitive NySpiresOfToday() -> group {
+    return group {
+        object NySpire(-274.5, 720.7, 328, 368.8, 1.3)
+        object NySpire(282.5, 732, 400, 430.1, 1.6)
+    }
+}
+primitive NyCrownsOf1931(lit = 0) -> group {
+    return group {
+        object NyMetLifeCrown(lit) object NyNewYorkLifeCrown(lit) object NyEdisonCrown(lit)
+        object NyChryslerCrown(lit) object NySpiresOf1931() }
+}

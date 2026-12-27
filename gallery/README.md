@@ -270,7 +270,7 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
 </details>
 
 <details>
-<summary><b>Stuff Invented Here</b> &mdash; 226 images</summary>
+<summary><b>Stuff Invented Here</b> &mdash; 233 images</summary>
 
 <details>
 <summary><b>Animation</b> &mdash; 11 images &middot; scenes that move, each a still and a movie</summary>
@@ -1697,7 +1697,7 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
 </details>
 
 <details>
-<summary><b>Showcase</b> &mdash; 43 images &middot; whole pictures, made for their own sake</summary>
+<summary><b>Showcase</b> &mdash; 50 images &middot; whole pictures, made for their own sake</summary>
 
 <table style="width: 100%; border: none;">
   <tr style="border: none;">
@@ -1706,6 +1706,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/a-viper-on-the-pad.igl">A Viper on the Pad</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/an-airship-at-the-mast.png">
+      <img alt="An Airship at the Mast" height="120" src="Local/showcase/an-airship-at-the-mast.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/an-airship-at-the-mast.igl">An Airship at the Mast</a>
     </td>
   </tr>
   <tr style="border: none;">
@@ -1821,6 +1829,30 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </td>
   </tr>
   <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/looking-up-from-fifth-avenue.png">
+      <img alt="Looking Up from Fifth Avenue" height="120" src="Local/showcase/looking-up-from-fifth-avenue.png" width="96"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/looking-up-from-fifth-avenue.igl">Looking Up from Fifth Avenue</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/midtown-at-blue-hour.png">
+      <img alt="Midtown at Blue Hour" height="120" src="Local/showcase/midtown-at-blue-hour.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/midtown-at-blue-hour.igl">Midtown at Blue Hour</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/midtown-in-1931.png">
+      <img alt="Midtown in 1931" height="120" src="Local/showcase/midtown-in-1931.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/midtown-in-1931.igl">Midtown in 1931</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
     <td style="border: none;"><a href="Local/showcase/one-light-day-out.png">
       <img alt="One Light-Day Out" height="120" src="Local/showcase/one-light-day-out.png" width="160"/>
     </a></td>
@@ -1893,6 +1925,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </td>
   </tr>
   <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-86th-floor-at-sunset.png">
+      <img alt="The 86th Floor at Sunset" height="120" src="Local/showcase/the-86th-floor-at-sunset.png" width="96"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-86th-floor-at-sunset.igl">The 86th Floor at Sunset</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
     <td style="border: none;"><a href="Local/showcase/the-acropolis-at-dusk.png">
       <img alt="The Acropolis at Dusk" height="120" src="Local/showcase/the-acropolis-at-dusk.png" width="160"/>
     </a></td>
@@ -1914,6 +1954,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/the-colosseum-from-the-air.igl">The Colosseum from the Air</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-empire-state-lobby.png">
+      <img alt="The Empire State Lobby" height="120" src="Local/showcase/the-empire-state-lobby.png" width="96"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-empire-state-lobby.igl">The Empire State Lobby</a>
     </td>
   </tr>
   <tr style="border: none;">
@@ -1994,6 +2042,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/the-saturn-v-laid-apart.igl">The Saturn V Laid Apart</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-steel-going-up.png">
+      <img alt="The Steel Going Up" height="120" src="Local/showcase/the-steel-going-up.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-steel-going-up.igl">The Steel Going Up</a>
     </td>
   </tr>
   <tr style="border: none;">

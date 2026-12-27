@@ -1,0 +1,28 @@
+// The rest of Manhattan, from Central Park to Inwood, as it stands today and as it stood in 1931, with the Bronx,
+// the
+// Palisades and the bridges beyond.
+//
+//     import 'manhattan' { Manhattan }
+//     import 'upper-manhattan' { UpperManhattan }
+//
+//     object Manhattan()
+//     object UpperManhattan()
+//
+// **It carries on the `manhattan` library's city**, in the same frame: meters about the middle of the Empire State
+// Building's tower, +Y up, +X toward the East River, +Z uptown, the water at `y = -15.24`.  The two meet along a
+// line
+// from about 56th Street on the Hudson to 78th on the East River, so a scene that looks uptown wants both.
+//
+// **It is generated from the city's own records**: every building's outline, roof height, ground height and year
+// from
+// New York City's Building Footprints; the setbacks of those over 27 meters from the city's 3-D Building Model of
+// 2014;
+// the shore from its Borough Boundaries.  Outlines are in decimeters.  Of the Bronx it has the buildings over 24
+// meters.  New Jersey's shore is from OpenStreetMap, (c) OpenStreetMap contributors, under the Open Database
+// License
+// (openstreetmap.org/copyright).
+//
+// What the records do not say is made up by rule: the colors, windows and lights, the lots of 1931 whose buildings
+// have since gone, and the blocks beyond.  Central Park's lakes and meadows are drawn by hand beside a map.
+//
+// Names beginning `Ny` are the pieces it is made of.

@@ -3867,6 +3867,221 @@ little over seventeen at 1200 x 1500.  Like the Pantheon's inside it is lit by w
 asks for `antialiasing depth 0` and [`denoise`](context.md#denoising) for
 [the same reason](#what-the-pantheon-costs).
 
+#### New York
+
+The Empire State Building, twice over: as it opened on May 1, 1931, its stone new and its mast bare, and as it stands
+today, with its antenna and its lights.  With it come its lobby, its open deck on the 86th floor, its steel going up in
+1930, Fifth Avenue before its doors, and the people, cars and airship of 1931.
+
+```
+import 'new-york' { EmpireState }
+
+object EmpireState()
+```
+
+| | |
+| --- | --- |
+| `EmpireState(today, lit, glow, tone)` | The building.  `today` 1 is how it stands now, 0 (unless said) how it opened; `lit` from 0 to 1 is how many of its windows are lit; `glow` how strongly its crown is, in the color `tone`. |
+| `EmpireStateLights(tone, share)` | The floodlights on its upper stories after dark, `share` as strong. |
+| `EmpireStateDeck(on)` | What stands on the open deck today, for a scene looking from it: the paving, the parapet and its fence, the telescopes, the heaters (`on` 0 puts them out). |
+| `EmpireStateLobby(day)` | The hall behind the Fifth Avenue doors, by itself: see [below](#inside-the-empire-state-building). |
+| `EmpireStateLobbyLights(share)` | The lamps in its ceiling. |
+| `EmpireStateRelief` | The aluminum relief from the lobby's end wall by itself. |
+| `EmpireStateRising(stone, steel)` | The building under construction, its limestone up to one floor and its steel to another: 48 and 66 unless said. |
+| `EmpireStateGang(steel)` | Twenty-four ironworkers on that top floor of steel. |
+| `FifthAvenue` | The avenue before the doors in 1931: the roadway, the walks and the curbs. |
+| `SedanOf1931(body, trim, taxi)` | A closed car of about that year in two colors, `taxi` 1 a cab; along `+X`, on `y = 0`. |
+| `FifthAvenueCoach(v)` | A double-decked coach of the Fifth Avenue Coach Company. |
+| `FifthAvenueLamp`, `FifthAvenueSignal` | The avenue's twin lamp, and its bronze traffic signal with Mercury on top. |
+| `NewYorker(v, does)` | Someone of 1931, on the origin, facing `+Z`; every `v` is someone else, standing, walking (1) or looking up (2). |
+| `Ironworker(v, does)` | One of the gang: standing, walking (1), sitting (2, the seat at `y = 0`), hauling (3) or signaling (4). |
+| `LosAngelesAirship` | The Navy's airship *Los Angeles*, her middle on the origin and her bow toward `+X`. |
+
+**It is written in meters, about the middle of the tower**, with `+Y` up, **`+X` toward Fifth Avenue** and **`+Z`
+uptown**.  `y = 0` is the avenue's sidewalk at the main door.  The building is 129.7 by 60.2 at its foot; the mast's top
+is 381.8 up, and the antenna's tip 443.2.  Everything named for the building is already in its place, and so is
+`FifthAvenue`; the people, the cars, the lamps and the airship are for a scene to stand where it likes.
+
+Manhattan's streets are turned 29 degrees from true north.  A [physical sky](pigments-and-patterns.md#a-physical-sky)'s
+azimuth is told from `-Z`, so **a sun at `b` degrees east of true north is at `209 - b`**: rising in the east at the
+equinox it stands at 119, at noon at 29, and setting in the west at -61.
+
+```
+context { angles are degrees  white balance 6500 }
+
+import 'new-york' { EmpireState, FifthAvenue, SedanOf1931, NewYorker }
+
+camera { location [93.2, 1.65, -13]  look at [64.8, 24.5, 1.5]  field of view 96 }
+background physical sky { sun elevation 52  sun azimuth 65  turbidity 2.6  brightness 2.6 }
+sky light { samples 4 }
+
+object EmpireState()
+object FifthAvenue()
+object SedanOf1931([0.62, 0.36, 0.03], [0.03, 0.03, 0.03], 1) { rotate Y -90  translate [77.4, -0.16, 3.4] }
+object NewYorker(525, 2) { rotate Y -82  translate [89.6, 0, -8.8] }
+```
+
+##### Inside the Empire State Building
+
+`EmpireStateLobby` stands by itself, not in the building: the foot of its relief's wall is at the origin, and the hall
+runs 27.4 meters along `+X` to the doors, 7.3 wide and 11.6 high.  It is lit by its ceiling, so a scene inside it wants
+[`diffuse bounces`](context.md#bounced-light), and the marble wants a warmer picture than its lamps give by themselves.
+`day` is how bright it is outside its windows.
+
+```
+context { angles are degrees  diffuse bounces 1  diffuse samples 2  denoise  white balance 4800 }
+
+import 'new-york' { EmpireStateLobby, EmpireStateLobbyLights }
+
+camera { location [23.5, 1.62, 0.35]  look at [0, 5.35, 0]  field of view 60  exposure 1.35 }
+
+object EmpireStateLobby()
+object EmpireStateLobbyLights()
+```
+
+##### Where the Empire State Building's measures come from
+
+**The floors, the columns, the setbacks and the mast are its makers' own**, from the series Shreve, Lamb & Harmon and
+their engineers wrote for *The Architectural Forum*, from [June 1930](https://usmodernist.org/AF/AF-1930-06.pdf) to
+[July 1931](https://usmodernist.org/AF/AF-1931-07.pdf); the plans, the entrances and the lobby are in the Landmarks
+Preservation Commission's reports on [its outside](https://s-media.nyc.gov/agencies/lpc/lp/2000.pdf) and
+[its lobby](https://s-media.nyc.gov/agencies/lpc/lp/2001.pdf).  What stands there today is as photographs show it.  The
+airship is as long and as wide as
+[NavSource](https://www.navsource.net/archives/02/99/029903.htm) gives her.  None of these is reproduced here.
+
+**What is guessed, and what is missing:**
+
+- The color of the bare steel, where the derricks stood on it, and how far the stone was behind the steel on any one day.
+- The figures in the lobby's relief and the wording on its map are simplified, and so are the carvings over the entrance.
+- The side streets' doors are built only as far as they show from the avenue, and no floor above the lobby has rooms.
+- The cars are of no one make, and the airship's hull is drawn with 24 sides.
+
+**No airship ever moored there.**  A few tries in 1931 [failed, mostly for the wind](https://blog.mcny.org/2011/07/27/doomed-dirigible-dock),
+and the news picture of the *Los Angeles* at the mast, sent out in 1930, shows
+[something that never happened](https://www.metmuseum.org/art/collection/search/294832).  So does the showcase's.
+
+##### What the Empire State Building costs
+
+Four of the showcase's scenes are 1920 x 1080 and look out over the city, so a good part of each is the
+[Manhattan](#manhattan) library's.  `gallery/Local/showcase/the-steel-going-up.igl` takes a little under seven minutes,
+`an-airship-at-the-mast.igl` about twelve, `midtown-in-1931.igl` a little over twelve, and `midtown-at-blue-hour.igl`,
+the same view tonight, fourteen.  The other three are 1200 x 1500: `looking-up-from-fifth-avenue.igl` takes nine,
+`the-empire-state-lobby.igl` twenty-two and `the-86th-floor-at-sunset.igl` thirty-six.
+
+The windows of a whole city are finer than a pixel, and antialiasing looks again wherever one shows, so all but the
+lobby ask for `antialiasing depth 1`.  The lobby is lit by what its marble throws back, and asks for
+`antialiasing depth 0` and [`denoise`](context.md#denoising) for [the same reason](#what-the-pantheon-costs) as the
+Pantheon's inside.
+
+#### Manhattan
+
+Manhattan, building by building, as it stands today and as it stood in 1931, for the
+[Empire State Building](#new-york) to stand in, or for any scene that wants the real city behind it.
+
+```
+import 'manhattan' { Manhattan }
+
+object Manhattan()
+```
+
+`Manhattan(today, lit, leaf)` is the island from the Battery to Central Park, some 21,700 lots, with the streets and
+their traffic, the parks, the piers, the bridges downtown, the Statue of Liberty, and the shores beyond.  The rest of
+the island is in [a library of its own](#upper-manhattan), since a scene that looks downtown has no use for it.  `today`
+0 is the city of 1931; `lit` runs from 0 by day to 1 at nightfall, with the windows, the streets and the bridges alight;
+`leaf` 0 takes the leaves off the parks for winter.
+
+**It is written in meters, about the middle of the Empire State Building's tower**, just as the `new-york` library is,
+with `+Z` uptown and `y = 0` the sidewalk of Fifth Avenue at 34th Street.  **The building itself is left out**, so that the
+`new-york` library's can stand in the gap, **and so is the water**, since a plane is better left to the scene:
+
+```
+context { angles are degrees }
+
+import 'new-york' { EmpireState }
+import 'manhattan' { Manhattan }
+
+camera { location [-95, 335, 1190]  look at [-20, 215, 0]  field of view 46 }
+background physical sky { sun elevation 34  sun azimuth 112  turbidity 2  brightness 2.5 }
+sky light { samples 4 }
+
+object EmpireState()
+object Manhattan(0)
+
+plane { translate Y -15.24  material { pigment [0.03, 0.05, 0.06]  specular 0  fresnel reflective 0.02 } }
+```
+
+A view this long wants haze: a clear `no shadow` box holding a thin [medium](materials.md#filling-a-surface), as the
+showcase's scenes have.
+
+**It is made from the city's own records.**  Every outline, roof height, ground height and year is from New York City's
+[Building Footprints](https://data.cityofnewyork.us/City-Government/Building-Footprints/5zhs-2jue); below about 60th
+Street the setbacks and sloped roofs are from its
+[3-D Building Model](https://data.cityofnewyork.us/City-Government/3-D-Building-Model/tnru-abg2) of 2014; the shore is from
+its Borough Boundaries.  New Jersey's shore and the places of the bridges' towers are from OpenStreetMap,
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database License, which asks
+whoever passes that data on to say so and to keep it open.  The scripts that turn the records into this library and
+the next, and where to get the records, are in [generators/new-york-city](../generators/new-york-city/README.md).
+
+**What is made up, by rule:**
+
+- The colors, the windows and which of them are lit, but for the best known buildings.
+- The lots of 1931 whose buildings have gone since: filled with buildings of the size their blocks had.  Pennsylvania
+  Station, the Singer Building, the City Investing Building, the World's and the elevated railways are put back by hand.
+- The year of a building before about 1965 is only roughly known.  A tower built on an old one's lot was found under the
+  old one's year, and twenty-five of those are put right; six old landmarks were found under the year of a later
+  alteration, the Public Library and the Waldorf-Astoria among them, and are given their own.  There may be others.
+- Towers finished since the 3-D model are known only by their lots and heights, and are drawn as slender as such towers are.
+- Everything beyond the rivers, which is no more than blocks of about the right height.
+
+**It is large**, six megabytes of outlines, and takes about a quarter of a minute to read before a render begins.
+
+#### Upper Manhattan
+
+The rest of the island, from Central Park to Inwood, with the Bronx, the Palisades and the bridges beyond: what a
+scene wants beside [`manhattan`](#manhattan) when it looks uptown.
+
+```
+context { angles are degrees }
+
+import 'manhattan' { Manhattan }
+import 'upper-manhattan' { UpperManhattan }
+
+camera { location [-95, 900, 900]  look at [-350, 0, 4200]  field of view 60 }
+background physical sky { sun elevation 38  sun azimuth 62  turbidity 2.2  brightness 2.5 }
+sky light { samples 4 }
+
+object Manhattan()
+object UpperManhattan()
+
+plane { translate Y -15.24  material { pigment [0.03, 0.05, 0.06]  specular 0  fresnel reflective 0.02 } }
+```
+
+`UpperManhattan(today, lit, leaf)` takes the same three numbers as `Manhattan`, and wants the same ones.  It is in the
+same frame, already in its place, and leaves the water to the scene as `Manhattan` does.  The two meet along a line from
+about 56th Street on the Hudson to 78th on the East River.
+
+| | |
+| --- | --- |
+| `UpperManhattan(today, lit, leaf)` | All of it: 22,900 lots, the streets, the parks, the bridges and the shores beyond. |
+| `CentralPark(today, leaf)` | The park by itself: its ground, its lakes, its meadows and its trees.  `today` 0 has the old reservoir, drained and not yet the Great Lawn. |
+
+**It is made as `manhattan` is**, from the same records: the city's Building Footprints for every outline, height and
+year, its 3-D Building Model for the setbacks of 2,300 of the taller buildings, and OpenStreetMap,
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), for New Jersey's shore.  Of the Bronx it has the
+1,500 buildings over 24 meters tall, standing among blocks of about the right height.
+
+**What is by eye, and what is missing:**
+
+- Central Park's lakes and meadows were drawn by hand beside a map, and its ground is smoothed: no drives, paths, rocks
+  or bridges, and its trees stand evenly wherever there is no meadow.
+- The lots of 1931 whose buildings have gone since are filled by rule, as downtown.
+- The cliff of the Palisades, the towns along its top and the country past the city's line are only roughly where they
+  should be.
+- Of the bridges there are the Queensboro, Hell Gate and the George Washington, which opened in October 1931.  The
+  Triborough, the Whitestone, the Throgs Neck and the bridges over the Harlem River are not there.
+
+**It is four megabytes more to read**, on top of `manhattan`'s six.
+
 #### Instruments
 
 ```

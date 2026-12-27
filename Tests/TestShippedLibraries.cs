@@ -6248,4 +6248,302 @@ public class TestShippedLibraries
         Assert.IsTrue(on.Red > 0.05, $"floodlit, the wall was {on}");
         Assert.IsTrue(on.Red > on.Blue * 1.2, $"the lamps should be warm, and the wall was {on}");
     }
+
+    /// <summary>
+    /// A picture of things from the `new-york` or the `manhattan` library, seen as <see cref="OrthographicView"/> sees
+    /// them.  Only the libraries those two draw on are copied beside the scene.
+    /// </summary>
+    private Canvas NewYorkView(string library, string names, IEnumerable<string> things,
+        (double X, double Y, double Z) at, (double X, double Y, double Z) back, string up, double size, int wide,
+        int high, string light = "[-1, -2, -1]")
+    {
+        foreach (string path in Shipped)
+            File.Copy(path, Path.Combine(_directory, Path.GetFileName(path)), true);
+
+        return OrthographicView($"import '{library}' {{ {names} }}", things, at, back, up, size, wide, high, light);
+    }
+
+    [TestMethod]
+    [DataRow(0, 381.85, DisplayName = "1931, to the top of the mast")]
+    [DataRow(1, 443.18, DisplayName = "today, to the antenna's tip")]
+    public void TestTheEmpireStateBuildingIsAsTallAsItWasAndIs(int today, double tall)
+    {
+        // From Fifth Avenue, the last few meters of it, two centimeters to a pixel: 1,252.8 feet to the mast's top as
+        // it was built, and 1,454 to the tip of the antenna that stands on it now.
+        const double Size = 0.02;
+        Canvas top = NewYorkView("new-york", "EmpireState", [$"object EmpireState({today})"], (0, tall - 2, 0),
+            (1, 0, 0), "[0, 1, 0]", Size, 60, 400);
+        (_, _, _, double reach) = ReachIn(top, 0, top.Width, Size);
+
+        Assert.AreEqual(tall, tall - 2 + reach, 0.08);
+    }
+
+    [TestMethod]
+    public void TestTheEmpireStateBuildingFillsItsLot()
+    {
+        // From above, a fifth of a meter to a pixel: 425 feet along 34th Street and 197 along Fifth Avenue, with a few
+        // feet of shop fronts and canopies beyond.
+        const double Size = 0.2;
+        Canvas above = NewYorkView("new-york", "EmpireState", ["object EmpireState()"], (0, 300, 0), (0, 1, 0),
+            "[0, 0, 1]", Size, 700, 380);
+        (double left, double right, double bottom, double top) = ReachIn(above, 0, above.Width, Size);
+
+        Assert.AreEqual(129.7 + 2.7, right - left, 1, "along 34th Street");
+        Assert.AreEqual(60.2 + 7.6, top - bottom, 1, "along Fifth Avenue");
+    }
+
+    [TestMethod]
+    public void TestTheGangStandsOnTheTopmostSteel()
+    {
+        // From the south, five centimeters to a pixel: the floor under the topmost is 236.6 up, and nobody on the
+        // topmost, 240.2, reaches as high as two and a quarter meters over it.
+        const double Size = 0.05;
+        Canvas gang = NewYorkView("new-york", "EmpireStateGang", ["object EmpireStateGang(66)"], (0, 238, 0),
+            (0, 0, -1), "[0, 1, 0]", Size, 1400, 300);
+        (_, _, double bottom, double top) = ReachIn(gang, 0, gang.Width, Size);
+
+        Assert.AreEqual(236.6, 238 + bottom, 0.15, "the lowest foot");
+        Assert.IsTrue(238 + top is > 241.5 and < 242.5, $"the highest hand was {238 + top:F2} up");
+    }
+
+    [TestMethod]
+    public void TestTheAirshipIsAsLongAndAsBroadAsTheLosAngeles()
+    {
+        // From her side, a tenth of a meter to a pixel: 658 feet 4 inches and the cone at her bow; and from ahead of
+        // the cars and abaft the fins' tips, where nothing hangs from her, 90 feet 8 inches deep.
+        const double Size = 0.1;
+        Canvas side = NewYorkView("new-york", "LosAngelesAirship", ["object LosAngelesAirship()"], (0, 0, 0),
+            (0, 0, 1), "[0, 1, 0]", Size, 2100, 400);
+        (double left, double right, _, _) = ReachIn(side, 0, side.Width, Size);
+        (int from, int to) = ColumnsOf(side.Width, Size, 24, 30);
+        (_, _, double bottom, double top) = ReachIn(side, from, to, Size);
+
+        Assert.AreEqual(200.7 + 1.1, right - left, 0.4, "her length");
+        Assert.AreEqual(27.6, top - bottom, 0.5, "her depth");
+    }
+
+    [TestMethod]
+    public void TestTheLobbysLampsLightItsFloor()
+    {
+        // A white floor where the hall's is: dark until its lamps are on.
+        Canvas Seen(params string[] lamps) => NewYorkView("new-york", "EmpireStateLobbyLights",
+            ["cube { scale [14, 0.1, 3.6]  translate [13.7, -0.1, 0]  " +
+             "material { pigment [1, 1, 1]  ambient 0  specular 0 } }", .. lamps], (13.7, 0, 0), (0, 1, 0),
+            "[0, 0, 1]", 0.2, 120, 30, "[0, 1, 0]");
+
+        Color off = PatchAt(Seen(), 60, 15, 9);
+        Color on = PatchAt(Seen("object EmpireStateLobbyLights()"), 60, 15, 9);
+
+        Assert.IsTrue(off.Red < 0.01, $"with no lamps the floor was {off}");
+        Assert.IsTrue(on.Red > 0.03, $"with the lamps on, the floor was {on}");
+    }
+
+    [TestMethod]
+    public void TestTheCityLeavesRoomForTheEmpireStateBuilding()
+    {
+        // From above, half a meter to a pixel: nothing of either city's stands on the lot but its neighbor to the west.
+        Canvas lot = NewYorkView("manhattan", "NyOld, NyNew, NyInfill, NyLost",
+            ["object NyOld(0)", "object NyNew(0)", "object NyInfill()", "object NyLost()"], (0, 600, 0), (0, 1, 0),
+            "[0, 0, 1]", 0.5, 252, 116);
+
+        for (int x = 0; x < lot.Width; x++)
+        for (int y = 0; y < lot.Height; y++)
+            Assert.IsTrue(IsTheBackdrop(lot.GetPixel(x, y)), $"something stands on the lot at pixel {x}, {y}");
+    }
+
+    [TestMethod]
+    public void TestTheChryslerBuildingsNeedleIsAsHighAsItWas()
+    {
+        // From Fifth Avenue, two centimeters to a pixel: 1,046 feet over a street 2.7 meters below this one.  Its last
+        // half meter is too thin to see.
+        const double Size = 0.02;
+        Canvas tip = NewYorkView("manhattan", "NyChryslerCrown", ["object NyChryslerCrown()"], (592.05, 314, 732.35),
+            (1, 0, 0), "[0, 1, 0]", Size, 60, 300);
+        (_, _, _, double reach) = ReachIn(tip, 0, tip.Width, Size);
+
+        Assert.AreEqual(1046 * 0.3048 - 2.74, 314 + reach, 0.6);
+    }
+
+    [TestMethod]
+    public void TestNothingStoodTallerThanTheChryslerBuildingInTheCityOf1931()
+    {
+        // From beyond the Battery, two and a half meters to a pixel, too coarse to see the needle, but not the crown
+        // that holds it up, 592 east of the Empire State Building's middle.  Until the towers built since on old
+        // buildings' lots were told from them, one of 435 meters stood on 57th Street.
+        const double Size = 2.5;
+        Canvas skyline = NewYorkView("manhattan", "NyOld, NyInfill, NyLost, NyCrownsOf1931, NyRoofs",
+            ["object NyOld(0)", "object NyInfill()", "object NyLost()", "object NyCrownsOf1931()", "object NyRoofs()"],
+            (0, 300, -12000), (0, 0, -1), "[0, 1, 0]", Size, 1600, 120);
+        (_, _, _, double top) = ReachIn(skyline, 0, skyline.Width, Size);
+        int row = (int) Math.Round(skyline.Height / 2.0 - top / Size);
+        int[] highest = Enumerable.Range(0, skyline.Width)
+            .Where(x => !IsTheBackdrop(skyline.GetPixel(x, row)))
+            .ToArray();
+
+        Assert.IsTrue(300 + top is > 270 and < 317, $"the highest thing in the city was {300 + top:F1} up");
+        Assert.AreEqual(592, (highest.Average() + 0.5 - skyline.Width / 2.0) * Size, 5, "and it stood elsewhere");
+    }
+
+    [TestMethod]
+    public void TestTheTowerBesideTheBrooklynBridgeIsNotInTheCityOf1931()
+    {
+        // From New Jersey, over the roofs and between the Woolworth Building's place and the Municipal Building's: the
+        // telephone company's tower of the 1970s, 165 meters tall, stands on a lot the city's records date 1912.
+        Canvas Seen(string city) => NewYorkView("manhattan", city, [$"object {city}(0)"], (600, 135, -4287), (-1, 0, 0),
+            "[0, 1, 0]", 1, 40, 40);
+        Canvas then = Seen("NyOld");
+        Canvas since = Seen("NyNew");
+
+        for (int x = 0; x < then.Width; x++)
+        for (int y = 0; y < then.Height; y++)
+            Assert.IsTrue(IsTheBackdrop(then.GetPixel(x, y)), $"something stood there in 1931, at pixel {x}, {y}");
+
+        Assert.IsFalse(IsTheBackdrop(since.GetPixel(20, 20)), "the tower stands there now");
+    }
+
+    [TestMethod]
+    public void TestTheBlocksOf1931AreBuiltUp()
+    {
+        // From above, a meter to a pixel.  The Public Library was opened in 1911, though the city's records date it
+        // 1940; and the block from Madison Avenue to Park, 36th Street to 37th, whose buildings have mostly gone since,
+        // was no empty lot: when only the largest roof of each later building was filled, much of it was left bare.
+        Canvas Seen(double x, double z, int width, int height, params string[] parts) => NewYorkView("manhattan",
+            string.Join(", ", parts), [.. parts.Select(part => $"object {part}(0)")], (x, 600, z), (0, 1, 0),
+            "[0, 0, 1]", 1, width, height);
+        static double BuiltUp(Canvas seen) => Enumerable.Range(0, seen.Width * seen.Height)
+            .Count(at => !IsTheBackdrop(seen.GetPixel(at % seen.Width, at / seen.Width))) /
+            (double) (seen.Width * seen.Height);
+
+        double library = BuiltUp(Seen(-1, 603, 60, 80, "NyOld"));
+        double block = BuiltUp(Seen(310, 176, 122, 70, "NyOld", "NyInfill"));
+
+        Assert.IsTrue(library > 0.9, $"{library:P0} of the Public Library's ground was built on");
+        Assert.IsTrue(block > 0.55, $"{block:P0} of the block was built on");
+    }
+
+    [TestMethod]
+    [DataRow(455.6, -5012.6, 253, 276.7, DisplayName = "40 Wall Street's")]
+    [DataRow(275.7, -4424.9, 226, 236.2, DisplayName = "the Woolworth Building's")]
+    public void TestTheSpiresDowntownStandOnTheirTowers(double x, double z, double from, double to)
+    {
+        // From the south, a quarter of a meter to a pixel, the spire and the ten meters under it.  Placed by the slant
+        // of the streets downtown rather than the city's, 40 Wall Street's hung in the air over Brooklyn.
+        const double Size = 0.25;
+        double bottom = from - 10;
+        int high = (int) ((to - 2 - bottom) / Size);
+        Canvas seen = NewYorkView("manhattan", "NyOld, NyCrownsOf1931", ["object NyOld(0)", "object NyCrownsOf1931(0)"],
+            (x, bottom + high * Size / 2, z), (0, 0, -1), "[0, 1, 0]", Size, 9, high);
+
+        for (int y = 0; y < seen.Height; y++)
+            Assert.IsTrue(Enumerable.Range(0, seen.Width).Any(at => !IsTheBackdrop(seen.GetPixel(at, y))),
+                $"nothing stands {to - 2 - (y + 0.5) * Size:F1} up");
+    }
+
+    [TestMethod]
+    public void TestTheHudsonRanWhereBatteryParkCityStandsIn1931()
+    {
+        // From above, two meters to a pixel: the river there was not filled in until the 1970s.
+        Canvas river = NewYorkView("manhattan", "NyOld, NyInfill, NyLost",
+            ["object NyOld(0)", "object NyInfill()", "object NyLost()"], (-430, 600, -4600), (0, 1, 0), "[0, 0, 1]", 2,
+            80, 200);
+
+        for (int x = 0; x < river.Width; x++)
+        for (int y = 0; y < river.Height; y++)
+            Assert.IsTrue(IsTheBackdrop(river.GetPixel(x, y)), $"a building stands in the river at pixel {x}, {y}");
+    }
+
+    [TestMethod]
+    public void TestLibertyStandsOnHerFort()
+    {
+        // From the south, half a meter to a pixel: 93 meters from the island to the torch, over the middle of the
+        // star-shaped fort.  The city's records give the fort as a block as tall as her pedestal.
+        const double Size = 0.5;
+        Canvas seen = NewYorkView("manhattan", "NyLiberty, NyFortWood", ["object NyLiberty()", "object NyFortWood()"],
+            (-1170, 30, -8163), (0, 0, -1), "[0, 1, 0]", Size, 260, 240);
+        (double left, double right, _, double top) = ReachIn(seen, 0, seen.Width, Size);
+        int row = (int) Math.Round(seen.Height / 2.0 - top / Size) + 1;
+        double torch = Enumerable.Range(0, seen.Width)
+            .Where(x => !IsTheBackdrop(seen.GetPixel(x, row)))
+            .Average();
+
+        Assert.AreEqual(93, 30 + top + 12, 2, "from the island to the torch");
+        Assert.AreEqual(95, right - left, 2, "the fort from point to point");
+        Assert.AreEqual(seen.Width / 2.0, torch, 16, "the torch stands over the fort's middle");
+    }
+
+    [TestMethod]
+    public void TestRiversideChurchIsAsTallAsItWasBuilt()
+    {
+        // From the south, a quarter of a meter to a pixel: 392 feet, over a hill 22 meters above 34th Street.  Its spire's
+        // last few meters are too thin for the city's records.
+        const double Size = 0.25;
+        Canvas tower = NewYorkView("upper-manhattan", "NyUpOld", ["object NyUpOld(0)"], (-1736, 130, 7105), (0, 0, -1),
+            "[0, 1, 0]", Size, 160, 160);
+        (_, _, _, double top) = ReachIn(tower, 0, tower.Width, Size);
+
+        Assert.AreEqual(392 * 0.3048 + 22, 130 + top, 3);
+    }
+
+    [TestMethod]
+    public void TestTheTowerOverTheVictoriaTheaterIsNotInTheCityOf1931()
+    {
+        // From the north, over 125th Street: a hundred meters tall, on a lot the city's records date 1917.
+        Canvas Seen(string city) => NewYorkView("upper-manhattan", city, [$"object {city}(0)"], (-626, 75, 7457),
+            (0, 0, 1), "[0, 1, 0]", 1, 16, 20);
+        Canvas then = Seen("NyUpOld");
+        Canvas since = Seen("NyUpNew");
+
+        for (int x = 0; x < then.Width; x++)
+        for (int y = 0; y < then.Height; y++)
+            Assert.IsTrue(IsTheBackdrop(then.GetPixel(x, y)), $"something stood there in 1931, at pixel {x}, {y}");
+
+        Assert.IsFalse(IsTheBackdrop(since.GetPixel(8, 10)), "the tower stands there now");
+    }
+
+    [TestMethod]
+    public void TestCentralParksLakesShowAmongItsTrees()
+    {
+        // From above, four meters to a pixel: water at the Lake's middle and all over the Reservoir, with no hill of the
+        // park's ground, nor any tree, standing up through it.
+        const int Wide = 220, High = 1060;
+        Canvas park = NewYorkView("upper-manhattan", "CentralPark", ["object CentralPark(1)"], (-412, 300, 3303),
+            (0, 1, 0), "[0, 0, 1]", 4, Wide, High);
+
+        foreach ((double x, double z) in new (double, double)[]
+                 { (-492, 3223), (-276, 4575), (-500, 4560), (-150, 4400), (-120, 4850), (-60, 4600) })
+        {
+            Color water = PatchAt(park, Wide / 2 + (int) ((x + 412) / 4), High / 2 - (int) ((z - 3303) / 4), 3);
+
+            Assert.IsTrue(water.Green > water.Red * 1.5 && water.Blue > water.Red,
+                $"at {x}, {z} there was {water} rather than water");
+        }
+    }
+
+    [TestMethod]
+    public void TestTheIslandsTwoHalvesMeet()
+    {
+        // From above, four meters to a pixel, over the line where one library's ground ends and the other's begins: no
+        // gap shows between them from the Hudson's shore to the East River's.
+        Canvas seam = NewYorkView("manhattan",
+            "NyManhattanGround }\nimport 'upper-manhattan' { NyUptownStreets, NyUptownGreen, CentralPark",
+            ["object NyManhattanGround()", "object NyUptownStreets()", "object NyUptownGreen()", "object CentralPark()"],
+            (-200, 600, 2200), (0, 1, 0), "[0, 0, 1]", 4, 600, 400);
+        int bare = Enumerable.Range(0, seam.Width * seam.Height)
+            .Count(at => IsTheBackdrop(seam.GetPixel(at % seam.Width, at / seam.Width)));
+
+        Assert.IsTrue(bare < seam.Width * seam.Height / 1000, $"{bare} places showed no ground");
+    }
+
+    [TestMethod]
+    public void TestTheQueensboroBridgeSpansTheEastRiver()
+    {
+        // From the south, a meter to a pixel: 109 meters from the water to its finials, and 1,135 from anchorage to
+        // anchorage, with the ways up to it on either shore.
+        Canvas bridge = NewYorkView("upper-manhattan", "NyQueensboro", ["object NyQueensboro()"], (1900, 40, 2100),
+            (0, 0, -1), "[0, 1, 0]", 1, 2400, 160);
+        (double left, double right, _, double top) = ReachIn(bridge, 0, bridge.Width, 1);
+
+        Assert.AreEqual(109 - 15.24, 40 + top, 1.5);
+        Assert.IsTrue(right - left > 1135, $"it was {right - left:F0} meters long");
+    }
 }

@@ -1,0 +1,111 @@
+// -- Water, trees and rock ---------------------------------------------------------------------------------------
+NyPierStone = material { pigment [0.46, 0.42, 0.36]  specular 0 }
+NyLakeWater = material { pigment [0.035, 0.055, 0.05]  specular 0  fresnel reflective 0.03 }
+NyBasinEarth = material {
+    pigment bozo { [0, [0.24, 0.20, 0.15], 0.5, [0.32, 0.28, 0.21], 1, [0.40, 0.36, 0.28]]  scale 450 }
+        specular 0 }
+NyCliff = material {
+    pigment bozo { [0, [0.12, 0.10, 0.085], 0.5, [0.24, 0.19, 0.15], 0.62, [0.12, 0.15, 0.07], 1, [0.10, 0.13,
+        0.055]]
+        scale [160, 60, 160] }
+    specular 0
+}
+// A tree for looking down on by the thousand: a crown of a few balls, k picking which.
+primitive NyWoodTree(k, leaf) -> group {
+    c = color item(leaf > 0 ? list([0.075, 0.115, 0.035], [0.10, 0.145, 0.045], [0.125, 0.155, 0.06], [0.085,
+        0.13, 0.055],
+        [0.14, 0.165, 0.055]) : list([0.12, 0.10, 0.085], [0.14, 0.12, 0.10], [0.11, 0.10, 0.08], [0.13, 0.11,
+            0.085],
+        [0.06, 0.085, 0.045]), k - 1)
+    return group {
+        for i in [0, 4] {
+            sphere { scale [3.4 + 1.8 * random(k, i), 2.8 + 1.6 * random(k, i, 1), 3.4 + 1.8 * random(k, i, 2)]
+                translate [5 * (random(k, i, 3) - 0.5), 8 + 5 * random(k, i, 4), 5 * (random(k, i, 5) - 0.5)] } }
+        cylinder { min Y -1  max Y 8  scale [0.3, 1, 0.3] }
+        material { pigment bozo { [0, c * 0.6, 1, c * 1.4]  scale 0.9 }  specular 0 }
+    }
+}
+// -- The Queensboro, Hell Gate and George Washington Bridges
+// ------------------------------------------------------
+//
+// The Queensboro stands at 59th Street, y from the water: two trusses over four towers.  Its spans are its
+// builders' (143, 360, 192, 300 and 140 meters); how its top chord dips between them is by eye.
+function NyQueensboroTop(x) -> number {
+    return x < 143 ? 57 + 39 * (x / 143)² : x < 503 ? 57 + 39 * pow((x - 323) / 180, 4) * 0.35 +
+        39 * 0.65 * ((x - 323) / 180)² :
+        x < 695 ? 74 + 22 * ((x - 599) / 96)² : x < 995 ? 57 + 39 * pow((x - 845) / 150, 4) * 0.35 +
+            39 * 0.65 * ((x - 845) / 150)² :
+        57 + 39 * ((1136 - x) / 141)²
+}
+primitive NyBar(a, b, r) -> tube { return tube { radius r at a  radius r at b } }
+primitive NyQueensboro(lit = 0) -> group {
+    return group {
+        for side in [0, 1] {
+            z = 18.3 * (side - 0.5)
+            for n in [0, 62] {
+                x = 18.03 * n
+                w = 18.03 * (n + 1)
+                object NyBar([x, NyQueensboroTop(x), z], [w, NyQueensboroTop(w), z], 0.75)
+                object NyBar([x, 41, z], [x, NyQueensboroTop(x), z], 0.5)
+                object NyBar(n % 2 == 0 ? [x, 41, z] : [x, NyQueensboroTop(x), z],
+                    n % 2 == 0 ? [w, NyQueensboroTop(w), z] : [w, 41, z], 0.45)
+            }
+        }
+        for t in [0, 3] {
+            x = item(list(143, 503, 695, 995), t)
+            for side in [0, 1] {
+                cube { scale [2.2, 30, 1.6]  translate [x, 71, 9.15 * (2 * side - 1)] }
+                cylinder { min Y 101  max Y 109  scale [0.8, 1, 0.8]  translate [x, 0, 9.15 * (2 * side - 1)] }
+                cube { scale [6, 22, 4.5]  translate [x, 19, 9.15 * (2 * side - 1)]  material NyPierStone }
+            }
+            cube { scale [2, 2, 9]  translate [x, 97, 0] }
+            cube { scale [5, 4, 9]  translate [x, 37, 0]  material NyPierStone }
+        }
+        cube { scale [568, 1.6, 13.5]  translate [568, 41, 0] }
+        cube { scale [568, 1.1, 10]  translate [568, 48, 0] }
+        // the ways up to it on either shore
+        cube { scale [130, 2, 13]  rotate Z 6.2  translate [-128, 27, 0]  material NyPierStone }
+        cube { scale [340, 2, 13]  rotate Z -3.2  translate [1474, 22, 0] }
+        if (lit > 0) {
+            for n in [0, 62] {
+                sphere { scale 0.9  no shadow  translate [18.03 * n, NyQueensboroTop(18.03 * n) + 1, 9.2]
+                    material { pigment [1, 0.93, 0.80]  emission 5 * lit  diffuse 0  specular 0 } }
+            }
+        }
+        material { pigment [0.38, 0.35, 0.30]  specular 0 }
+        translate [1260, -15.24, 2100]
+    }
+}
+// Hell Gate's arch, its middle over the origin along X.
+primitive NyHellGate() -> group {
+    return group {
+        for side in [0, 1] {
+            z = 18 * (side - 0.5)
+            for n in [0, 23] {
+                a = -149 + 12.417 * n
+                b = a + 12.417
+                object NyBar([a, 93 - 58 * (a / 149)², z], [b, 93 - 58 * (b / 149)², z], 1.1)
+                object NyBar([a, 81 - 74 * (a / 149)², z], [b, 81 - 74 * (b / 149)², z], 1.3)
+                object NyBar([a, 81 - 74 * (a / 149)², z], [a, 93 - 58 * (a / 149)², z], 0.6)
+                object NyBar([a, 81 - 74 * (a / 149)², z], [a, 43, z], 0.4)
+            }
+        }
+        cube { scale [149, 2.4, 14]  translate Y 43 }
+        for end in [0, 1] {
+            cube { scale [16, 36, 21]  translate [174 * (2 * end - 1) - 8 * (2 * end - 1), 36, 0]
+                material NyPierStone }
+        }
+        cube { scale [600, 2.4, 9]  translate [-760, 40, 0]  material NyPierStone }
+        cube { scale [420, 2.4, 9]  translate [580, 40, 0]  material NyPierStone }
+        material { pigment [0.34, 0.24, 0.22]  specular 0 }
+        rotate Y 19.7  translate [2866, -15.24, 5888]
+    }
+}
+NySteelGray = material { pigment [0.42, 0.44, 0.45]  specular 0 }
+primitive NyWashingtonBridge(lit = 0) -> group {
+    return group {
+        object NySuspension(1, 1067, 190, 184, 66, 36, 60, NySteelGray, lit) { rotate Y -8.2  translate [-3133,
+            0, 11380] }
+        translate Y -15.24
+    }
+}
