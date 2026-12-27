@@ -1,0 +1,73 @@
+// Midtown at Blue Hour
+//
+// The Empire State Building from high over Rockefeller Center, looking downtown, a quarter of an hour after sunset
+// late in December.  Its crown is lit, the windows are coming on, and beyond it lie the towers of downtown, the
+// harbor and the last of the light over New Jersey.
+//
+// `midtown-in-1931.igl` is the same view, from the same camera, on a morning in the building's first year.
+
+import 'new-york' { EmpireState, EmpireStateLights }
+import 'manhattan' { Manhattan }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    scale ambient by 0
+    reflection samples 4
+    antialiasing depth 1
+    antialiasing threshold 0.6
+    trace depth 5
+    info {
+        title 'Midtown at Blue Hour'
+        author 'J. Stephen Kress'
+        description 'The Empire State Building from over Midtown just after sunset, its crown lit.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [-95, 335, 1190]
+    look at [-20, 215, 0]
+    field of view 46
+    exposure 1
+}
+
+// The sun went down to the right of the picture, 239 degrees east of north: how strong its glow is each way.
+function DuskGlow(x, y, z) -> number {
+    return 0.97 * clamp(exp(-max(y, 0) / 0.055) *
+        pow(max(0, 0.5 - 0.5 * (0.588 * x + 0.809 * z) / sqrt(x * x + z * z + 0.000001)), 6), 0, 1)
+}
+background layer {
+    linear X gradient {
+        warp { X { DuskGlow(x, y, z) } Y { 0 } Z { 0 } }
+        [0, color [0.50, 0.24, 0.15, 0], 0.5, color [0.44, 0.22, 0.16, 0.30], 1, color [0.62, 0.30, 0.13, 0.90]]
+    },
+    linear Y gradient {
+        [0, [0.120, 0.112, 0.155], 0.03, [0.085, 0.112, 0.190], 0.10, [0.040, 0.082, 0.190],
+         0.3, [0.016, 0.045, 0.140], 1, [0.006, 0.018, 0.070]]
+    }
+}
+sky light { samples 6 }
+
+// The haze that lies over the city, thickest where one looks through most of it.
+cube {
+    material {
+        transparency 1
+        interior { medium { absorption 0.000065  emission [0.0000085, 0.0000082, 0.0000115] } }
+    }
+    no shadow
+    scale [24000, 450, 24000]
+    translate Y 429
+}
+
+object EmpireState(1, 0.35, 0.9)
+object EmpireStateLights()
+object Manhattan(1, 1, 0)
+
+plane {
+    translate Y -15.24
+    material { pigment [0.02, 0.03, 0.04]  specular 0  fresnel reflective 0.02 }
+}

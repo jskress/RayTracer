@@ -1,0 +1,57 @@
+// How far inside a window a place on a wall is: 0 on the wall, 1 in the glass.  A wall that runs along X or along
+// Z is measured alike by x + z.  The outlines are drawn in tenths of a meter.
+function NyPane(x, y, z, bay, story, wide, tall) -> number {
+    return 0.98 * clamp(min((wide / 2 - abs(mod(0.1 * (x + z) / bay, 1) - 0.5)) * bay * 20,
+        (tall / 2 - abs(mod(y / story, 1) - 0.55)) * story * 20), 0, 1)
+}
+// A number of its own for each window, some of it (rows) the whole floor's.
+function NyCell(x, y, z, bay, story, k, rows) -> number {
+    return 0.98 * clamp(mod(97.31 * noise(1.37 * floor(0.1 * (x + z) / bay) + k, 2.71 * floor(y / story),
+        3.1 * k), 1)
+        + rows * (mod(83.7 * noise(1.93 * floor(0.0017 * (x - z)) + k, 3.17 * floor(y / story), 7.7 * k),
+            1) - 0.5), 0, 1)
+}
+NyRoof = material {
+    pigment bozo {
+        [0, [0.09, 0.09, 0.095], 0.4, [0.16, 0.155, 0.15], 0.6, [0.24, 0.23, 0.22], 1, [0.38, 0.37, 0.35]]
+        scale [300, 40, 300]
+    }
+    specular 0
+}
+NyCopper = material { pigment bozo { [0, [0.22, 0.40, 0.33], 1, [0.32, 0.50, 0.42]] scale [40, 200, 40] }
+    specular 0 }
+NySteelCrown = material { metal [0.70, 0.70, 0.69]  roughness 0.35  diffuse 0.4 }
+// A wall, the lowest of it lit from the street at night.
+primitive NyWall(c, glow) -> material {
+    if (glow > 0) {
+        return material blend linear X gradient {
+            warp { X { 0.98 * clamp(y / 90, 0, 1) } Y { 0 } Z { 0 } }
+            [0, material { pigment c  specular 0  emission [0.24, 0.16, 0.085] },
+             0.33, material { pigment c  specular 0  emission 0.022 },
+             0.98, material { pigment c  specular 0  emission 0.012 }]
+        }
+    } else { return material { pigment c  specular 0 } }
+}
+primitive NyStyle(k, wall, bay, story, wide, tall, lit, rows, shine) -> material {
+    return material blend facing {
+        toward [0, 1, 0]
+        [0.80, material blend linear X gradient {
+                warp { X { NyPane(x, y, z, bay, story, wide, tall) } Y { 0 } Z { 0 } }
+                [0.3, material NyWall(wall, lit),
+                 0.7, material {
+                    pigment linear X gradient {
+                        warp { X { NyCell(x, y, z, bay, story, k, rows) } Y { 0 } Z { 0 } }
+                        [0, [0.010, 0.012, 0.016], 1 - lit, [0.010, 0.012, 0.016], min(1, 1.0001 - lit), [0.20,
+                            0.11, 0.045],
+                         1 - 0.6 * lit, [0.62, 0.37, 0.17], 1 - 0.25 * lit, [1, 0.70, 0.41],
+                         1 - 0.10 * lit, [1, 0.82, 0.60], 1, [0.80, 0.90, 1]]
+                    }
+                    emission min(1, 5 * lit)  specular 0  fresnel reflective shine }]
+            },
+         0.88, NyRoof]
+    }
+}
+primitive NyA(p, h, g) -> extrusion { return extrusion { path { svg p }  min Y g  max Y h  scale [0.1, 1, 0.1] } }
+primitive NyT(p, h, g, t) -> extrusion {
+    return extrusion { path { svg p }  min Y g  max Y h  scale [0.1, 1, 0.1]  rotate Y -t }
+}

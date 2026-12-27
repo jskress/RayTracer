@@ -1,0 +1,83 @@
+// Looking Up from Fifth Avenue
+//
+// The front door of the Empire State Building on a morning in its first year, from the sidewalk across the
+// avenue: the stone eagles over the entrance, the shops in aluminum and black granite, and the tower above.
+
+import 'new-york' {
+    EmpireState, FifthAvenue, SedanOf1931, FifthAvenueCoach, FifthAvenueLamp, FifthAvenueSignal, NewYorker
+}
+
+context {
+    parallel pixel scanner
+    width 1200
+    height 1500
+    angles are degrees
+    white balance 6500
+    reflection samples 4
+    denoise
+    antialiasing depth 1
+    antialiasing threshold 0.5
+    trace depth 6
+    info {
+        title 'Looking Up from Fifth Avenue'
+        author 'J. Stephen Kress'
+        description 'The Empire State Building from the sidewalk across Fifth Avenue in 1931.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [93.2, 1.65, -13]
+    look at [64.8, 24.5, 1.5]
+    field of view 96
+    exposure 1.2
+}
+
+// Fair-weather cloud on a layer overhead, thinning toward the zenith and torn at its edges.
+function CloudAt(u, v) -> number {
+    return noise(u, v, 0.3) + 0.5 * noise(2.1 * u + 4, 2.1 * v, 1.7) + 0.27 * noise(4.4 * u, 4.4 * v + 3, 2.9) +
+        0.15 * noise(9.1 * u, 9.1 * v, 5.1) + 0.08 * noise(19 * u, 19 * v, 7.3)
+}
+function SkyClouds(x, y, z) -> number {
+    return 0.99 * clamp((CloudAt(1.7 * x / (max(y, 0) + 0.18) + 5.2, 2.3 * z / (max(y, 0) + 0.18)) - 1.07) * 1.9,
+        0, 1)
+}
+Morning = pigment physical sky { sun elevation 52  sun azimuth 65  turbidity 2.6  brightness 2.6 }
+background layer {
+    linear X gradient {
+        warp { X { SkyClouds(x, y, z) } }
+        [0, color [1, 1, 1, 0], 0.05, color [1, 1, 1, 0], 0.3, color [0.92, 0.92, 0.94, 0.25],
+         0.65, color [0.97, 0.96, 0.95, 0.5], 1, color [1.0, 0.98, 0.95, 0.65]]
+    },
+    Morning
+}
+sky light { samples 24 }
+
+object EmpireState()
+object FifthAvenue()
+
+// Traffic, both ways, and those on the walks.
+object SedanOf1931([0.62, 0.36, 0.03], [0.03, 0.03, 0.03], 1) { rotate Y -90  translate [74.2, -0.16, -4.5] }
+object SedanOf1931([0.05, 0.10, 0.08], [0.015, 0.015, 0.015]) { rotate Y -90  translate [74.2, -0.16, 9.2] }
+object SedanOf1931([0.62, 0.36, 0.03], [0.03, 0.03, 0.03], 1) { rotate Y -90  translate [77.4, -0.16, 3.4] }
+object SedanOf1931([0.09, 0.03, 0.03], [0.015, 0.015, 0.015]) { rotate Y 90  translate [82.6, -0.16, -12] }
+object FifthAvenueCoach(1) { rotate Y -90  translate [77.6, -0.16, 18] }
+object FifthAvenueLamp() { translate [72.3, 0, -17] }
+object FifthAvenueLamp() { translate [72.3, 0, 21] }
+object FifthAvenueSignal() { translate [72.4, 0, 28.5] }
+for i in [0, 33] {
+    object NewYorker(300 + i, random(i, 3) < 0.7 ? 1 : 0) {
+        rotate Y (random(i, 4) < 0.5 ? 0 : 180) + 30 * (random(i, 5) - 0.5)
+        translate [66.8 + 4.2 * random(i, 6), 0, -26 + 1.7 * i + random(i, 7)] }
+}
+
+// Two who have stopped to look up, across the avenue, and others passing them.
+object NewYorker(525, 2) { rotate Y -82  translate [89.6, 0, -8.8] }
+object NewYorker(527, 2) { rotate Y -97  translate [89.7, 0, -9.7] }
+object NewYorker(531, 1) { rotate Y 178  translate [90.6, 0, -4.2] }
+for i in [0, 21] {
+    object NewYorker(600 + i, random(i, 3) < 0.6 ? 1 : 0) {
+        rotate Y (random(i, 4) < 0.5 ? 0 : 180) + 40 * (random(i, 5) - 0.5)
+        translate [66.6 + 4.4 * random(i, 6), 0, -9 + 1.1 * i + random(i, 7)] }
+}

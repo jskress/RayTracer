@@ -1,0 +1,34 @@
+// The other parks uptown, in trees: Riverside, Morningside, Fort Tryon, Inwood Hill and the rest.
+primitive NyUptownParks(leaf) -> group {
+    return group {
+        group {
+            object NyUptownGreen()
+            material { pigment leaf > 0 ? [0.12, 0.14, 0.065] : [0.15, 0.14, 0.10]  specular 0 }
+            named 'uptown green'
+        }
+        field {
+            of NyWoodTree(1, leaf), NyWoodTree(2, leaf), NyWoodTree(3, leaf), NyWoodTree(4, leaf), NyWoodTree(5,
+                leaf)
+            within NyUptownGreens  spacing 15  jitter 0.8  turned 360  sized 0.7 to 1.2  over 'uptown green'
+        }
+    }
+}
+
+// What lies uptown of the `manhattan` library's city: `today` 1 as it is now, 0 as it was in 1931; `lit` from 0 by
+// day to 1 at nightfall; `leaf` 1 for the parks in leaf, 0 for winter.
+primitive UpperManhattan(today = 1, lit = 0, leaf = 1) -> group {
+    return group {
+        object NyUpOld(lit)
+        object NyUptownStreets() { material NyAsphalt(lit) }
+        object NyUptownParks(leaf)
+        object CentralPark(today, leaf)
+        object NyQueensboro(lit)
+        object NyHellGate()
+        object NyWashingtonBridge(lit)
+        object NyBronxBlocks(lit)
+        object NyUpperQueensBlocks(lit)
+        object NyPalisades(leaf)
+        object NyCountryBeyond() { material NyFarGround(lit) }
+        if (today > 0.5) { object NyUpNew(lit) } else { object NyUpInfill(lit) }
+    }
+}

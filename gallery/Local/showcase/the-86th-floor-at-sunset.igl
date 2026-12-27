@@ -1,0 +1,101 @@
+// The 86th Floor at Sunset
+//
+// The open deck of the Empire State Building this evening: visitors at the parapet, the fence curving in over
+// their heads, the mast above with its lights just coming on, and the sun going down over New Jersey.
+
+import 'new-york' { EmpireState, EmpireStateDeck }
+import 'manhattan' { Manhattan }
+import 'athens' { AthensVisitor }
+
+context {
+    parallel pixel scanner
+    width 1200
+    height 1500
+    angles are degrees
+    white balance 5200
+    scale ambient by 0
+    reflection samples 2
+    denoise
+    antialiasing depth 1
+    antialiasing threshold 0.4
+    trace depth 5
+    info {
+        title 'The 86th Floor at Sunset'
+        author 'J. Stephen Kress'
+        description 'The open deck of the Empire State Building at sunset, looking across the Hudson.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [19.9, 320.72, -11.15]
+    look at [11.64, 324.6, -14.83]
+    field of view 101
+    exposure 1.6
+}
+
+// Broken cloud on a layer overhead, lit from beneath: gold about the sun, rose and mauve away from it.
+function CloudAt(u, v) -> number {
+    return noise(u, v, 0.3) + 0.5 * noise(2.1 * u + 4, 2.1 * v, 1.7) + 0.27 * noise(4.4 * u, 4.4 * v + 3, 2.9) +
+        0.15 * noise(9.1 * u, 9.1 * v, 5.1) + 0.08 * noise(19 * u, 19 * v, 7.3)
+}
+function SkyClouds(x, y, z) -> number {
+    return clamp((CloudAt(0.9 * x / (max(y, 0) + 0.12) + 2.2, 2.0 * z / (max(y, 0) + 0.12) + 3) - 0.98) * 2.0,
+        0, 1)
+}
+// How near a way is to the sun's: 1 toward it.
+function NearSun(x, y, z) -> number {
+    return pow(clamp(0.5 + 0.5 * (-0.8706 * x + 0.0958 * y - 0.4826 * z) / sqrt(x * x + y * y + z * z), 0, 1), 5) }
+Sunset = pigment physical sky { sun elevation 5.5  sun azimuth -61  turbidity 2.6  brightness 3 }
+background layer {
+    linear X gradient {
+        warp { X { 0.99 * SkyClouds(x, y, z) * NearSun(x, y, z) } Y { 0 } Z { 0 } }
+        [0, color [1.0, 0.5, 0.2, 0], 0.2, color [1.0, 0.46, 0.20, 0.35], 1, color [1.5, 0.75, 0.32, 0.9]]
+    },
+    linear X gradient {
+        warp { X { 0.99 * SkyClouds(x, y, z) } Y { 0 } Z { 0 } }
+        [0, color [0.36, 0.20, 0.22, 0], 0.15, color [0.36, 0.20, 0.22, 0.2], 1, color [0.44, 0.23, 0.22, 0.75]]
+    },
+    Sunset
+}
+sky light { samples 16 }
+
+// The sky over the deck, marked as an opening, so that its light is looked for afresh at every place.  Looked for
+// the same few ways from everywhere, it laid as many faint shadows of the fence over one another on whatever stood
+// there.
+parallelogram {
+    at [-30, 323.3, -10.4]  sides [58, 0, 0], [0, 0, -12]
+    portal  no shadow
+    material { transparency 1  ambient 0  diffuse 0  specular 0 }
+}
+
+// The haze that lies over the city, thickest where one looks through most of it.
+cube {
+    material {
+        transparency 1
+        interior { medium { absorption 0.00004  emission [0.0000200, 0.0000165, 0.0000165] } }
+    }
+    no shadow
+    scale [24000, 450, 24000]
+    translate Y 429
+}
+
+object EmpireState(1, 0.3, 0.13, [1, 0.82, 0.58])
+object EmpireStateDeck()
+object Manhattan(1, 0.4)
+
+plane {
+    translate Y -15.24
+    material { pigment [0.02, 0.03, 0.04]  specular 0  fresnel reflective 0.02 }
+}
+
+for i in [0, 13] {
+    object AthensVisitor(710 + 3 * i, item(list(2, 0, 0, 2, 1, 0, 0, 2, 0, 1, 0, 2, 0, 0), i)) {
+        rotate Y item(list(-125, -100, 60, -112, 90, -170, -100, -119, 20, -90, -140, -125, 175, -60), i)
+        translate [item(list(16.7, 15.2, 13.6, 10.7, 11.4, 7.4, 6.8, 4.1, 3.4, 1.2, -2, -4.4, -7.5, -9.6), i),
+            319.03,
+            item(list(-12.05, -10.9, -11.9, -12.1, -10.6, -12.15, -11.7, -12.1, -11.5, -10.7, -12.1, -12.0,
+                -12.15, -10.7), i)]
+    }
+}

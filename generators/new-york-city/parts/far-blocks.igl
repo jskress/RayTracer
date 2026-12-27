@@ -1,0 +1,14 @@
+// Row houses and lofts for the far shores: a block of them, k picking which.
+primitive NyFarBlock(k, lit = 0) -> group {
+    return group {
+        for n in [0, 9] {
+            cube {
+                scale [6.5 + 3 * random(n, k), 5 + 9 * pow(random(n, k, 1), 2), 8 + 3 * random(n, k, 2)]
+                translate [(mod(n, 5) - 2) * 17, 3, (floor(n / 5) - 0.5) * 30]
+            }
+        }
+        material { pigment color item(list([0.36, 0.22, 0.17], [0.45, 0.36, 0.29], [0.30, 0.18, 0.14], [0.52,
+            0.47, 0.40]), k)
+            specular 0  emission 0.02 * lit }
+    }
+}

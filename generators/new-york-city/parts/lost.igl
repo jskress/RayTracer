@@ -1,0 +1,215 @@
+// -- New York in 1931 --------------------------------------------------------------------------------------------
+NyMasonry = material { pigment [0.52, 0.47, 0.40]  specular 0 }
+NyDarkIron = material { pigment [0.085, 0.08, 0.075]  specular 0 }
+primitive NyBlock(x0, x1, y0, y1, z0, z1) -> cube {
+    return cube { scale [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2]
+        translate [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] }
+}
+
+// A water tank on its legs, cedar under a cone, and the head of a stair beside it.
+primitive NyTankOf(r, h, up, c) -> group {
+    return group {
+        cylinder { min Y 0  max Y 1  scale [r, h, r]  translate Y up
+            material { pigment c  specular 0 } }
+        conic { min Y 0  max Y 1  scale [r * 1.06, 1, r * 1.06]  rotate X 180  translate [0, up + h + 1, 0]
+            material { pigment [0.16, 0.14, 0.12]  specular 0 } }
+        group {
+            for i in list(-1, 1) { for j in list(-1, 1) {
+                object NyBlock(i * r * 0.62 - 0.12, i * r * 0.62 + 0.12, 0, up, j * r * 0.62 - 0.12,
+                    j * r * 0.62 + 0.12)
+            } }
+            material NyDarkIron
+        }
+        object NyBlock(r + 1.2, r + 5.4, 0, 3.4, -2.2, 2.2) { material { pigment c * 1.5  specular 0 } }
+    }
+}
+primitive NyTank0() -> group { return group { object NyTankOf(1.9, 3.9, 3.2, color [0.20, 0.13, 0.09]) } }
+primitive NyTank1() -> group { return group { object NyTankOf(1.6, 3.4, 4.4, color [0.24, 0.17, 0.12]) } }
+primitive NyTank2() -> group { return group { object NyTankOf(2.2, 4.3, 5.2, color [0.16, 0.115, 0.09]) } }
+primitive NyTank3() -> group { return group { object NyTankOf(1.8, 3.7, 2.4, color [0.27, 0.21, 0.16]) } }
+
+// A steamship at her pier, her bow toward the city.
+primitive NySteamer(k, long) -> group {
+    return group {
+        extrusion {
+            path { move to 0, 0  curve 0.20, 0.055, 0.35, 0.06 to 0.6, 0.06  line to 0.93, 0.052
+                curve 0.99, 0.04, 1, 0.02 to 1, 0  curve 1, -0.02, 0.99, -0.04 to 0.93, -0.052
+                line to 0.6, -0.06  curve 0.35, -0.06, 0.20, -0.055 to 0, 0  close }
+            min Y -4  max Y 11  scale [long, 1, long]
+            material { pigment [0.03, 0.03, 0.035]  specular 0.1 }
+        }
+        group {
+            object NyBlock(0.24 * long, 0.84 * long, 11, 14.5, -0.05 * long, 0.05 * long)
+            object NyBlock(0.28 * long, 0.78 * long, 14.5, 18, -0.043 * long, 0.043 * long)
+            object NyBlock(0.31 * long, 0.42 * long, 18, 21, -0.035 * long, 0.035 * long)
+            material { pigment [0.72, 0.71, 0.67]  specular 0 }
+        }
+        for i in [0, k] {
+            cylinder { min Y 0  max Y 1  scale [0.022 * long, 17, 0.014 * long]  rotate Z -5
+                translate [(0.47 + 0.11 * i) * long, 17, 0]
+                material { pigment color item(list([0.55, 0.09, 0.04], [0.62, 0.42, 0.20], [0.05, 0.05, 0.055]), k)
+                    specular 0 } }
+        }
+    }
+}
+// A pier with its shed, standing out along +X from the shore, a ship beside it if there is one.
+primitive NyPier(k, long, wide, ship) -> group {
+    return group {
+        object NyBlock(-40, long, -20, -13.4, -wide / 2, wide / 2) {
+            material { pigment [0.20, 0.18, 0.15]  specular 0 } }
+        group {
+            object NyBlock(-6, long - 5, -13.4, -5.5, 1.2 - wide / 2, wide / 2 - 1.2)
+            triangle { points [-6, -5.5, -wide / 2 + 0.6], [long - 5, -5.5, -wide / 2 + 0.6], [-6, -2.4, 0] }
+            triangle { points [long - 5, -5.5, -wide / 2 + 0.6], [long - 5, -2.4, 0], [-6, -2.4, 0] }
+            triangle { points [-6, -5.5, wide / 2 - 0.6], [long - 5, -5.5, wide / 2 - 0.6], [-6, -2.4, 0] }
+            triangle { points [long - 5, -5.5, wide / 2 - 0.6], [long - 5, -2.4, 0], [-6, -2.4, 0] }
+            triangle { points [-6, -5.5, -wide / 2 + 0.6], [-6, -2.4, 0], [-6, -5.5, wide / 2 - 0.6] }
+            triangle { points [long - 5, -5.5, -wide / 2 + 0.6], [long - 5, -2.4, 0], [long - 5, -5.5,
+                wide / 2 - 0.6] }
+            material { pigment color item(list([0.34, 0.33, 0.30], [0.26, 0.30, 0.25], [0.36, 0.25, 0.19],
+                [0.30, 0.29, 0.29]), mod(k, 4))  specular 0 }
+        }
+        if (ship > 0) {
+            object NySteamer(mod(k, 3), long * 0.92) { translate [8, -15.2, wide / 2 + 0.06 * long + 2] } }
+    }
+}
+
+// The elevated railways: a block of one, 80 meters along Z.
+primitive NyElBlock() -> group {
+    return group {
+        for x in list(-4.2, 4.2) {
+            object NyBlock(x - 0.3, x + 0.3, 4.9, 6.2, 0, 80)
+            for n in [0, 5] { object NyBlock(x - 0.22, x + 0.22, -1, 5, 16 * n - 0.22, 16 * n + 0.22) }
+        }
+        for x in list(-2.3, 2.3) { object NyBlock(x - 1.35, x + 1.35, 6.2, 6.4, 0, 80) }
+        for n in [0, 9] { object NyBlock(-4.2, 4.2, 5.4, 6.1, 8 * n + 3.8, 8 * n + 4.2) }
+        material { pigment [0.13, 0.135, 0.12]  specular 0 }
+    }
+}
+primitive NyElTrain() -> group {
+    return group {
+        for n in [0, 4] {
+            object NyBlock(-1.3, 1.3, 6.9, 9.9, 15 * n + 0.4, 15 * n + 14.6)
+        }
+        material { pigment [0.17, 0.075, 0.05]  specular 0.1 }
+    }
+}
+primitive NyElevated() -> group {
+    return group {
+        // Sixth Avenue's, Third's, Second's and Ninth's; the item is the avenue's place in the list of heights.
+        for a in list(1, 6, 7) {
+            for b in [0, 47] {
+                y = item(NyAvenueHeights, 49 * a + b)
+                y2 = item(NyAvenueHeights, 49 * a + b + 1)
+                group {
+                    object NyElBlock()
+                    if (mod(b * 7 + a, 9) == 0) { object NyElTrain() { translate X 2.3 - 4.6 * mod(b, 2) } }
+                    rotate X -atan((y2 - y) / 80) * 57.29578
+                    translate [item(NyAvenueX, a), y, 80 * b - 2300]
+                }
+            }
+        }
+    }
+}
+
+// Pennsylvania Station (1910; pulled down from 1963), McKim, Mead and White's, from Seventh Avenue to Eighth and
+// from 31st Street to 33rd: the block of it, the waiting room's vaults over it and the concourse's glass.
+primitive NyLunette(r) -> extrusion {
+    return extrusion {
+        path { move to -r, 0  line to r, 0  curve r, r * 0.552, r * 0.552, r to 0, r
+            curve -r * 0.552, r, -r, r * 0.552 to -r, 0  close }
+        min Y 0  max Y 0.3  rotate X -90
+        material { pigment [0.05, 0.06, 0.07]  specular 0.3 }
+    }
+}
+primitive NyPennStation() -> group {
+    return group {
+        group {
+            object NyBlock(-120, 120, -8, 21, -65, 65)
+            object NyBlock(-121, 121, 19.4, 21.2, -66, 66)
+            // Its two fronts' raised attics, and the row of columns between them along each street.
+            for x in list(-118, 118) { object NyBlock(x - 3.4, x + 3.4, 21, 27, -14, 14) }
+            for n in [0, 20] {
+                for x in list(-121.6, 121.6) {
+                    cylinder { min Y 3  max Y 18.6  scale [1, 1, 1]  translate [x, 0, 5.6 * (n - 10)] } }
+            }
+            // The waiting room, and three gables across it either side.
+            object NyBlock(-16, 16, 15, 38, -47, 47)
+            for s in list(-1, 0, 1) { object NyBlock(-22, 22, 15, 38, 28 * s - 11.5, 28 * s + 11.5) }
+            material { pigment [0.55, 0.50, 0.44]  specular 0 }
+        }
+        group {
+            for s in list(-1, 0, 1) {
+                extrusion { path { move to -12.5, 38  line to 12.5, 38  line to 0, 44  close }
+                    min Y -22.6  max Y 22.6  rotate X -90  rotate Y 90  translate Z 28 * s }
+            }
+            extrusion { path { move to -17, 38  line to 17, 38  line to 0, 45  close }
+                min Y -48  max Y 48  rotate X -90 }
+            material { pigment [0.30, 0.31, 0.27]  specular 0 }
+        }
+        for s in list(-1, 0, 1) {
+            object NyLunette(10) { translate [28 * s, 27, 22.05]  rotate Y 90 }
+            object NyLunette(10) { translate [28 * s, 27, 22.05]  rotate Y -90 }
+        }
+        object NyLunette(12) { translate [0, 25, 47.1] }
+        object NyLunette(12) { rotate Y 180  translate [0, 25, -47.1] }
+        for x in list(-82, -62, -42) { for z in list(-28, 0, 28) {
+            sphere { scale [10, 7, 13]  translate [x, 21, z]  material { pigment [0.17, 0.19, 0.20]
+                specular 0.3 } }
+        } }
+        translate [-642.5, 0, -118]
+    }
+}
+
+// The Singer Tower (1908, 612 feet; pulled down in 1968): red brick and pale stone under a bulging mansard.
+primitive NySinger() -> group {
+    return group {
+        group { object NyA('M-300 -200h560v400h-560z', 58, -20) material NyST6(0) }
+        group {
+            object NyA('M-99 -99h198v198h-198z', 146, 0)
+            material NyStyle(41, [0.46, 0.22, 0.15], 3.3, 4.0, 0.62, 0.62, 0, 0, 0.045)
+        }
+        group {
+            for i in list(-1, 1) { for j in list(-1, 1) {
+                object NyBlock(9 * i - 2, 9 * i + 2, 58, 148, 9 * j - 2, 9 * j + 2) } }
+            object NyBlock(-12.4, 12.4, 145, 149.5, -12.4, 12.4)
+            object NyBlock(-3.2, 3.2, 170, 178, -3.2, 3.2)
+            material { pigment [0.62, 0.56, 0.47]  specular 0 }
+        }
+        lathe {
+            path { move to 0, 0  line to 12.4, 0  curve 14, 6, 12, 14 to 6.6, 20  line to 4.6, 23  line to 0, 23 }
+            translate Y 149.5  material { pigment [0.22, 0.25, 0.23]  specular 0 }
+        }
+        lathe { path { move to 0, 0  line to 3.6, 0  curve 3.8, 3, 1, 4 to 0.4, 9  line to 0, 11 }
+            translate Y 178  material { pigment [0.22, 0.25, 0.23]  specular 0 } }
+        translate [283.7, -2, -4768]
+    }
+}
+primitive NyCityInvesting() -> group {
+    return group {
+        object NyA('M-420 -180h360v360h-360z', 112, -20)
+        object NyA('M60 -180h360v360h-360z', 112, -20)
+        object NyA('M-60 -180h120v360h-120z', 146, -20)
+        material NySP7(0)
+        translate [205, 0, -4728]
+    }
+}
+// The World's (1890), gold-domed, by the bridge; pulled down in 1955.
+primitive NyWorld() -> group {
+    return group {
+        group { object NyA('M-180 -160h360v320h-360z', 56, -20)  object NyA('M-90 -90h180v180h-180z', 68,
+            0) material NyST5(0) }
+        sphere { scale [8.6, 14, 8.6]  translate Y 72  material { pigment [0.60, 0.40, 0.13]  specular 0.3 } }
+        cylinder { min Y 84  max Y 94  scale [1.6, 1, 1.6]  material { pigment [0.60, 0.40, 0.13]  specular 0.3 } }
+        translate [539, 0, -4347]
+    }
+}
+primitive NyLost() -> group {
+    return group {
+        object NyPennStation()
+        object NySinger()
+        object NyCityInvesting()
+        object NyWorld()
+        object NyElevated()
+    }
+}

@@ -1,0 +1,86 @@
+// An Airship at the Mast
+//
+// What the Empire State Building's mast was built for, and never did: the Navy's airship Los Angeles, 200 meters
+// long, moored by her bow to its top on a breezy morning in 1931.  A few airships tried that year, and the wind
+// beat them.
+
+import 'new-york' { EmpireState, LosAngelesAirship }
+import 'manhattan' { Manhattan }
+import 'upper-manhattan' { UpperManhattan }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    white balance 6200
+    reflection samples 2
+    denoise
+    antialiasing depth 1
+    antialiasing threshold 0.4
+    trace depth 5
+    info {
+        title 'An Airship at the Mast'
+        author 'J. Stephen Kress'
+        description 'The airship Los Angeles moored to the Empire State Building in 1931, as was never done.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [30, 352, -130]
+    look at [55.9, 356.5, -33.4]
+    field of view 72
+    exposure 1.1
+}
+
+// Fair-weather cloud on a layer overhead, thinning toward the zenith and torn at its edges.
+function CloudAt(u, v) -> number {
+    return noise(u, v, 0.3) + 0.5 * noise(2.1 * u + 4, 2.1 * v, 1.7) + 0.27 * noise(4.4 * u, 4.4 * v + 3, 2.9) +
+        0.15 * noise(9.1 * u, 9.1 * v, 5.1) + 0.08 * noise(19 * u, 19 * v, 7.3)
+}
+function SkyClouds(x, y, z) -> number {
+    return 0.99 * clamp((CloudAt(1.7 * x / (max(y, 0) + 0.18) + 5.2, 2.3 * z / (max(y, 0) + 0.18)) - 1.07) * 1.9,
+        0, 1)
+}
+Morning = pigment physical sky { sun elevation 38  sun azimuth 62  turbidity 2.2  brightness 2.5 }
+background layer {
+    linear X gradient {
+        warp { X { SkyClouds(x, y, z) } }
+        [0, color [1, 1, 1, 0], 0.05, color [1, 1, 1, 0], 0.3, color [0.92, 0.92, 0.94, 0.25],
+         0.65, color [0.97, 0.96, 0.95, 0.5], 1, color [1.0, 0.98, 0.95, 0.65]]
+    },
+    Morning
+}
+sky light { samples 8 }
+
+// The haze that lies over the city, thickest where one looks through most of it.
+cube {
+    material {
+        transparency 1
+        interior { medium { absorption 0.00005  emission [0.0000190, 0.0000225, 0.0000280] } }
+    }
+    no shadow
+    scale [24000, 450, 24000]
+    translate Y 429
+}
+
+object EmpireState()
+// The arm and cup run up out of the mast's top to take hold of her.
+group {
+    cylinder { min Y 381.7  max Y 383.05  scale [0.26, 1, 0.26] }
+    cylinder { min Y 381.7  max Y 382.1  scale [0.6, 1, 0.6] }
+    cylinder { min Y -0.35  max Y 0.75  scale [0.62, 1, 0.62]
+        rotate Z -91.2  rotate Y 165  translate [0.35, 383.49, 0.03] }
+    material { pigment [0.20, 0.20, 0.21]  specular 0.4  shininess 30 }
+}
+// Her bow at the top of the mast, her tail downwind.
+object LosAngelesAirship() { rotate Z -1.2  rotate Y 165  translate [98.0, 385.6, 26.2] }
+object Manhattan(0)
+object UpperManhattan(0)
+
+plane {
+    translate Y -15.24
+    material { pigment [0.03, 0.05, 0.06]  specular 0  fresnel reflective 0.02 }
+}

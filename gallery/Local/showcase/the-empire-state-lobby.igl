@@ -1,0 +1,48 @@
+// The Empire State Lobby
+//
+// The hall behind the Fifth Avenue doors, three stories high: at its far end the building itself in aluminum, its
+// spire giving off rays over a map of the state, under a ceiling of gold leaf and aluminum put back in 2009.
+
+import 'new-york' { EmpireStateLobby, EmpireStateLobbyLights }
+import 'athens' { AthensVisitor }
+
+context {
+    parallel pixel scanner
+    width 1200
+    height 1500
+    angles are degrees
+    white balance 4800
+    diffuse bounces 2  diffuse samples 3
+    reflection samples 2
+    emission samples 4
+    denoise
+    antialiasing depth 0
+    trace depth 5
+    info {
+        title 'The Empire State Lobby'
+        author 'J. Stephen Kress'
+        description 'The marble lobby of the Empire State Building and its aluminum relief.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [23.5, 1.62, 0.35]
+    look at [0, 5.35, 0]
+    field of view 60
+    exposure 1.35
+}
+background [0, 0, 0]
+
+object EmpireStateLobby(0.6)
+object EmpireStateLobbyLights()
+
+// Those crossing it, and those who have stopped.
+for i in [0, 10] {
+    object AthensVisitor(610 + 7 * i, item(list(2, 0, 1, 0, 0, 2, 0, 1, 1, 0, 0), i)) {
+        rotate Y item(list(-90, -60, 90, -120, 70, -80, -100, -90, 80, -90, 60), i)
+        translate [item(list(9.5, 8.7, 13.5, 7.9, 7.2, 12.2, 5.6, 15.8, 17.2, 10.6, 11.1), i), 0,
+            item(list(0.9, 1.4, -2.2, -0.9, -1.4, -0.4, 2.3, 2.4, -2.9, -2.6, 2.2), i)]
+    }
+}

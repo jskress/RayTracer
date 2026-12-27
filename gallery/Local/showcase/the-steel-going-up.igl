@@ -1,0 +1,59 @@
+// The Steel Going Up
+//
+// The Empire State Building in the summer of 1930.  The steel has reached the 66th floor, with derricks on top
+// lifting the next two stories; the floors, the windows and the limestone follow it up.  Beyond stands the
+// Chrysler Building, finished that spring.
+
+import 'new-york' { EmpireStateRising, EmpireStateGang }
+import 'manhattan' { Manhattan }
+import 'upper-manhattan' { UpperManhattan }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    white balance 6200
+    reflection samples 2
+    antialiasing depth 1
+    antialiasing threshold 0.4
+    trace depth 4
+    info {
+        title 'The Steel Going Up'
+        author 'J. Stephen Kress'
+        description 'The Empire State Building under construction in the summer of 1930.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [-40, 262, -119]
+    look at [10, 224, 3]
+    field of view 64
+    exposure 1.1
+}
+
+background physical sky { sun elevation 50  sun azimuth 14  turbidity 2.6  brightness 2.5 }
+sky light { samples 4 }
+
+// The haze that lies over the city, thickest where one looks through most of it.
+cube {
+    material {
+        transparency 1
+        interior { medium { absorption 0.00008  emission [0.0000330, 0.0000385, 0.0000460] } }
+    }
+    no shadow
+    scale [24000, 450, 24000]
+    translate Y 429
+}
+
+object EmpireStateRising(53, 66)
+object EmpireStateGang(66)
+object Manhattan(0)
+object UpperManhattan(0)
+
+plane {
+    translate Y -15.24
+    material { pigment [0.03, 0.05, 0.06]  specular 0  fresnel reflective 0.02 }
+}

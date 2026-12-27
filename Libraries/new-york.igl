@@ -1,0 +1,2861 @@
+// New York: the Empire State Building, as it opened on May 1, 1931 and as it stands today, on one plan; its lobby;
+// its open deck; its steel going up in 1930; and Fifth Avenue before it, with the people and cars of 1931 and an
+// airship.
+//
+//     import 'new-york' { EmpireState }
+//
+//     object EmpireState()
+//
+// **It is written in meters, about the middle of the tower**: +Y up, +X toward Fifth Avenue, +Z uptown, and `y =
+// 0`
+// the avenue's sidewalk at the main door.  Manhattan's streets are turned 29 degrees from true north, so +Z lies
+// 29
+// degrees east of north and +X 29 degrees south of east.  Seen from above with uptown at the top, Fifth Avenue is
+// to
+// the right.  The `manhattan` library is the city round it, already in place.
+//
+// **Its measures are its architects' and builders'**: the series Shreve, Lamb and Harmon and their engineers wrote
+// for The Architectural Forum, June 1930 to July 1931, and the plans in the Landmarks Preservation Commission's
+// reports on its outside (LP-2000) and its lobby (LP-2001), 1981.  None of these is reproduced here.
+//
+// Names beginning `Esb`, `Ny` or `Los` are the pieces it is made of.
+//
+// The building is drawn in feet, as its makers drew it, and turned into meters at the end.
+
+import 'athens' { PthHead, PthHand, PthLimb, PthPlain, PthLivingSkin, PthBend, PthReach, AthensVisitor }
+
+// -- Stone, steel and glass --------------------------------------------------------------------------------------
+//
+// The building is drawn in feet, as its makers drew it, and turned into meters at the end.
+
+// Indiana limestone, four courses a story, washed paler in streaks by the rain.
+primitive EsbStoneOf(c) -> material {
+    return material {
+        pigment layer {
+            bozo with seed 11 {
+                turbulence { amplitude 0.5  octaves 3 }
+                [0, [0.30, 0.27, 0.23, 0.30], 0.4, [0.3, 0.27, 0.23, 0], 0.7, [1, 0.98, 0.93, 0],
+                 1, [1, 0.98, 0.93, 0.25]]
+                scale [3.2, 60, 3.2]
+            },
+            c
+        }
+        specular 0  shininess 10
+    }
+}
+EsbStone = material EsbStoneOf(color [0.625, 0.568, 0.510])
+
+// Chrome-nickel steel, polished, and aluminum blasted dull with sand.
+EsbSteel = material { metal [0.60, 0.59, 0.57] roughness 0.28 }
+EsbAluminum = material { pigment [0.36, 0.365, 0.37]  specular 0.25  shininess 22 }
+EsbSash = material { pigment [0.20, 0.055, 0.045]  specular 0.2  shininess 30 }
+
+// A window's glass, drawn from its number: how far its shade is down, and whether anyone is in (`lit` is the
+// share of them that are).
+primitive EsbGlass(k, lit = 0) -> material {
+    on = random(k, 3) < lit
+    y = 9.5 - 7.25 * random(k, 5)²
+    warm = random(k, 7)
+    lamp = warm < 0.55 ? color [1, 0.80, 0.56] : (warm < 0.85 ? color [1, 0.90, 0.74] : color [0.86, 0.94, 1])
+    b = on ? 0.35 + 1.1 * random(k, 9)² : 0
+    if (on) {
+        return material {
+            pigment linear Y gradient {
+                [0, lamp * 0.55, 0.45, lamp * 0.75, 0.46, lamp, 1, lamp]
+                scale 24
+            }
+            ambient 0  diffuse 0  emission b
+            fresnel reflective 0.04
+        }
+    } else {
+        return material {
+            pigment linear Y gradient {
+                [0, [0.018, 0.021, 0.024], y / 24, [0.03, 0.034, 0.038], y / 24 + 0.0005, [0.42, 0.39, 0.32],
+                 1, [0.42, 0.39, 0.32]]
+                scale 24
+            }
+            diffuse 0.75  specular 0
+            fresnel reflective 0.045
+        }
+    }
+}
+
+// A box from corner to corner, its pattern read where it stands.
+primitive EsbBlock(x0, x1, y0, y1, z0, z1) -> extrusion {
+    return extrusion {
+        path { move to x0, z0  line to x1, z0  line to x1, z1  line to x0, z1  close }
+        min Y y0  max Y y1
+    }
+}
+primitive EsbBox(x0, x1, y0, y1, z0, z1) -> cube {
+    return cube { scale [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2]
+                  translate [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] }
+}
+
+// -- Its floors --------------------------------------------------------------------------------------------------
+//
+// How high each floor lies above the sidewalk of Fifth Avenue, from the elevators' rises (Architectural Forum,
+// January 1931) and, from the 80th up, the main roof's 1,045 feet.
+function EsbBetween(n, a, ya, b, yb) -> number { return ya + (yb - ya) * (n - a) / (b - a) }
+function EsbFloor(n) -> number {
+    return n <= 1 ? 0 : (n < 2 ? EsbBetween(n, 1, 0, 2, 18.6) : (n < 6 ? EsbBetween(n, 2, 18.6, 6, 74.6) :
+           (n < 18 ? EsbBetween(n, 6, 74.6, 18, 215) : (n < 24 ? EsbBetween(n, 18, 215, 24, 288.1) :
+           (n < 41 ? EsbBetween(n, 24, 288.1, 41, 490.1) : (n < 55 ? EsbBetween(n, 41, 490.1, 55, 659.1) :
+           (n < 66 ? EsbBetween(n, 55, 659.1, 66, 788.1) : (n < 80 ? EsbBetween(n, 66, 788.1, 80, 952.6) :
+           EsbBetween(n, 80, 952.6, 86, 1045.3)))))))))
+}
+
+// -- Its windows -------------------------------------------------------------------------------------------------
+//
+// Everything here is drawn on a face that looks along -Z, the stone's front at z = 0: the glass stands an inch
+// and a half outside it, and the steel beside it further out still.
+
+// One window over its spandrel, `w` across, a story of 11.5 feet: the floor is at y = 0.  Its glass is left to
+// be told what it is.
+primitive EsbWindow(w) -> group {
+    h = w / 2
+    return group {
+        parallelogram { at [-h, 6, -0.125]  sides [w, 0, 0], [0, 3.6, 0] }
+        parallelogram { at [-h, 2.4, -0.03]  sides [w, 0, 0], [0, 3.6, 0] }
+        group {
+            object EsbBox(-h, h, 5.9, 6.1, -0.17, 0)
+            object EsbBox(-h, h, 9.4, 9.55, -0.17, 0)
+            object EsbBox(-h, h, 2.45, 2.65, -0.10, 0)
+            object EsbBox(-h, -h + 0.16, 2.5, 9.5, -0.17, 0)
+            object EsbBox(h - 0.16, h, 2.5, 9.5, -0.17, 0)
+            material EsbSash
+        }
+        group {
+            object EsbBox(-h, h, -2.02, 2.5, -0.16, 0)
+            object EsbBox(-h, h, 2.36, 2.5, -0.26, 0)
+            for i in [-3, 3] {
+                a = abs(i)
+                object EsbBox(i * 0.30 - 0.085, i * 0.30 + 0.085, -1.6 + 0.12 * a, 2.05 - 0.42 * a, -0.27, 0)
+            }
+            for i in list(-1, 1) { object EsbBox(i * (h - 0.42) - 0.11, i * (h - 0.42) + 0.11, -2, 2.3, -0.22, 0) }
+            material EsbAluminum
+        }
+    }
+}
+
+// The steel beside the stone, one ridge, and between two windows, two; from `y0` to `y1`.
+primitive EsbJamb(x, side, y0, y1) -> extrusion {
+    return extrusion {
+        path {
+            move to x, 0.02
+            line to x, -0.16
+            line to x + 0.52 * side, -0.42
+            line to x + 0.833 * side, -0.05
+            line to x + 0.833 * side, 0.02
+            close
+        }
+        min Y y0  max Y y1
+    }
+}
+primitive EsbMullion(x, y0, y1) -> extrusion {
+    return extrusion {
+        path {
+            move to x - 0.917, 0.02
+            line to x - 0.917, -0.16
+            line to x - 0.50, -0.42
+            line to x, -0.24
+            line to x + 0.50, -0.42
+            line to x + 0.917, -0.16
+            line to x + 0.917, 0.02
+            close
+        }
+        min Y y0  max Y y1
+    }
+}
+
+// The metal over the head of a strip of windows `wide` across: a leaf with a raised middle.
+primitive EsbCrest(wide, high) -> group {
+    return group {
+        object EsbBox(-wide / 2, wide / 2, 0, high * 0.55, -0.2, 0)
+        for i in [-3, 3] {
+            a = abs(i) / 3
+            object EsbBox(i * wide / 7 - wide / 15, i * wide / 7 + wide / 15, 0, high * (1 - 0.42 * a),
+                -0.42 + 0.06 * a, 0)
+        }
+        material EsbSteel
+    }
+}
+
+// `n` windows side by side about x = u, on floors `f0` to `f1`.
+primitive EsbStrip(u, w, n, f0, f1, seed, lit = 0, crest = 4) -> group {
+    step = w + 1.833
+    half = (n * step - 1.833) / 2
+    y0 = EsbFloor(f0) - 2
+    y1 = EsbFloor(f1 + 1) - 2
+    return group {
+        for f in [f0, f1] {
+            y = EsbFloor(f)
+            s = (EsbFloor(f + 1) - y) / 11.5
+            for i in [0, n) {
+                object EsbWindow(w) {
+                    material EsbGlass(f + 100 * i + 1000 * seed, lit)
+                    scale [1, s, 1]
+                    translate [u + (i - (n - 1) / 2) * step, y, 0]
+                }
+            }
+        }
+        group {
+            object EsbJamb(u - half, -1, y0, y1 + crest * 0.5)
+            object EsbJamb(u + half, 1, y0, y1 + crest * 0.5)
+            if (n > 1) { for i in [1, n) { object EsbMullion(u - half - 0.917 + i * step, y0, y1 + crest * 0.8) } }
+            material EsbSteel
+        }
+        if (crest > 0) { object EsbCrest(2 * half, crest) { translate [u, y1, 0] } }
+    }
+}
+
+// A face `d` out from the middle of the tower, looking along -Z (side 0), +Z (1), +X (2) or -X (3).
+EsbTurns = [0, 180, -90, 90]
+
+// -- The tower ---------------------------------------------------------------------------------------------------
+//
+// Its plans are the architects' (Architectural Forum, January 1931), measured on the grid of its columns.
+
+// A block of it from floor `f0`'s level to `y1`, with a parapet round its top.
+primitive EsbMass(x0, x1, z0, z1, y0, y1, rim = 3.5) -> group {
+    return group {
+        object EsbBlock(x0, x1, y0, y1, z0, z1)
+        if (rim > 0) {
+            object EsbBlock(x0, x1, y1 - 0.5, y1 + rim, z0, z0 + 1.4)
+            object EsbBlock(x0, x1, y1 - 0.5, y1 + rim, z1 - 1.4, z1)
+            object EsbBlock(x0, x0 + 1.4, y1 - 0.5, y1 + rim, z0 + 1.4, z1 - 1.4)
+            object EsbBlock(x1 - 1.4, x1, y1 - 0.5, y1 + rim, z0 + 1.4, z1 - 1.4)
+        }
+    }
+}
+
+// The last two stories, their corners cut, with piers between the windows running up past the parapet.
+primitive EsbTop() -> group {
+    y0 = EsbFloor(81)
+    return group {
+        extrusion {
+            path {
+                move to -69.5, -38.5  line to -64.5, -43.5  line to 64.5, -43.5  line to 69.5, -38.5
+                line to 69.5, 38.5  line to 64.5, 43.5  line to -64.5, 43.5  line to -69.5, 38.5
+                close
+            }
+            min Y y0  max Y 1045.3
+        }
+        difference {
+            extrusion {
+                path {
+                    move to -69.5, -38.5  line to -64.5, -43.5  line to 64.5, -43.5  line to 69.5, -38.5
+                    line to 69.5, 38.5  line to 64.5, 43.5  line to -64.5, 43.5  line to -69.5, 38.5
+                    close
+                }
+                min Y 1045  max Y 1050.3
+            }
+            extrusion {
+                path {
+                    move to -68.1, -37.9  line to -63.9, -42.1  line to 63.9, -42.1  line to 68.1, -37.9
+                    line to 68.1, 37.9  line to 63.9, 42.1  line to -63.9, 42.1  line to -68.1, 37.9
+                    close
+                }
+                min Y 1044  max Y 1052
+            }
+        }
+        for s in list(-1, 1) {
+            for u in list(-26.5, -9, 9, 26.5) {
+                object EsbBlock(min(s * 68, s * 70.3), max(s * 68, s * 70.3), y0, 1051.2, u - 4.2, u + 4.2) }
+            for u in list(-46, -27.5, -9.3, 9.3, 27.5, 46) {
+                object EsbBlock(u - 4.2, u + 4.2, y0, 1051.2, min(s * 42.5, s * 44.4), max(s * 42.5, s * 44.4)) }
+        }
+    }
+}
+
+primitive EsbStoneworks() -> group {
+    return group {
+        // The ends, to the 21st floor; the four wings, to the 25th; what stands between and beyond them, to the
+        // 30th.
+        object EsbMass(-153.8, 153.8, -67, 67, 60, EsbFloor(21))
+        for x in list(-81.75, 81.75) { for z in list(-1, 1) {
+            object EsbMass(x - 35.45, x + 35.45, min(41 * z, 82.4 * z), max(41 * z, 82.4 * z), 60,
+                EsbFloor(25))
+        } }
+        object EsbMass(-46.3, 46.3, -67.4, 67.4, 60, EsbFloor(25), 0)
+        object EsbMass(-30.5, 30.5, -67.4, 67.4, 200, EsbFloor(30))
+        object EsbMass(-115, 115, -48.5, 48.5, 200, EsbFloor(30))
+        // The tower: two sides, setting back at the 72nd floor and ending at the 81st, and the middle between.
+        for s in list(-1, 1) {
+            object EsbMass(min(27.7 * s, 92.4 * s), max(27.7 * s, 92.4 * s), -66.6, 66.6, 200, EsbFloor(72))
+            object EsbMass(min(33.7 * s, 86.4 * s), max(33.7 * s, 86.4 * s), -61, 61, 800, EsbFloor(81))
+        }
+        object EsbMass(-73, 73, -48.2, 48.2, 200, EsbFloor(84) - 6, 2)
+        object EsbTop()
+        material EsbStone
+    }
+}
+
+// The windows of one long side, looking along -Z; `k` tells its windows from the other side's.
+primitive EsbLongSide(k, lit) -> group {
+    return group {
+        group {
+            object EsbStrip(0, 4.42, 2, 6, 29, k + 1, lit)
+            for s in list(-1, 1) {
+                object EsbStrip(18.6 * s, 4.42, 2, 6, 29, k + 3 + s, lit)
+                object EsbStrip(38.5 * s, 4, 2, 6, 24, k + 6 + s, lit)
+            }
+            translate Z -67.4
+        }
+        group {
+            for s in list(-1, 1) {
+                object EsbStrip(55.3 * s, 4.42, 1, 6, 24, k + 9 + s, lit)
+                object EsbStrip(66.5 * s, 4.42, 1, 6, 24, k + 12 + s, lit)
+                object EsbStrip(81.25 * s, 4.42, 2, 6, 24, k + 15 + s, lit)
+                object EsbStrip(96 * s, 4.42, 1, 6, 24, k + 18 + s, lit)
+                object EsbStrip(107.4 * s, 4.42, 1, 6, 24, k + 21 + s, lit)
+            }
+            translate Z -82.4
+        }
+        group {
+            for s in list(-1, 1) {
+                object EsbStrip(125.2 * s, 4.0, 2, 6, 20, k + 24 + s, lit)
+                object EsbStrip(141.8 * s, 4.0, 2, 6, 20, k + 27 + s, lit)
+            }
+            translate Z -67
+        }
+        group {
+            for s in list(-1, 1) { object EsbStrip(103.5 * s, 4.42, 2, 25, 29, k + 30 + s, lit) }
+            translate Z -48.5
+        }
+        group {
+            for s in list(-1, 1) {
+                object EsbStrip(38.8 * s, 4.42, 2, 25, 71, k + 33 + s, lit)
+                object EsbStrip(59.3 * s, 4.42, 3, 25, 71, k + 36 + s, lit)
+                object EsbStrip(80 * s, 4.42, 2, 25, 71, k + 39 + s, lit)
+            }
+            translate Z -66.6
+        }
+        group {
+            for s in list(-1, 1) {
+                object EsbStrip(41.9 * s, 4.42, 1, 72, 80, k + 42 + s, lit)
+                object EsbStrip(59.3 * s, 4.42, 3, 72, 80, k + 45 + s, lit)
+                object EsbStrip(76.9 * s, 4.42, 1, 72, 80, k + 48 + s, lit)
+            }
+            translate Z -61
+        }
+        group {
+            for u in list(-1, 0, 1) { object EsbStrip(18.6 * u, 4.42, 2, 30, 83, k + 51 + u, lit, 14) }
+            for s in list(-1, 1) { object EsbStrip(46 * s, 4.42, 2, 81, 82, k + 54 + s, lit) }
+            translate Z -48.2
+        }
+    }
+}
+
+// The windows of one end, looking along -Z in its own frame.
+primitive EsbEnd(k, lit) -> group {
+    return group {
+        group {
+            for i in [-3, 3] {
+                object EsbStrip(18.13 * i, abs(i) < 2 ? 4.92 : 4.42, 2, 6, 20, k + 4 + i, lit) }
+            translate Z -153.8
+        }
+        group {
+            for s in list(-1, 1) {
+                object EsbStrip(73 * s, 4.42, 1, 6, 24, k + 9 + s, lit)
+                object EsbStrip(60.85 * s, 4.42, 1, 21, 24, k + 12 + s, lit)
+                object EsbStrip(51.1 * s, 4.42, 1, 21, 24, k + 15 + s, lit)
+            }
+            translate Z -117.2
+        }
+        group {
+            for i in [-1, 1] { object EsbStrip(18 * i, 4.92, 2, 21, 29, k + 18 + i, lit) }
+            for s in list(-1, 1) { object EsbStrip(36.2 * s, 4, 2, 21, 29, k + 21 + s, lit) }
+            translate Z -115
+        }
+        group {
+            for i in [-3, 3] {
+                object EsbStrip(18.13 * i, abs(i) < 2 ? 4.92 : 4.42, 2, 30, 71, k + 27 + i, lit) }
+            translate Z -92.4
+        }
+        group {
+            for i in [-2, 2] {
+                object EsbStrip(18.13 * i, abs(i) < 2 ? 4.92 : 4.42, 2, 72, 80, k + 34 + i, lit) }
+            for s in list(-1, 1) { object EsbStrip(51.1 * s, 4.42, 1, 72, 80, k + 38 + s, lit) }
+            translate Z -86.4
+        }
+        group {
+            for i in [-1, 1] { object EsbStrip(18 * i, 4.42, 2, 81, 82, k + 41 + i, lit) }
+            for s in list(-1, 1) { object EsbStrip(36.5 * s, 4.42, 1, 81, 82, k + 44 + s, lit) }
+            translate Z -73
+        }
+        group {
+            for i in [-1, 1] { object EsbStrip(17.7 * i, 4.42, 1, 84, 84, k + 47 + i, lit, 5) }
+            translate Z -69.5
+        }
+    }
+}
+
+// The windows in the sides of the wings and of the tower's deep middle, looking along -X.
+primitive EsbReturns(k, lit) -> group {
+    return group {
+        for s in list(-1, 1) {
+            object EsbStrip(73.05 * s, 4.42, 1, 6, 24, k + 1 + s, lit) { translate Z 46.3 }
+            object EsbStrip(54.4 * s, 4.42, 2, 30, 71, k + 4 + s, lit) { translate Z 27.7 }
+            object EsbStrip(54.4 * s, 4.42, 1, 72, 80, k + 7 + s, lit) { translate Z 33.7 }
+        }
+    }
+}
+
+// -- The mooring mast --------------------------------------------------------------------------------------------
+//
+// To the architects' elevation of it (Architectural Forum, February 1931), in feet above the sidewalk.  Its plates
+// are aluminum blasted with dust, its trim polished chrome-nickel steel, and its glass was to be lit from within.
+EsbPlate = material { pigment [0.62, 0.63, 0.64]  metallic 0.55  reflective 0.35  roughness 0.5 }
+
+// Its glass, ground white, with `glow` behind it at night.
+primitive EsbLantern(glow, tone) -> material {
+    c = glow > 0 ? tone : [0.60, 0.64, 0.64]
+    d = glow > 0 ? 0.1 : 0.75
+    return material {
+        pigment c
+        diffuse d
+        emission glow
+        specular 0
+        fresnel reflective 0.05
+    }
+}
+
+// The glass of a room, dark by day, with its lamps behind it by night.
+EsbDarkGlass = material { pigment [0.025, 0.03, 0.035]  specular 0  fresnel reflective 0.05 }
+primitive EsbRoom(glow) -> material {
+    if (glow > 0) { return material { pigment [1, 0.86, 0.66]  emission 0.5  diffuse 0  ambient 0  specular 0 } }
+    else { return material EsbDarkGlass }
+}
+
+// A slab with its corners cut by `c`, `u` by `v` from its middle.
+primitive EsbSlab(u, v, c, y0, y1) -> extrusion {
+    return extrusion {
+        path {
+            move to -u, -v + c
+            line to -u + c, -v
+            line to u - c, -v
+            line to u, -v + c
+            line to u, v - c
+            line to u - c, v
+            line to -u + c, v
+            line to -u, v - c
+            close
+        }
+        min Y y0  max Y y1
+    }
+}
+
+// One of the tiers it steps up by, from `y0` to `y1`: plate, with a belt of glass from `g0` to `g1` between
+// steel rails.
+primitive EsbTier(u, v, c, y0, y1, g0, g1, glow, tone) -> group {
+    return group {
+        object EsbSlab(u, v, c, y0, y1) { material EsbPlate }
+        object EsbSlab(u + 0.45, v + 0.45, c, g0, g1) { material EsbLantern(glow, tone) }
+        group {
+            object EsbSlab(u + 0.75, v + 0.75, c, g0 - 0.7, g0)
+            object EsbSlab(u + 0.75, v + 0.75, c, g1, g1 + 0.7)
+            object EsbSlab(u + 0.4, v + 0.4, c, y1 - 0.55, y1 + 0.15)
+            for s in list(-1, 1) {
+                for i in [0, 12] {
+                    t = -1 + i / 6
+                    object EsbBox(t * (u - c) - 0.14, t * (u - c) + 0.14, g0, g1, min(s * v, s * (v + 0.62)),
+                        max(s * v, s * (v + 0.62)))
+                    object EsbBox(min(s * u, s * (u + 0.62)), max(s * u, s * (u + 0.62)), g0, g1,
+                        t * (v - c) - 0.14, t * (v - c) + 0.14)
+                }
+            }
+            material EsbSteel
+        }
+    }
+}
+
+// The windows of a wall of the observation level, on the face looking along -Z from u0 to u1.
+primitive EsbDeckWindows(u0, u1, n, glow, tone) -> group {
+    w = (u1 - u0) / n
+    return group {
+        parallelogram { at [u0, 1051.1, -0.05]  sides [u1 - u0, 0, 0], [0, 7.5, 0]
+            material EsbRoom(glow) }
+        for i in [0, n] { object EsbBox(u0 + i * w - 0.28, u0 + i * w + 0.28, 1050.9, 1058.9, -0.4, 0.1) }
+        object EsbBox(u0, u1, 1050.4, 1051.1, -0.45, 0.1)
+        material EsbSteel
+    }
+}
+
+// What stands on one corner of the shaft, for the face looking along -Z on its +X side: three slabs, one behind
+// another, each lower one further out, with rays cut into them from the foot.
+primitive EsbWing(top, out, flat, i1, d1, i2, d2, i3, d3, foot) -> group {
+    c = 1.9
+    return group {
+        extrusion {
+            path {
+                move to i3, foot
+                line to i3, top - d3
+                line to i2, top - d2
+                line to i1, top - d1
+                line to flat, top
+                line to out - c, top
+                line to out - c, foot
+                close
+            }
+            min Y 14  max Y out
+            rotate X -90
+        }
+        extrusion {
+            path { move to out - c, -out  line to out, -out + c  line to out, -12  line to out - c, -12  close }
+            min Y foot  max Y top - 2.3
+        }
+        // The rays: thin raised strips, fanning out from the outer foot.
+        for k in [0, 5] {
+            a = (3 + 7.5 * k) degrees
+            y = foot + 1
+            x = out - c - 0.35
+            long = min((top - d1 - y) / cos(a), k < 1 ? 99 : (x - i1 - 0.25) / sin(a))
+            object EsbBox(-0.09, 0.09, 0, max(0.5, long), -0.13, 0.05) {
+                rotate Z a * 57.29578  translate [x, y, -out] }
+        }
+    }
+}
+
+// A ring round the axis, and one of the panes and ribs of the shaft's four faces.
+primitive EsbRing(r, y0, y1) -> cylinder { return cylinder { min Y y0  max Y y1  scale [r, 1, r] } }
+
+primitive EsbShaftFace(glow, tone) -> group {
+    return group {
+        parallelogram { at [-6.25, 1093, -16.9]  sides [12.5, 0, 0], [0, 117, 0]  material EsbLantern(glow, tone) }
+        group {
+            // Flanks, the bars between six panes, and the rails across them.
+            for s in list(-1, 1) {
+                object EsbBox(min(6.25 * s, 7.8 * s), max(6.25 * s, 7.8 * s), 1093, 1210.1, -17.5, -16)
+                object EsbBox(min(8.15 * s, 8.6 * s), max(8.15 * s, 8.6 * s), 1093, 1206, -17.0, -16)
+            }
+            for i in [-2, 2] {
+                object EsbBox(i * 2.083 - 0.26, i * 2.083 + 0.26, 1093, 1210.1, -17.6, -16.5) }
+            for i in [0, 18] { object EsbBox(-6.25, 6.25, 1099 + 6 * i, 1099.25 + 6 * i, -17.05, -16.6) }
+            material EsbSteel
+        }
+        group {
+            for s in list(-1, 1) { for i in [0, 2] {
+                x = s * (10.3 + 1.9 * i)
+                object EsbBox(x - 0.45, x + 0.45, 1093, 1199, -16.95, -16)
+            } }
+            for s in list(-1, 1) {
+                group {
+                    object EsbWing(1158.7, 16.9, 12.7, 11.25, 3.85, 10.4, 7.0, 10.2, 10.3, 1093.6)
+                    object EsbWing(1136.3, 19.2, 15.0, 13.0, 3.9, 11.9, 10, 11.73, 16.6, 1093.6)
+                    object EsbWing(1114.6, 21.9, 17.26, 15.1, 3.5, 14.0, 8.2, 13.46, 13.4, 1093.6)
+                    scale [s, 1, 1]
+                }
+            }
+            material EsbPlate
+        }
+    }
+}
+
+// The whole of the mast of 1931, from the main roof up.  `glow` is how brightly its glass is lit, in `tone`; the
+// belts about its foot take the share `belts` of it.
+primitive EsbMast(glow = 0, tone = [1, 0.93, 0.80], belts = 1) -> group {
+    return group {
+        // The observation level: two rooms and the galleries between them, raised three feet over the roof.
+        group {
+            object EsbSlab(37.8, 33.0, 0.6, 1045, 1050.9)
+            object EsbSlab(53.4, 27.2, 3, 1045, 1050.9)
+            material EsbPlate
+        }
+        group {
+            for a in [0, 1] {
+                group {
+                    group { object EsbDeckWindows(-37, 37, 16, glow, tone)  translate Z -33 }
+                    group { object EsbDeckWindows(-24, 24, 11, glow, tone)  translate Z -53.4  rotate Y 90 }
+                    group { object EsbDeckWindows(-50.2, -38, 3, glow, tone)  translate Z -27.2 }
+                    group { object EsbDeckWindows(38, 50.2, 3, glow, tone)  translate Z -27.2 }
+                    rotate Y 180 * a
+                }
+            }
+        }
+        object EsbSlab(37.2, 32.4, 0.6, 1050.8, 1059)  { material EsbDarkGlass }
+        object EsbSlab(52.9, 26.7, 3.2, 1050.8, 1059)  { material EsbDarkGlass }
+        object EsbTier(53.2, 27.0, 3, 1058.9, 1066.6, 1061.2, 1064.8, belts * glow, tone)
+        object EsbTier(37.8, 32.8, 0.6, 1058.9, 1067.1, 1061.2, 1064.8, belts * glow, tone)
+        object EsbTier(34.8, 30.4, 0.6, 1066, 1075.9, 1070.3, 1073.5, belts * glow, tone)
+        object EsbTier(31.3, 27.9, 0.6, 1075, 1084.9, 1079.2, 1082.4, belts * glow, tone)
+        object EsbTier(27.0, 24.1, 0.6, 1084, 1093.7, 1087.9, 1091.0, belts * glow, tone)
+        // The shaft, its corners stepped back under the rings.
+        group {
+            object EsbSlab(16.6, 16.6, 0.4, 1093, 1200)
+            for i in [0, 4] { object EsbSlab(16.6, 16.6, 1.9 + 1.55 * i, 1199.9 + 2 * i, 1202 + 2 * i) }
+            material EsbPlate
+        }
+        for a in [0, 3] { object EsbShaftFace(glow, tone) { rotate Y 90 * a } }
+        // The hundred and first floor and the open platform over it.
+        group {
+            object EsbRing(17.4, 1210.1, 1211.9)
+            object EsbRing(17.4, 1212.4, 1213.8)
+            object EsbRing(17.4, 1220.6, 1222.1)
+            object EsbRing(17.4, 1222.8, 1224.4)
+            object EsbRing(17.4, 1225.2, 1226.7)
+            object EsbRing(12.6, 1232.7, 1234.2)
+            object EsbRing(12.6, 1235.0, 1236.6)
+            object EsbRing(12.6, 1237.4, 1238.9)
+            for i in [0, 23] { object EsbBox(-0.16, 0.16, 1215, 1220.8, -16.75, -16) { rotate Y 15 * i } }
+            material EsbSteel
+        }
+        group {
+            object EsbRing(16.9, 1210, 1215.3)
+            object EsbRing(16.9, 1220.7, 1225.3)
+            difference {
+                object EsbRing(16.9, 1224.2, 1228.5)
+                object EsbRing(16.5, 1224.6, 1229)
+            }
+            object EsbRing(12.2, 1224, 1238.8)
+            material EsbPlate
+        }
+        object EsbRing(16.3, 1215.2, 1220.7) { material EsbRoom(glow) }
+        // Its cap, with eight portholes for the beacons.
+        lathe {
+            path {
+                move to 0, 1238.8  line to 12.15, 1238.9  line to 5.75, 1250.5  line to 5.3, 1251
+                line to 0, 1252.8
+            }
+            material EsbSteel
+        }
+        for i in [0, 7] {
+            group {
+                cylinder { min Y -0.3  max Y 0.22  scale [1.55, 1, 1.55]  rotate X -90  material EsbSteel }
+                cylinder { min Y -0.3  max Y 0.28  scale [1.28, 1, 1.28]  rotate X -90
+                    material EsbLantern(glow * 1.6, tone) }
+                rotate X 28.9
+                translate [0, 1244.8, -8.92]
+                rotate Y 45 * i
+            }
+            for k in list(-1, 1) {
+                object EsbBox(-0.14, 0.14, 0, 13.2, -0.2, 0.2) {
+                    rotate X 28.9  translate [0, 1239, -12.12]  rotate Y 45 * i + 22.5 + 3.2 * k
+                    material EsbSteel }
+            }
+        }
+    }
+}
+
+// -- The antenna of today ----------------------------------------------------------------------------------------
+//
+// It went up over the mast's cap from 1950 to 1953 and has been changed piece by piece since.  Its stages are as
+// wide and as high as the city's own model of the building has them (2014), its tip 1,454 feet up; the panels and
+// arms hung on it are made up, thinner toward the top as photographs show them.  `glow` lights the lamps strung up
+// it, in `tone`.
+primitive EsbLattice(half, y0, y1, step, leg) -> group {
+    n = round((y1 - y0) / step)
+    h = (y1 - y0) / n
+    return group {
+        for i in list(-1, 1) { for j in list(-1, 1) {
+            object EsbBox(i * half - leg, i * half + leg, y0, y1, j * half - leg, j * half + leg)
+        } }
+        for k in [0, n] { for a in [0, 3] {
+            object EsbBox(-half, half, y0 + k * h - leg * 0.7, y0 + k * h + leg * 0.7, half - leg * 0.6,
+                half + leg * 0.6) { rotate Y 90 * a }
+        } }
+        for k in [0, n) { for a in [0, 3] {
+            cylinder { min Y 0  max Y 1  scale [leg * 0.6, sqrt(4 * half * half + h * h), leg * 0.6]
+                rotate Z (mod(k + a, 2) * 2 - 1) * atan(2 * half / h) * 57.29578
+                translate [half * (mod(k + a, 2) * 2 - 1), y0 + k * h, half]  rotate Y 90 * a }
+        } }
+    }
+}
+primitive EsbAntenna(glow = 0, tone = [1, 1, 1]) -> group {
+    return group {
+        group {
+            object EsbLattice(3.1, 1249, 1363.8, 7.6, 0.42)
+            object EsbLattice(1.7, 1363.8, 1415.3, 4.7, 0.3)
+            object EsbRing(1.05, 1415, 1444.8)
+            object EsbRing(0.3, 1444, 1454)
+            // Its walks, and the two rings of the FM antenna about the mast's round top.
+            for y in list(1262, 1300, 1334, 1363.8) { object EsbRing(6.2, y, y + 0.7) }
+            for y in list(1388, 1415) { object EsbRing(3.4, y, y + 0.6) }
+            material { pigment [0.34, 0.35, 0.36]  specular 0.2  shininess 20 }
+        }
+        group {
+            for y in list(1212, 1229) {
+                torus { radii 19.4, 0.28  translate Y y }
+                for k in [0, 15] { group {
+                    object EsbBox(-0.16, 0.16, -0.16, 0.16, -20.6, -16)
+                    object EsbBox(-0.2, 0.2, -2.1, 2.1, -20.9, -20.5)
+                    translate Y y  rotate Y 22.5 * k
+                } }
+            }
+            material EsbSteel
+        }
+        // The panels: tall ones about the lower stage, shorter ones above.
+        group {
+            for k in [0, 7] { for a in [0, 3] {
+                y = 1266 + 12 * k
+                object EsbBox(-2.3, 2.3, y, y + 9.6, -5.9, -5.1) { rotate Y 90 * a + 45 * mod(floor(k / 3), 2) }
+            } }
+            for k in [0, 5] { for a in [0, 3] {
+                y = 1367 + 7.8 * k
+                object EsbBox(-1.3, 1.3, y, y + 5.4, -3.1, -2.7) { rotate Y 90 * a }
+            } }
+            material { pigment [0.60, 0.61, 0.62]  specular 0.1  shininess 12 }
+        }
+        group {
+            for k in [0, 23] { group {
+                r = k < 14 ? 8.2 - 0.12 * k : 5
+                object EsbBox(-0.09, 0.09, -0.09, 0.09, -r, 0)
+                object EsbBox(-0.12, 0.12, -1.6, 1.6, -r - 0.1, -r + 0.1)
+                translate Y 1258 + 7.6 * k  rotate Y 137.5 * k
+            } }
+            material { pigment [0.30, 0.31, 0.32]  specular 0.2  shininess 20 }
+        }
+        if (glow > 0) {
+            group {
+                for a in [0, 3] {
+                    object EsbBox(-0.35, 0.35, 1254, 1362, -6.5, -6.2) { rotate Y 45 + 90 * a }
+                    object EsbBox(-0.3, 0.3, 1366, 1414, -3.5, -3.2) { rotate Y 45 + 90 * a }
+                    object EsbBox(-0.2, 0.2, 1417, 1444, -1.4, -1.1) { rotate Y 45 + 90 * a }
+                }
+                object EsbRing(17.9, 1229.2, 1231.4)
+                material { pigment tone  emission glow  diffuse 0  specular 0 }
+            }
+            sphere { scale 0.7  translate Y 1454.5
+                material { pigment [1, 0.12, 0.05]  emission 2.5  diffuse 0  specular 0 } }
+        }
+    }
+}
+
+// The lamps on its setbacks that light its stone at night, in meters: `tone` on the tower from the 72nd floor up,
+// `share` how brightly.  They hang out from the walls, where one on so narrow a ledge would light only its foot.
+primitive EsbCrownLamp(x, y, z, aim, tone, power, far) -> group {
+    return group {
+        spot light { location [x, y, z]  point at aim  radius 36  falloff 57  color tone  brightness power
+            fade distance far }
+    }
+}
+primitive EmpireStateLights(tone = [1, 0.96, 0.88], share = 1) -> group {
+    y0 = 0.3048 * EsbFloor(72) + 0.8
+    y1 = 0.3048 * EsbFloor(81) + 0.8
+    return group {
+        for s in list(-1, 1) {
+            for u in list(-1, 0, 1) {
+                object EsbCrownLamp(19 * u, y0, 32 * s, [19 * u, y0 + 17, 18.6 * s], tone, 0.75 * share, 22)
+                object EsbCrownLamp(14 * u, y1, 23 * s, [14 * u, y1 + 10, 14 * s], tone, 0.62 * share, 12)
+            }
+            for u in list(-1, 1) {
+                object EsbCrownLamp(40 * s, y0, 10 * u, [26.3 * s, y0 + 17, 10 * u], tone, 0.75 * share, 22)
+                object EsbCrownLamp(18 * u, 321, 13 * s, [3 * u, 345, 2 * s], tone, 0.9 * share, 24)
+            }
+            object EsbCrownLamp(31 * s, y1, 0, [22 * s, y1 + 10, 0], tone, 0.62 * share, 12)
+        }
+    }
+}
+
+// -- The base ----------------------------------------------------------------------------------------------------
+//
+// Five stories over the whole lot: storefronts, a row of tall piers three stories high, and an attic.  Its bays
+// are the columns', 19 feet; the rest is measured from Van Anda's photograph of the front and the storefronts'
+// section (Architectural Forum, July 1931) and the architects' model (January 1931).  All of it is drawn, as the
+// tower's windows are, on a face looking along -Z, whose wall stands at z = -0.9.
+EsbBlack = material { pigment [0.012, 0.012, 0.014]  specular 0  fresnel reflective 0.05 }
+EsbBright = material { metal 'aluminum' roughness 0.35 }
+EsbBronze = material { metal [0.52, 0.36, 0.20]  roughness 0.4 }
+
+// A window of the base, `w` across and `h` high from y = 0: two sashes in a dark frame, back from the wall.
+primitive EsbBaseLight(k, w, h, lit) -> group {
+    return group {
+        parallelogram { at [-w / 2, 2.25, -0.04]  sides [w, 0, 0], [0, 7.25, 0]
+            material EsbGlass(k, lit)  scale [1, h / 7.25, 1]  translate Y -2.25 * h / 7.25 }
+        group {
+            for s in list(-1, 1) {
+                object EsbBox(s * (w / 2 - 0.12) - 0.12, s * (w / 2 - 0.12) + 0.12, 0, h, -0.3, 0) }
+            object EsbBox(-w / 2, w / 2, 0, 0.25, -0.35, 0)
+            object EsbBox(-w / 2, w / 2, h / 2 - 0.13, h / 2 + 0.13, -0.3, 0)
+            object EsbBox(-w / 2, w / 2, h - 0.2, h, -0.3, 0)
+            material EsbSash
+        }
+    }
+}
+
+// A column of them three stories high and the attic's over it, with the stone between.
+primitive EsbBaseWindow(k, lit) -> group {
+    return group {
+        for f in [0, 2] { object EsbBaseLight(k * 5 + f, 4.8, 9.6, lit) { translate Y 18 + 14 * f } }
+        object EsbBaseLight(k * 5 + 3, 4.8, 8.6, lit) { translate Y 60.6 }
+        group {
+            for f in [0, 1] {
+                object EsbBlock(-2.42, 2.42, 27.6 + 14 * f, 32 + 14 * f, -0.75, 0.1)
+                for i in [-3, 3] {
+                    object EsbBlock(i * 0.69 - 0.27, i * 0.69 + 0.27, 27.6 + 14 * f, 31.7 + 14 * f, -0.88, 0) }
+            }
+            // The head over the highest, in two steps.
+            object EsbBlock(-2.42, 2.42, 55.6, 56.3, -0.8, 0.1)
+            object EsbBlock(-2.42, 2.42, 56.3, 57.1, -1.0, 0.1)
+            object EsbBlock(-2.42, 2.42, 57.1, 60.6, -0.9, 0.1)
+            material EsbStone
+        }
+    }
+}
+
+// The broad pier between two bays: a flat face between rounded edges, its head folded over in leaves.
+primitive EsbPier() -> group {
+    return group {
+        extrusion {
+            path {
+                move to -3.72, 0.1  line to -3.72, -0.9
+                curve -3.6, -1.7, -2.7, -2.0 to -1.75, -2.05  line to -1.65, -1.85  line to -1.5, -2.1
+                line to 1.5, -2.1  line to 1.65, -1.85  line to 1.75, -2.05
+                curve 2.7, -2.0, 3.6, -1.7 to 3.72, -0.9  line to 3.72, 0.1
+                close
+            }
+            min Y 16.5  max Y 53.4
+        }
+        // Leaves: each laps the one above it, those of either side parting from the middle.
+        for i in [0, 4] { for s in list(-1, 1) {
+            sphere { scale [2.05 - 0.16 * i, 2.1, 1.42 - 0.12 * i]  rotate Z -14 * s
+                translate [s * (1.62 - 0.30 * i), 51.4 + 1.16 * i, -0.62] }
+        } }
+        object EsbBlock(-3.72, 3.72, 53, 60.6, -0.9, 0.1)
+        object EsbBlock(-3.72, 3.72, 60.6, 69.2, -0.9, 0.1)
+    }
+}
+
+// The narrow one within a bay: three reeds with round heads.
+primitive EsbReeds() -> group {
+    return group {
+        for i in [-1, 1] {
+            r = 0.36 + 0.04 * (1 - abs(i))
+            h = 57.2 - 0.8 * abs(i)
+            z = -0.95 - 0.12 * (1 - abs(i))
+            cylinder { min Y 16.5  max Y h  scale [r, 1, r]  translate [0.6 * i, 0, z] }
+            sphere { scale r  translate [0.6 * i, h, z] }
+        }
+        object EsbBlock(-0.95, 0.95, 16.5, 69.2, -0.9, 0.1)
+    }
+}
+
+// What a storefront shows: `k` picks it.  Seen from the street, a shallow box behind the glass.
+primitive EsbDisplay(k, w) -> group {
+    c = item(list([0.55, 0.42, 0.30], [0.42, 0.44, 0.48], [0.50, 0.20, 0.16], [0.24, 0.30, 0.38]), mod(k, 4))
+    return group {
+        object EsbBox(-w / 2, w / 2, 1.6, 12.4, -0.25, -0.05) { material { pigment color c  specular 0 } }
+        object EsbBox(-w / 2, w / 2, 1.3, 1.75, -2.8, -0.1) {
+            material { pigment [0.45, 0.36, 0.26]  specular 0.1 } }
+        for i in [0, 2] {
+            u = (i - 1) * w * 0.31 + 0.5 * (random(k, i) - 0.5)
+            h = 3.6 + 2.6 * random(k, i, 1)
+            if (random(k, i, 2) < 0.5) {
+                object EsbBox(-1.5, 1.5, 0, h, -0.12, 0.12) {
+                    rotate X 8  rotate Y 14 * (random(k, i, 3) - 0.5)  translate [u, 1.8, -1.2]
+                    material { pigment color item(list([0.80, 0.76, 0.68], [0.12, 0.20, 0.32],
+                        [0.70, 0.52, 0.18], [0.62, 0.62, 0.64]), floor(3.99 * random(k, i, 4)))  specular 0 } }
+            } else {
+                group {
+                    sphere { scale [0.72, 1.5, 0.45]  translate Y 5.0 }
+                    sphere { scale [0.80, 2.0, 0.55]  translate Y 2.6 }
+                    sphere { scale [0.30, 0.42, 0.34]  translate Y 7.0 }
+                    cylinder { min Y 0  max Y 7  scale [0.16, 1, 0.16] }
+                    translate [u, 1.8, -1.4]
+                    material { pigment color item(list([0.08, 0.08, 0.10], [0.62, 0.58, 0.52], [0.40, 0.08, 0.10],
+                        [0.14, 0.24, 0.22]), floor(3.99 * random(k, i, 5)))  specular 0 }
+                }
+            }
+        }
+        object EsbBox(-w / 2, w / 2, 12.2, 12.4, -2.4, -0.6) {
+            material { pigment [1, 0.90, 0.74]  emission 1.5  diffuse 0  specular 0 } }
+    }
+}
+
+// The cornice over the storefronts, from u0 to u1: two aluminum rolls, a band of black granite, and three rolls
+// with bronze between them.
+primitive EsbShopCornice(u0, u1) -> group {
+    return group {
+        object EsbBox(u0, u1, 12.3, 16.9, -2.9, 0) { material EsbBlack }
+        for i in [0, 4] {
+            cylinder { min Y u0  max Y u1  scale [i < 2 ? 0.23 : 0.2, 1, i < 2 ? 0.23 : 0.2]  rotate Z -90
+                translate [0, item(list(12.75, 13.3, 15.4, 15.95, 16.5), i), -3 - 0.07 * i]  material EsbBright }
+        }
+        for y in list(15.68, 16.22) { object EsbBox(u0, u1, y - 0.1, y + 0.1, -3.18, 0) { material EsbBronze } }
+        object EsbBox(u0, u1, 16.65, 17.1, -3.25, 0) { material EsbBright }
+    }
+}
+// The fluted standard that stands before each of their mullions and curls over at its head.
+primitive EsbStandard() -> group {
+    return group {
+        for i in [-1, 1] {
+            cylinder { min Y 8.4  max Y 17.6  scale [0.13, 1, 0.13]  translate [0.2 * i, 0, -3.45] } }
+        object EsbBox(-0.3, 0.3, 8.4, 17.6, -3.45, -3.0)
+        cylinder { min Y -0.42  max Y 0.42  scale [0.42, 1, 0.42]  rotate Z 90  translate [0, 17.9, -3.35] }
+        material EsbBright
+    }
+}
+
+// A storefront `w` wide, three feet out from the wall, and over it its share of the cornice.
+primitive EsbShop(k, lit, w = 19) -> group {
+    h = w / 2
+    return group {
+        object EsbBox(-h, h, 0, 1.6, -3, 0) { material EsbBlack }
+        parallelogram { at [-h, 1.6, -2.9]  sides [w, 0, 0], [0, 10.8, 0]
+            material { transparency 0.96  diffuse 0.02  specular 0  fresnel reflective 0.06 }
+            no shadow }
+        object EsbDisplay(k, w)
+        group {
+            for s in list(-1, 1) {
+                object EsbBox(s * (h - 0.12) - 0.12, s * (h - 0.12) + 0.12, 1.4, 12.4, -3.05, -2.6) }
+            for x in list(-h / 3, h / 3) { object EsbBox(x - 0.09, x + 0.09, 1.6, 12.4, -3.02, -2.75) }
+            object EsbBox(-h, h, 1.45, 1.75, -3.1, -2.7)
+            object EsbBox(-h, h, 9.6, 9.78, -3.02, -2.75)
+            material EsbBright
+        }
+        object EsbShopCornice(-h, h)
+        if (w > 15) { object EsbStandard() { translate X -h } }
+    }
+}
+
+// A bay: two columns of windows about the reeds, and the shop beneath.
+primitive EsbBay(k, lit, shop = 1) -> group {
+    return group {
+        object EsbBaseWindow(2 * k, lit) { translate X -3.35 }
+        object EsbBaseWindow(2 * k + 1, lit) { translate X 3.35 }
+        object EsbReeds() { material EsbStone }
+        if (shop > 0) { object EsbShop(k, lit) }
+    }
+}
+
+// The bands of stone that run the length of a front, from u0 to u1.
+primitive EsbBands(u0, u1) -> group {
+    return group {
+        object EsbBlock(u0, u1, 16.9, 18, -1.3, 0.1)
+        object EsbBlock(u0, u1, 59.6, 60.6, -1.05, 0.1)
+        object EsbBlock(u0, u1, 69.2, 75.5, -0.9, 1.5)
+        for i in [0, 2] {
+            cylinder { min Y u0  max Y u1  scale [0.62, 1, 0.62]  rotate Z -90
+                translate [0, 74.4 + 1.35 * i, -0.75 + 0.62 * i] } }
+        object EsbBlock(u0, u1, 75, 77.6, -0.2, 1.8)
+        material EsbStone
+    }
+}
+
+// An eagle, as they stand on the piers either side of the door: the bird upright, its head turned uptown, and its
+// two wings raised flat against the wall behind it.
+primitive EsbWingOf(s, n, z0, z1) -> extrusion {
+    return extrusion {
+        path {
+            move to s * 0.2, 0  line to s * (3.1 - 0.42 * n), 0  line to s * (3.1 - 0.42 * n), 7.6 - 1.05 * n
+            curve s * (3.0 - 0.40 * n), 10.4 - 1.05 * n, s * (1.9 - 0.30 * n), 12.2 - 1.1 * n
+                to s * 0.35, 13.0 - 1.1 * n
+            line to s * 0.2, 13.0 - 1.1 * n  close
+        }
+        min Y -z1  max Y -z0
+        rotate X -90
+    }
+}
+// The bird itself is carved: rods and eggs softened into one another over `k`, then cut with feathers.
+function EsbCarveT(x, y, z, ax, ay, az, ux, uy, uz) -> number {
+    return clamp(((x - ax) * ux + (y - ay) * uy + (z - az) * uz) / (ux² + uy² + uz²), 0, 1) }
+function EsbCarveR(x, y, z, ux, uy, uz, ra, rb, t) -> number {
+    return sqrt((x - t * ux)² + (y - t * uy)² + (z - t * uz)²) - ra - t * (rb - ra) }
+function EsbRod(x, y, z, ax, ay, az, bx, by, bz, ra, rb, k) -> number {
+    return exp(-EsbCarveR(x - ax, y - ay, z - az, bx - ax, by - ay, bz - az, ra, rb,
+        EsbCarveT(x, y, z, ax, ay, az, bx - ax, by - ay, bz - az)) / k) }
+function EsbEagleMass(x, y, z) -> number {
+    return -0.13 * log(
+        EsbRod(x, y, z, 0, 1.7, -1.35, 0, 5.4, -1.75, 0.62, 1.12, 0.13) +
+        EsbRod(x, y, z, 0, 5.4, -1.75, 0.10, 8.2, -1.75, 1.05, 0.70, 0.13) +
+        EsbRod(x, y, z, 0.05, 9.15, -1.75, 0.75, 9.15, -1.75, 0.82, 0.66, 0.13) +
+        EsbRod(abs(x), y, z, 1.10, 5.9, -1.35, 1.02, 1.3, -1.05, 0.62, 0.30, 0.13) +
+        EsbRod(abs(x), y, z, 0.52, 2.3, -1.75, 0.56, 0.7, -2.05, 0.62, 0.30, 0.13)) }
+// The beak, the ridge of the brow and the claws, less softened.
+function EsbEagleEdge(x, y, z) -> number {
+    return -0.05 * log(
+        EsbRod(x, y, z, 1.2, 9.20, -1.75, 2.0, 9.00, -1.75, 0.46, 0.26, 0.05) +
+        EsbRod(x, y, z, 2.0, 9.00, -1.75, 2.12, 8.40, -1.75, 0.26, 0.05, 0.05) +
+        EsbRod(x, y, abs(z + 1.75), -0.35, 9.72, 0.48, 1.35, 9.62, 0.40, 0.17, 0.20, 0.05) +
+        EsbRod(abs(abs(x) - 0.56), y, z, 0, 0.62, -2.2, 0, 0.12, -2.75, 0.17, 0.10, 0.05) +
+        EsbRod(abs(abs(x) - 0.56), y, z, 0.1, 0.62, -2.1, 0.36, 0.10, -2.6, 0.17, 0.10, 0.05)) }
+// Rows of feathers, each laid over the one below it.
+function EsbFeathers(x, y) -> number {
+    return 0.09 * mod(y / 0.62 + 0.35 * abs(mod(x / 0.46 + 0.5 * mod(floor(y / 0.62), 2), 1) - 0.5), 1) *
+        clamp(1.4 * (y - 1.6), 0, 1) * clamp(1.4 * (7.9 - y), 0, 1) }
+primitive EsbEagle() -> group {
+    return group {
+        for s in list(-1, 1) { for n in [0, 4] { object EsbWingOf(s, n, -0.55 - 0.16 * n, 0.4) } }
+        sdf {
+            function { 0.75 * min(EsbEagleMass(x, y, z) + EsbFeathers(x, y), EsbEagleEdge(x, y, z)) }
+            accuracy 0.002  bounded by [-2.2, -0.1, -3.2], [2.4, 10.3, 0.2]
+        }
+        for i in [0, 2] { object EsbBox(-0.75 - 0.2 * i, -0.45 - 0.2 * i, 8.6, 10.75 - 0.4 * i, -2.05, -1.45) }
+        for s in list(-1, 1) { sphere { scale [0.17, 0.15, 0.12]  translate [0.98, 9.36, -1.75 + 0.66 * s]
+            material { pigment [0.08, 0.075, 0.07]  specular 0 } } }
+        material EsbStone
+    }
+}
+
+// The letters of the name, one foot high, drawn as they are cut; each gives back its strokes about its middle.
+primitive EsbLetter(c) -> group {
+    t = 0.15
+    return group {
+        if (c == 1) {                                                       // E
+            object EsbBox(-0.28, -0.28 + t, 0, 1, -0.5, 0.5)
+            for y in list(0, 0.44, 1 - t) { object EsbBox(-0.28, 0.28, y, y + t, -0.5, 0.5) }
+        }
+        if (c == 2) {                                                       // M
+            for s in list(-1, 1) { extrusion { path { move to s * 0.45, 0  line to s * 0.45, 1  line to s * 0.33, 1
+                line to 0, 0.42  line to 0, 0.18  line to s * 0.31, 0.72  line to s * 0.31, 0  close }
+                min Y -0.5  max Y 0.5  rotate X -90 } }
+        }
+        if (c == 3 or c == 5) {                                             // P and R
+            object EsbBox(-0.28, -0.28 + t, 0, 1, -0.5, 0.5)
+            extrusion {
+                path {
+                    move to -0.2, 1  line to 0, 1  curve 0.36, 1, 0.36, 0.44 to 0, 0.44  line to -0.2, 0.44  close
+                    move to -0.2, 0.86  line to -0.2, 0.58  line to 0, 0.58
+                    curve 0.16, 0.58, 0.16, 0.86 to 0, 0.86  close
+                }
+                min Y -0.5  max Y 0.5  rotate X -90
+            }
+        }
+        if (c == 4) { object EsbBox(-t / 2, t / 2, 0, 1, -0.5, 0.5) }        // I
+        if (c == 5) {
+            extrusion { path { move to -0.04, 0.46  line to 0.13, 0.46  line to 0.33, 0  line to 0.16, 0  close }
+                min Y -0.5  max Y 0.5  rotate X -90 }
+        }
+        if (c == 6) {                                                       // S
+            extrusion {
+                path {
+                    move to 0.25, 0.90  curve 0.10, 1.03, -0.28, 1.05 to -0.28, 0.73
+                    curve -0.28, 0.42, 0.13, 0.50 to 0.13, 0.27  curve 0.13, 0.10, -0.10, 0.10 to -0.24, 0.24
+                    line to -0.28, 0.08  curve -0.10, -0.05, 0.29, -0.05 to 0.29, 0.28
+                    curve 0.29, 0.60, -0.12, 0.52 to -0.12, 0.73  curve -0.12, 0.90, 0.08, 0.90 to 0.20, 0.77
+                    close
+                }
+                min Y -0.5  max Y 0.5  rotate X -90
+            }
+        }
+        if (c == 7) {                                                       // T
+            object EsbBox(-t / 2, t / 2, 0, 1, -0.5, 0.5)
+            object EsbBox(-0.32, 0.32, 1 - t, 1, -0.5, 0.5)
+        }
+        if (c == 8) {                                                       // A
+            for s in list(-1, 1) { extrusion {
+                path { move to s * 0.42, 0  line to s * 0.07, 1  line to 0, 1  line to 0, 0.72  line to s * 0.26, 0
+                    close }
+                min Y -0.5  max Y 0.5  rotate X -90 } }
+            object EsbBox(-0.2, 0.2, 0.26, 0.26 + t * 0.85, -0.5, 0.5)
+        }
+    }
+}
+
+// The way in from Fifth Avenue: black granite about the doors, two reeded shafts with their eagles, and between
+// them the window of the lobby, three stories high in frosted glass, under a carved frieze and the name.
+primitive EsbLobbyPanel(lit) -> group {
+    h = 31.5
+    return group {
+        extrusion {
+            path { move to -2.15, 0  line to 2.15, 0  line to 2.15, h - 2.6  line to 0.85, h  line to -0.85, h
+                line to -2.15, h - 2.6  close }
+            min Y 0  max Y 0.15  rotate X -90
+            material { pigment [0.34, 0.35, 0.35]  specular 0.1  shininess 30  emission 0.35 * lit }
+        }
+        group {
+            for s in list(-1, 1) {
+                object EsbBox(min(s * 2.0, s * 2.2), max(s * 2.0, s * 2.2), 0, h - 2.6, -0.45, 0)
+                object EsbBox(min(s * 1.62, s * 1.7), max(s * 1.62, s * 1.7), 0, h - 2.0, -0.3, 0)
+                object EsbBox(-0.08, 0.08, 0, 2.91, -0.45, 0) {
+                    rotate Z s * 26.565  translate [s * 2.15, h - 2.6, 0] }
+                // Crossed bars, seven feet from one pair to the next, and a last pair meeting at the sill.
+                for n in [0, 3] {
+                    object EsbBox(-0.09, 0.09, -3.07, 3.07, -0.5 - 0.04 * s, 0) {
+                        rotate Z 44.3 * s  translate Y 7.4 + 6.9 * n }
+                }
+                object EsbBox(-0.09, 0.09, 0, 3.07, -0.5, 0) { rotate Z -44.3 * s  translate Y 0.95 }
+            }
+            object EsbBox(-0.95, 0.95, h - 0.12, h + 0.08, -0.45, 0)
+            object EsbBox(-2.2, 2.2, 0, 0.2, -0.45, 0)
+            object EsbBox(-2.2, 2.2, 0.8, 0.95, -0.4, 0)
+            material EsbBright
+        }
+    }
+}
+primitive EsbFrontDoor(lit) -> group {
+    return group {
+        // The front it all stands in, two steps up over the attic.
+        group {
+            for s in list(-1, 1) {
+                object EsbBlock(min(8.6 * s, 17.5 * s), max(8.6 * s, 17.5 * s), 14, 58.6, -2.9, 0.1)
+                object EsbBlock(min(6 * s, 17.5 * s), max(6 * s, 17.5 * s), 60.6, 69.2, -2.9, 0.1)
+                object EsbBlock(min(9.4 * s, 17.5 * s), max(9.4 * s, 17.5 * s), 69.2, 82.4, -2.9, 2)
+                object EsbBlock(min(14.6 * s, 17.5 * s), max(14.6 * s, 17.5 * s), 14, 80.6, -3.3, 0.1)
+                object EsbBlock(min(6.4 * s, 9.4 * s), max(6.4 * s, 9.4 * s), 79.4, 86.4, -2.9, 2)
+            }
+            object EsbBlock(-17.5, 17.5, 55.2, 60.6, -2.9, 0.1)
+            object EsbBlock(-1.8, 1.8, 60.6, 69.2, -2.9, 0.1)
+            object EsbBlock(-9.4, 9.4, 69.2, 71.4, -2.9, 2)
+            object EsbBlock(-9.4, 9.4, 75.2, 79.4, -2.9, 2)
+            object EsbBlock(-9.4, 9.4, 86.4, 92.5, -2.9, 2)
+            for u in list(-2.2, 2.2) { object EsbBlock(u - 0.55, u + 0.55, 79.4, 86.4, -2.9, 2) }
+            difference {
+                object EsbBlock(-9.4, 9.4, 71.3, 75.3, -2.9, 2)
+                group {
+                    for i in [0, 11] {
+                        c = item(list(1, 2, 3, 4, 5, 1, 0, 6, 7, 8, 7, 1), i)
+                        u = item(list(-7.75, -5.75, -3.85, -2.6, -1.4, 0.1, 0, 2.55, 4.0, 5.35, 6.7, 8.1), i)
+                        if (c > 0) { object EsbLetter(c) { scale [2.3, 2.4, 1.3]  translate [u, 72.05, -2.9] } }
+                    }
+                }
+            }
+            // The frieze: leaves and buds in low relief.
+            for i in [-8, 8] {
+                sphere { scale [0.42, 1.0, 0.13]  rotate Z 48 * mod(i + 8, 2) - 24  translate [i, 56.8, -2.9] }
+                sphere { scale [0.22, 0.22, 0.12]  translate [i + 0.5, 57.5 - 1.4 * mod(i + 8, 2), -2.9] }
+            }
+            material EsbStone
+        }
+        for u in list(-3.9, 3.9) { object EsbBaseLight(930 + u, 4.2, 8.6, lit) { translate [u, 60.6, -2.1] } }
+        for i in [-1, 1] { object EsbBaseLight(940 + i, 3.4, 7, lit) { translate [4.4 * i, 79.4, -2.1] } }
+        for s in list(-1, 1) { group {
+            group {
+                cylinder { min Y 14  max Y 60.7  scale [2.05, 1, 2.05] }
+                for i in [0, 11] {
+                    cylinder { min Y 14  max Y 60.2  scale [0.6, 1, 0.6]  translate Z -1.85  rotate Y 30 * i } }
+                cylinder { min Y 59.8  max Y 61.4  scale [2.5, 1, 2.5] }
+                object EsbBlock(-3.0, 3.0, 60.6, 61.2, -1.2, 1)
+                material EsbStone
+            }
+            object EsbEagle() { translate [0, 61.2, 0.1] }
+            translate [11.5 * s, 0, -3.4]
+        } }
+        // Black granite, up to the window's sill.
+        group {
+            for s in list(-1, 1) {
+                object EsbBlock(min(8.6 * s, 16.9 * s), max(8.6 * s, 16.9 * s), 0, 14.3, -6.1, 0.1) }
+            object EsbBlock(-8.7, 8.7, 11.6, 14.9, -1.9, 0.1)
+            object EsbBlock(-8.7, 8.7, 0, 55.4, -0.35, 0.1)
+            for u in list(-8.2, -2.75, 2.75, 8.2) { object EsbBlock(u - 0.42, u + 0.42, 14.9, 55.4, -1.5, 0) }
+            material EsbBlack
+        }
+        for i in [-1, 1] { object EsbLobbyPanel(lit) { translate [5.45 * i, 15.2, -0.75] } }
+        group {
+            for u in list(-7.3, -5.45, -3.6, -1.85, 0, 1.85, 3.6, 5.45, 7.3) {
+                object EsbBox(u - 0.12, u + 0.12, 46, 55.4, -0.8, 0) }
+            material EsbBronze
+        }
+        // Two revolving doors and a pair of leaves between them, in aluminum.
+        parallelogram { at [-8.6, 0.2, -0.45]  sides [17.2, 0, 0], [0, 10, 0]  material EsbRoom(0.4 + lit) }
+        group {
+            object EsbBox(-8.6, 8.6, 9.2, 11.6, -2.1, -0.4)
+            for i in [-14, 14] { object EsbBox(i * 0.58 - 0.17, i * 0.58 + 0.17, 9.6, 10.9, -2.25, -2) }
+            for u in list(-8.35, -3.1, 3.1, 8.35) { object EsbBox(u - 0.28, u + 0.28, 0, 9.3, -2.1, -0.4) }
+            for u in list(-2.65, -0.12, 0.12, 2.65) { object EsbBox(u - 0.14, u + 0.14, 0, 9.3, -1.5, -1.2) }
+            for y in list(0.3, 3.4, 8.9) { object EsbBox(-2.7, 2.7, y - 0.28, y + 0.28, -1.5, -1.2) }
+            for s in list(-1, 1) {
+                for a in [0, 3] { object EsbBox(-0.07, 0.07, 0.1, 8.9, 0, 2.25) {
+                    rotate Y 45 + 90 * a  translate [5.72 * s, 0, -2.0]
+                    material { transparency 0.9  diffuse 0.03  fresnel reflective 0.06  specular 0 } } }
+                cylinder { min Y 8.7  max Y 9.4  scale [2.5, 1, 2.5]  translate [5.72 * s, 0, -2.0] }
+            }
+            material EsbBright
+        }
+    }
+}
+
+// A side entrance, thirty feet wide, standing a little out from the front, with its canopy.
+primitive EsbSideDoor(k, lit) -> group {
+    return group {
+        group {
+            object EsbBlock(-15.1, -8.8, 0, 82, -3, 0.1)
+            object EsbBlock(8.8, 15.1, 0, 82, -3, 0.1)
+            object EsbBlock(-8.9, 8.9, 58.5, 64, -3, 0.1)
+            object EsbBlock(-8.9, 8.9, 71.5, 82, -3, 1.5)
+            for u in list(-2.95, 2.95) { object EsbReeds() { translate [u, 0, -1.6] } }
+            material EsbStone
+        }
+        for i in [-1, 1] { object EsbBaseWindow(k + i, lit) { translate [5.9 * i, 0, -1.6] } }
+        parallelogram { at [-8.8, 0, -0.4]  sides [17.6, 0, 0], [0, 13, 0]  material EsbRoom(lit) }
+        group {
+            for u in list(-8.6, -3, 0, 3, 8.6) { object EsbBox(u - 0.18, u + 0.18, 0, 13, -0.8, -0.2) }
+            for i in [0, 2] { object EsbSlab(13.2 - 0.12 * i, 8.5, 2.6, 13.4 + 1.25 * i, 14.2 + 1.25 * i) {
+                translate Z -4 } }
+            material EsbBright
+        }
+        object EsbSlab(12.8, 8.2, 2.4, 13.5, 17) { translate Z -4  material EsbBlack }
+    }
+}
+
+// The side toward 33rd or 34th Street; its entrances are the same distance from either end.
+primitive EsbSideFront(k, lit) -> group {
+    return group {
+        for i in [-3, 3] { object EsbBay(k + i, lit) { translate X 19 * i } }
+        for i in [-3, 4] { object EsbPier() { translate X 19 * i - 9.5  material EsbStone } }
+        for s in list(-1, 1) {
+            object EsbSideDoor(k + 60 + 7 * s, lit) { translate X 81.75 * s }
+            for i in [0, 5] { object EsbBay(k + 20 * s + i, lit) { translate X s * (106.9 + 19.05 * i) } }
+            for i in [0, 6] { object EsbPier() { translate X s * (97.4 + 19.05 * i)  material EsbStone } }
+            object EsbBands(min(96.8 * s, 212.7 * s), max(96.8 * s, 212.7 * s))
+        }
+        object EsbBands(-66.7, 66.7)
+    }
+}
+
+primitive EsbAvenueFront(k, lit) -> group {
+    return group {
+        object EsbFrontDoor(lit)
+        for s in list(-1, 1) {
+            object EsbBaseWindow(k + 40 + s, lit) { translate X 20.4 * s }
+            for i in [0, 2] { object EsbBay(k + 10 * s + i, lit, 0) { translate X s * (36.5 + 19 * i) } }
+            for i in [0, 3] { object EsbPier() { translate X s * (27 + 19 * i)  material EsbStone } }
+            object EsbBaseWindow(k + 50 + s, lit) { translate X 90.2 * s }
+            for i in [0, 3] {
+                object EsbShop(k + 60 + 3 * s + i, lit, 20.4) { translate X s * (27.15 + 20.4 * i) } }
+            object EsbBlock(min(92.6 * s, 98.75 * s), max(92.6 * s, 98.75 * s), 0, 69.2, -0.9, 0.1) {
+                material EsbStone }
+            object EsbBands(min(17.5 * s, 98.75 * s), max(17.5 * s, 98.75 * s))
+        }
+    }
+}
+
+primitive EsbBase(lit) -> group {
+    return group {
+        object EsbBlock(-212.7, 212.7, 0, 75.4, -98.7, 98.7) { material EsbStone }
+        object EsbBlock(-212.7, -211.2, 75, 78.9, -98.7, 98.7) { material EsbStone }
+        group { object EsbSideFront(500, lit)  translate Z -98.75 }
+        group { object EsbSideFront(700, lit)  translate Z -98.75  rotate Y 180 }
+        group { object EsbAvenueFront(900, lit)  translate Z -212.7  rotate Y -90 }
+    }
+}
+
+// -- The lobby ---------------------------------------------------------------------------------------------------
+//
+// The hall from the Fifth Avenue doors to the relief, as restored in 2009, in feet: the relief's wall stands at
+// z = 0 looking along -Z, the hall runs 90 feet from it and is 24 wide.  From the interior's landmark report, its
+// photograph of the relief, and photographs of the hall today.
+function EsbCloudOf(x, y, z) -> number {
+    return (noise(x, y, z) + 0.5 * noise(2.03 * x + 3, 2.03 * y, 2.03 * z) +
+        0.27 * noise(4.1 * x, 4.1 * y + 5, 4.1 * z) + 0.16 * noise(8.3 * x, 8.3 * y, 8.3 * z + 7) +
+        0.10 * noise(17 * x, 17 * y + 2, 17 * z)) / 2.03 }
+// The same, folded over itself.
+function EsbCloud(x, y, z) -> number {
+    return EsbCloudOf(x + 1.3 * noise(1.7 * x, 1.7 * y, 1.7 * z + 4), y + 1.3 * noise(1.7 * x + 9, 1.7 * y,
+        1.7 * z),
+        z + 0.6 * noise(1.7 * x, 1.7 * y + 9, 1.7 * z)) }
+// Veins where the cloud passes through its middle: 1 in the vein, 0 a `thin`th away from it.
+function EsbVein(x, y, z, thin) -> number {
+    return 0.98 * clamp(1 - abs(EsbCloud(x, y, z) - 0.5) * thin, 0, 1) }
+// Polished marble of a color, `a` to `b`, with pale veins and red ones, in slabs with fine joints.
+primitive EsbMarble(a, b, pale, red, wide, tall, shine) -> material {
+    return material {
+        pigment layer {
+            linear X gradient {
+                warp { X { 0.98 * max(clamp(1 - abs(mod((x + z) / wide + 0.5, 1) - 0.5) * wide * 34, 0, 1),
+                    clamp(1 - abs(mod(y / tall, 1) - 0.5) * tall * 34, 0, 1)) } Y { 0 } Z { 0 } }
+                [0, [0.03, 0.02, 0.02, 0], 0.5, [0.03, 0.02, 0.02, 0], 0.6, [0.03, 0.02, 0.02, 0.8],
+                 1, [0.03, 0.02, 0.02, 0.8]]
+            },
+            linear X gradient {
+                warp { X { EsbVein(1.5 * x + 40 * floor((x + z) / wide + 0.5), 1.1 * y + 17 * floor(y / tall +
+                    0.5),
+                    1.5 * z, 55) } Y { 0 } Z { 0 } }
+                [0, [0.9, 0.82, 0.74, 0], 0.4, [0.9, 0.82, 0.74, 0], 1, [0.9, 0.82, 0.74, pale]]
+            },
+            linear X gradient {
+                warp { X { EsbVein(0.8 * x + 23 * floor((x + z) / wide + 0.5) + 9,
+                    0.7 * y + 11 * floor(y / tall + 0.5), 0.8 * z, 17) } Y { 0 } Z { 0 } }
+                [0, [0.30, 0.055, 0.03, 0], 0.5, [0.30, 0.055, 0.03, 0], 1, [0.30, 0.055, 0.03, red]]
+            },
+            linear X gradient {
+                warp { X { 0.98 * clamp(2.6 * EsbCloud(2.1 * x + 31 * floor((x + z) / wide + 0.5), 1.7 * y,
+                    2.1 * z) - 0.8, 0, 1) } Y { 0 } Z { 0 } }
+                [0, a, 1, b]
+            }
+        }
+        specular 0  fresnel reflective shine
+    }
+}
+EsbFamosa = material EsbMarble([0.175, 0.136, 0.104], [0.330, 0.272, 0.213], 0.26, 0.22, 5.5, 7.6, 0.05)
+EsbEstrallante = material EsbMarble([0.030, 0.025, 0.022], [0.095, 0.075, 0.062], 0.30, 0.18, 4, 5.2, 0.05)
+// Cast aluminum, rubbed bright: part of it shows as metal, part as a pale gray.
+EsbCast = material { metal 'aluminum'  metallic 0.45  roughness 0.32  pigment [0.66, 0.66, 0.65] }
+EsbLeaf = material { pigment [0.60, 0.585, 0.55]  specular 0.5  shininess 40 }
+EsbGoldLeaf = material {
+    pigment bozo { [0, [0.60, 0.38, 0.105], 1, [0.78, 0.53, 0.18]]  scale 1.7 }  specular 0.35  shininess 14 }
+
+// A half-round rod of the relief from [ax, ay] to [bx, by], `r` thick at the first and `q` at the second.
+primitive EsbRodOf(ax, ay, bx, by, r, q) -> group {
+    l = sqrt((bx - ax)² + (by - ay)²)
+    return group {
+        cylinder { min Y 0  max Y l  scale [(r + q) / 2, 1, (r + q) / 2]
+            rotate Z -57.29578 * atan2(bx - ax, by - ay)  translate [ax, ay, 0] }
+    }
+}
+// The building in strips of aluminum: a tier `w` across from y0 to y1 of `n` strips, bound at head and foot.
+primitive EsbStrips(w, y0, y1, n, d) -> group {
+    return group {
+        for i in [0, n - 1] {
+            x = -w / 2 + w * (i + 0.5) / n
+            object EsbBox(x - 0.27 * w / n, x + 0.27 * w / n, y0, y1, -d, 0) }
+        object EsbBox(-w / 2, w / 2, y1 - 0.09, y1, -d - 0.03, 0)
+        for s in list(-1, 1) { object EsbBox(s * w / 2 - 0.05, s * w / 2 + 0.05, y0, y1, -d - 0.03, 0) }
+    }
+}
+// A medallion with a rim of petals, `r` across half.
+primitive EsbMedal(r) -> group {
+    return group {
+        cylinder { min Y 0  max Y 0.10  scale [r * 0.80, 1, r * 0.80]  rotate X -90 }
+        torus { radii r * 0.78, 0.06 * r  rotate X 90  translate Z -0.10 }
+        torus { radii r * 0.56, 0.05 * r  rotate X 90  translate Z -0.12 }
+        for i in [0, 31] {
+            extrusion { path { move to -0.07 * r, 0.78 * r  line to 0.07 * r, 0.78 * r  line to 0.055 * r, 0.96 * r
+                line to 0, 1.05 * r  line to -0.055 * r, 0.96 * r  close }
+                min Y 0  max Y 0.08  rotate X -90  rotate Z 11.25 * i }
+        }
+    }
+}
+// A word on the map, its letters `h` high.
+primitive EsbMapWord(t, x, y, h, turn = 0) -> text {
+    return text {
+        text t  font 'Arimo' bold  layout { horizontal position center }
+        scale [h, 0.7, h]  rotate X -90  rotate Z turn  translate [x, y, 0]
+    }
+}
+
+// The relief, 11.5 feet wide and 29 high: its foot at the origin, looking along -Z.
+primitive EmpireStateRelief() -> group {
+    top = 26.9
+    return group {
+        object EsbBox(-5.75, 5.75, 0, 29, 0, 0.3) {
+            material EsbMarble([0.21, 0.155, 0.10], [0.45, 0.355, 0.235], 0.34, 0.6, 5.75, 9.7, 0.04) }
+        group {
+            // The rays: rods from the spire, a long one between two short ones, notched like feathers.
+            for i in [0, 64] {
+                a = -166 + 332 * i / 64
+                c = sin(0.0174533 * a)
+                d = cos(0.0174533 * a)
+                far = min(5.6 / max(abs(c), 0.001), d > 0 ? 2.0 / max(d, 0.001) : 99)
+                long = min(far, mod(i, 4) == 0 ? 14.6 : mod(i, 2) == 0 ? 12.4 : 9.0)
+                near = d > 0.2 ? 0.7 : 1.4 / max(abs(c), 0.24) - 0.6
+                if (long > near + 0.5) {
+                    object EsbRodOf(near * c, top + near * d, long * c, top + long * d,
+                        mod(i, 2) == 0 ? 0.095 : 0.035, 0.05)
+                    if (mod(i, 2) == 0 && long > near + 3) {
+                        object EsbRodOf(near * c + 0.17 * d, top + near * d - 0.17 * c, long * 0.93 * c + 0.17 * d,
+                            top + long * 0.93 * d - 0.17 * c, 0.04, 0.04)
+                        object EsbRodOf(near * c - 0.17 * d, top + near * d + 0.17 * c, long * 0.93 * c - 0.17 * d,
+                            top + long * 0.93 * d + 0.17 * c, 0.04, 0.04)
+                    }
+                    for k in [0, 5] {
+                        q = 4.6 + 1.1 * k
+                        if (mod(i, 2) == 1 && q < long) {
+                            object EsbBox(-0.20, 0.20, -0.05, 0.05, -0.07, 0) { rotate Z -a + 32
+                                translate [q * c, top + q * d, 0] } }
+                    }
+                }
+            }
+            // The arcs round the spire.
+            for r in list(3.1, 3.25, 3.4) {
+                for i in [0, 35] {
+                    a = 0.0174533 * (92 + 5 * i)
+                    b = 0.0174533 * (97 + 5 * i)
+                    if (i < 12 || i > 23) {
+                        object EsbRodOf(r * sin(a), top + r * cos(a), r * sin(b), top + r * cos(b), 0.03, 0.03) }
+                }
+            }
+            for i in [-9, 9] {
+                object EsbRodOf(0, top + 0.15, 0.62 * i, 28.9 - 0.012 * i², 0.025, 0.025) }
+            // The building.
+            object EsbStrips(6.2, 11.6, 12.5, 24, 0.24)
+            for s in list(-1, 1) { object EsbStrips(1.0, 12.5, 15.3, 4, 0.18) { translate X 1.75 * s }
+                object EsbStrips(0.9, 12.5, 16.4, 4, 0.21) { translate X 1.15 * s }
+                object EsbStrips(0.62, 22.4, 23.7, 3, 0.26) { translate X 0.88 * s } }
+            object EsbStrips(2.4, 12.5, 23.7, 11, 0.24)
+            object EsbStrips(1.0, 12.5, 16.6, 4, 0.27)
+            object EsbBox(-0.98, 0.98, 23.7, 24.1, -0.28, 0)
+            object EsbBox(-0.78, 0.78, 24.1, 24.5, -0.25, 0)
+            object EsbBox(-0.55, 0.55, 24.5, 24.75, -0.22, 0)
+            extrusion { path { move to -0.36, 24.75  line to 0.36, 24.75  line to 0.24, 26.4  line to 0.14, 26.55
+                line to 0.09, 26.95  line to -0.09, 26.95  line to -0.14, 26.55  line to -0.24, 26.4  close }
+                min Y 0  max Y 0.22  rotate X -90 }
+            // The line it stands on, the name, the state's bounds.
+            object EsbBox(-5.7, 5.7, 11.35, 11.6, -0.16, 0)
+            for i in [0, 11] {
+                c = item(list(1, 2, 3, 4, 5, 1, 0, 6, 7, 8, 7, 1), i)
+                u = item(list(-7.75, -5.75, -3.85, -2.6, -1.4, 0.1, 0, 2.55, 4.0, 5.35, 6.7, 8.1), i)
+                if (c > 0) { object EsbLetter(c) { scale [0.92, 0.95, 0.22]  translate [0.46 * u - 0.75, 9.9,
+                    0] } }
+            }
+            for i in [0, 21] {
+                x0 = item(list(-5.7, -4.6, -3.6, -2.4, -5.7, -2.4, 0.35, 0.7, 1.2, 1.6, 2.15, 2.3, 2.55, 3.4, 4.6,
+                    2.6, 3.6, 4.6, 2.15, 1.9, 2.0, 1.2), i)
+                y0 = item(list(12.2, 12.5, 12.2, 12.9, 8.6, 8.6, 8.6, 7.9, 7.4, 6.9, 6.35, 5.9, 6.05, 6.5, 6.7,
+                    5.75, 5.7, 6.0, 5.6, 4.6, 3.2, 2.0), i)
+                x1 = item(list(-4.6, -3.6, -2.4, -1.4, -2.4, 0.35, 0.7, 1.2, 1.6, 2.15, 2.3, 2.55, 3.4, 4.6, 5.7,
+                    3.6, 4.6, 5.6, 1.9, 2.0, 1.2, 0.2), i)
+                y1 = item(list(12.5, 12.2, 12.9, 13.0, 8.6, 8.6, 7.9, 7.4, 6.9, 6.35, 5.9, 6.05, 6.5, 6.7, 7.1,
+                    5.7, 6.0, 6.6, 4.6, 3.2, 2.0, 1.2), i)
+                object EsbRodOf(x0, y0, x1, y1, 0.03, 0.03)
+            }
+            for i in [0, 13] {
+                a = 0.0174533 * (-170 + 24 * i)
+                object EsbRodOf(2.1, 5.85, 2.1 + 3.4 * sin(a), 5.85 + 3.4 * cos(a), 0.012, 0.012) }
+            sphere { scale [0.26, 0.26, 0.14]  translate [2.1, 5.85, 0] }
+            // The clock in its compass, and the medallion over the builders' names.
+            object EsbMedal(1.05) { translate [4.25, 11.3, -0.05] }
+            for s in list(-1, 1) { sphere { scale [0.22, 0.85, 0.12]  translate [4.25, 11.3 + 1.85 * s, 0] } }
+            for h in [0, 11] { object EsbBox(-0.03, 0.03, 0.38, 0.50, -0.22, 0) { rotate Z 30 * h
+                translate [4.25, 11.3, 0] } }
+            object EsbBox(-0.03, 0.03, -0.1, 0.32, -0.26, -0.18) { rotate Z -62  translate [4.25, 11.3, 0] }
+            object EsbBox(-0.02, 0.02, -0.1, 0.46, -0.26, -0.18) { rotate Z 64  translate [4.25, 11.3, 0] }
+            object EsbMedal(0.95) { translate [-3.0, 6.0, -0.06] }
+            for s in list(-1, 1) {
+                object EsbBox(-3.0 + 1.75 * s - 0.05, -3.0 + 1.75 * s + 0.05, 3.2, 5.9, -0.14, 0)
+                object EsbBox(-3.0 + 1.58 * s - 0.06, -3.0 + 1.58 * s + 0.06, 3.3, 5.6, -0.10, 0)
+            }
+            for i in [0, 2] {
+                object EsbBox(-4.8 + 0.4 * i, -1.2 - 0.4 * i, 3.05 - 0.22 * i, 3.2 - 0.22 * i, -0.14, 0) }
+            for i in [0, 12] { object EsbBox(-3.0 - 0.5 - 0.5 * random(i, 77), -3.0 + 0.5 + 0.5 * random(i, 77),
+                3.42 + 0.125 * i, 3.48 + 0.125 * i, -0.03, 0) }
+            object EsbMapWord('N', 4.25, 13.6, 0.62)
+            object EsbMapWord('S', 4.25, 8.55, 0.62)
+            object EsbMapWord('NEW YORK', 0.85, 5.76, 0.22)
+            object EsbMapWord('PENNSYLVANIA', -2.6, 8.15, 0.27)
+            object EsbMapWord('BUFFALO', -3.5, 11.08, 0.20)
+            object EsbMapWord('ALBANY', 2.35, 11.08, 0.20)
+            object EsbMapWord('LAKE ONTARIO', -4.3, 12.05, 0.18, 6)
+            object EsbMapWord('LONG ISLAND', 3.75, 5.93, 0.16, 6)
+            object EsbMapWord('CONNECTICUT', 4.3, 7.05, 0.18, 14)
+            object EsbMapWord('ATLANTIC', 4.1, 4.5, 0.24)
+            object EsbMapWord('OCEAN', 4.1, 4.05, 0.24)
+            object EsbMapWord('VERMONT', 4.6, 13.15, 0.18)
+            material EsbCast
+        }
+    }
+}
+
+// The Empire State Building: `today` 0 as it opened on May 1, 1931, 1 as it stands now, its antenna on.  `lit` is
+// the share of its windows with someone in, `glow` how brightly its mast is lit, in `tone`.  Its Fifth Avenue
+// front looks along +X, uptown is +Z, and the avenue's sidewalk is y = 0; meters, the tower's middle over the
+// origin.
+primitive EmpireState(today = 0, lit = 0, glow = 0, tone = [1, 0.96, 0.88]) -> group {
+    return group {
+        object EsbStoneworks()
+        for a in [0, 1] {
+            object EsbLongSide(100 + 100 * a, lit) { rotate Y 180 * a }
+            object EsbEnd(300 + 100 * a, lit) { rotate Y 180 * a - 90 }
+            object EsbReturns(500 + 20 * a, lit) { rotate Y 180 * a - 90 }
+        }
+        object EsbMast(glow, tone, 1 - 0.75 * today)
+        if (today > 0) { object EsbAntenna(glow * 1.5, tone) }
+        object EsbBase(lit)
+        scale 0.3048
+    }
+}
+
+EsbBlackPolish = material { pigment granite { [0, [0.008, 0.008, 0.009], 0.7, [0.02, 0.02, 0.022], 1, [0.10,
+    0.10, 0.10]]
+    scale 0.5 }  specular 0  fresnel reflective 0.05 }
+
+// One of the bowed piers, `w` across and up to y = h, its foot on the black base.
+primitive EsbBowed(w, h, bow) -> group {
+    return group {
+        extrusion {
+            path { move to -w / 2, 0.2  line to -w / 2, -0.35  curve -w / 4, -bow - 0.2, w / 4,
+                -bow - 0.2 to w / 2, -0.35
+                line to w / 2, 0.2  close }
+            min Y 0  max Y h
+        }
+    }
+}
+// Marble in reeds a third of a foot across, from u0 to u1.
+primitive EsbReeding(u0, u1, y0, y1, r) -> group {
+    n = floor((u1 - u0) / (2 * r))
+    return group {
+        for i in [0, n - 1] {
+            cylinder { min Y y0  max Y y1  scale [r, 1, r]  translate [u0 + (2 * i + 1) * (u1 - u0) / (2 * n), 0,
+                0] } }
+        for i in [0, n - 1] { sphere { scale r  translate [u0 + (2 * i + 1) * (u1 - u0) / (2 * n), y1, 0] } }
+    }
+}
+// A shop's window or door in the hall, `w` wide, its light on.
+primitive EsbHallShop(k, w, sill) -> group {
+    return group {
+        object EsbBox(-w / 2, w / 2, sill, 10.2, 1.4, 1.5) {
+            material { pigment linear X gradient { [0, [0.62, 0.42, 0.22], 0.5, [0.95, 0.74, 0.46], 1, [0.60,
+                0.40, 0.22]]
+                scale w  translate X -w / 2 }  emission 0.75  diffuse 0.3  specular 0 } }
+        for i in [0, 5] {
+            x = w * (0.14 * i - 0.35)
+            object EsbBox(x - 0.22, x + 0.22, sill, sill + 1 + 3.4 * random(k, i), 0.7, 0.9) {
+                material { pigment color item(list([0.10, 0.22, 0.30], [0.50, 0.08, 0.05], [0.12, 0.12, 0.13]),
+                    mod(i + k, 3))
+                    specular 0.1 } }
+        }
+        parallelogram { at [-w / 2, sill, 0.12]  sides [w, 0, 0], [0, 10.2 - sill, 0]
+            material { transparency 0.95  diffuse 0.02  specular 0  fresnel reflective 0.06 }  no shadow }
+        group {
+            for s in list(-1, 1) { object EsbBox(s * w / 2 - 0.12, s * w / 2 + 0.12, sill, 10.3, -0.06, 0.3) }
+            object EsbBox(-w / 2, w / 2, 10.2, 10.45, -0.06, 0.3)
+            object EsbBox(-w / 2, w / 2, sill - 0.12, sill + 0.12, -0.06, 0.3)
+            material EsbCast
+        }
+    }
+}
+// A long wall of the hall, from the relief's end at x = 0 to the doors at 90, looking along -Z.
+primitive EsbHallSide() -> group {
+    return group {
+        // The upper wall in the paler marble, and what is over the passage's opening.
+        group {
+            object EsbBox(0, 4, 2.2, 38, 0, 1)
+            object EsbBox(4, 19.5, 22, 38, 0, 1)
+            object EsbBox(19.5, 90, 13.6, 38, 0, 1)
+            object EsbBox(4, 19.5, 22, 22.6, 0, 24)
+            material EsbFamosa
+        }
+        for u in list(9.2, 14.3, 27.5, 33, 48, 55.6, 63.2, 79.6) {
+            object EsbBox(u - 0.05, u + 0.05, u < 19 ? 22 : 13.6, 35.6, -0.04, 0.1) { material EsbCast } }
+        // The lower, in the darker.
+        group {
+            object EsbBox(22, 24.5, 2, 13.6, 0, 1)
+            object EsbBox(35, 38, 2, 13.6, 0, 1)
+            object EsbBox(24.5, 35, 11, 13.6, 0, 1)
+            object EsbBox(41, 90, 10.4, 13.6, 0, 1)
+            for i in [0, 6] {
+                object EsbBox(item(list(41, 47.6, 52.6, 60.6, 65.8, 73, 85), i), item(list(43.4, 49.4, 54.4,
+                    62.4, 70.5, 75.5, 87),
+                    i), 2, 10.5, 0, 1) }
+            // The passage beyond the opening.
+            object EsbBox(3.2, 4, 0, 22.6, 0, 26)
+            object EsbBox(19.5, 20.3, 0, 22.6, 0, 26)
+            object EsbBox(3, 21, 0, 22.6, 26, 27)
+            // The escalators' well.
+            object EsbBox(24, 24.5, 0, 13, 1, 16)
+            object EsbBox(35, 35.5, 0, 13, 1, 16)
+            object EsbBox(24, 35.5, 11, 11.6, 1, 16)
+            object EsbBox(24, 35.5, 0, 13, 16, 17)
+            material EsbEstrallante
+        }
+        object EsbBox(4.6, 18.9, 21.7, 21.9, 3, 25) {
+            material { pigment [1, 0.80, 0.52]  emission 0.5  diffuse 0  specular 0 }  no shadow }
+        for i in [0, 3] { object EsbBowed(3.6, 35.6, 0.75) { translate [item(list(20.6, 39.5, 71.8, 88.2), i), 0,
+            0]
+            material EsbFamosa } }
+        // Reeds about the shops, and the shops.
+        group {
+            object EsbReeding(43.4, 45.0, 0.3, 10.6, 0.27)
+            object EsbReeding(49.4, 51.0, 0.3, 10.6, 0.27)
+            object EsbReeding(54.4, 56.0, 0.3, 10.6, 0.27)
+            object EsbReeding(59.0, 60.6, 0.3, 10.6, 0.27)
+            object EsbReeding(64.2, 65.8, 0.3, 10.6, 0.27)
+            object EsbReeding(75.5, 77.1, 0.3, 10.6, 0.27)
+            object EsbReeding(83.4, 85.0, 0.3, 10.6, 0.27)
+            object EsbReeding(0, 90, 35.6, 37.7, 0.30)
+            material EsbFamosa
+        }
+        object EsbHallShop(1, 2.6, 0.3) { translate X 46.3 }
+        object EsbHallShop(2, 3.0, 2.6) { translate X 57.5 }
+        object EsbHallShop(3, 1.8, 0.3) { translate X 63.3 }
+        object EsbHallShop(4, 6.3, 2.6) { translate X 80.25 }
+        object EsbHallShop(5, 1.6, 2.6) { translate X 51.8 }
+        // The base in black.
+        group {
+            object EsbBox(0, 4, 0, 2.2, -0.25, 1)
+            for i in [0, 4] { object EsbBox(item(list(19.5, 35, 49, 56, 65.8), i), item(list(24.5, 45, 56, 62.4,
+                90), i), 0, 2.1,
+                -0.14, 0.9) }
+            material EsbBlackPolish
+        }
+    }
+}
+// The floor: three lanes of chevrons in two marbles, set off by black, their points toward the relief.
+EsbChevronGray = material EsbMarble([0.15, 0.135, 0.122], [0.27, 0.245, 0.225], 0.22, 0, 99, 99, 0.05)
+EsbChevronRed = material EsbMarble([0.028, 0.012, 0.010], [0.075, 0.032, 0.027], 0.34, 0, 99, 99, 0.05)
+primitive EsbHallFloor() -> parallelogram {
+    return parallelogram {
+        at [0, 0, 0]  sides [26, 0, 0], [0, 0, 94]
+        material blend linear X gradient {
+            warp { X { 0.1 + 0.4 * clamp((3.1 - min(abs(x - 13), abs(abs(x - 13) - 7.3))) * 200, 0, 1) *
+                (1 + mod(floor((z + 0.62 * min(abs(x - 13), abs(abs(x - 13) - 7.3))) / 2.6), 2)) }
+                Y { 0 } Z { 0 } }
+            [0, EsbBlackPolish, 0.3, EsbBlackPolish, 0.31, EsbChevronGray, 0.7, EsbChevronGray,
+             0.71, EsbChevronRed, 1, EsbChevronRed]
+        }
+        translate [-13, 0, -92]
+    }
+}
+
+// The ceiling: gold leaf in a recess lit from its edges, with suns, wheels and stars in aluminum leaf.
+primitive EsbWheel(r, teeth, rays) -> group {
+    return group {
+        for q in list(1, 0.80, 0.42) { cylinder { min Y -0.02 - 0.02 * q  max Y 0  scale [r * q, 1, r * q]
+            material { pigment q == 0.80 ? color [0.66, 0.42, 0.12] : color [0.62, 0.60, 0.56]  specular 0.4
+                shininess 30 } } }
+        for i in [0, teeth) { object EsbBox(-0.06 * r, 0.06 * r, -0.03, 0, 0.95 * r, 1.12 * r) {
+            rotate Y 360 * i / teeth
+            material EsbLeaf } }
+        for i in [0, rays) { extrusion { path { move to -0.03 * r, 0.42 * r  line to 0.03 * r, 0.42 * r
+            line to 0, 0.8 * r
+            close }  min Y -0.05  max Y 0  rotate Y 360 * i / rays  material EsbLeaf } }
+    }
+}
+primitive EsbStar(r) -> extrusion {
+    return extrusion {
+        path { move to 0, r  line to 0.14 * r, 0.14 * r  line to r, 0  line to 0.14 * r, -0.14 * r  line to 0, -r
+            line to -0.14 * r, -0.14 * r  line to -r, 0  line to -0.14 * r, 0.14 * r  close }
+        min Y -0.03  max Y 0  material EsbLeaf
+    }
+}
+primitive EsbCeiling() -> group {
+    return group {
+        // The soffit, and the lip that hides the lamps.
+        group {
+            for s in list(-1, 1) {
+                object EsbBox(min(7.6 * s, 13 * s), max(7.6 * s, 13 * s), 38, 38.4, -92, 1)
+                object EsbBox(min(7.6 * s, 7.8 * s), max(7.6 * s, 7.8 * s), 37.8, 39.1, -86.2, -4.8)
+                object EsbBox(min(9.4 * s, 9.6 * s), max(9.4 * s, 9.6 * s), 38, 41, -88, -3)
+            }
+            object EsbBox(-13, 13, 38, 38.4, -5, 1)
+            object EsbBox(-13, 13, 38, 38.4, -92, -86)
+            object EsbBox(-7.8, 7.8, 37.8, 39.1, -5, -4.8)
+            object EsbBox(-7.8, 7.8, 37.8, 39.1, -86.2, -86)
+            object EsbBox(-9.6, 9.6, 38, 41, -3.2, -3)
+            object EsbBox(-9.6, 9.6, 38, 41, -88.2, -88)
+            material { pigment [0.40, 0.29, 0.155]  specular 0.25  shininess 20 }
+        }
+        object EsbBox(-9.6, 9.6, 41, 41.3, -88.2, -3) { material EsbGoldLeaf }
+        group {
+            for i in [0, 4] {
+                object EsbWheel(i == 2 ? 4.4 : 3.2, 24 + 8 * mod(i, 2), 16) { translate [mod(i,
+                    2) == 0 ? 0 : 0.6, 0, -13 - 16 * i] }
+                for s in list(-1, 1) {
+                    object EsbWheel(1.5, 14, 8) { translate [5.4 * s, 0, -21 - 16 * i] }
+                    object EsbStar(1.5) { translate [2.4 * s, 0, -21.5 - 16 * i] }
+                    object EsbStar(0.8) { translate [6.6 * s, 0, -14 - 16 * i] }
+                    object EsbStar(0.6) { translate [4.9 * s, 0, -16.7 - 16 * i] }
+                    for k in [0, 4] { object EsbBox(-0.05, 0.05, -0.03, 0, 3.6, 8.6 - 0.7 * k) {
+                        rotate Y s * (60 + 12 * k)
+                        translate [0, 0, -13 - 16 * i]  material EsbLeaf } }
+                }
+            }
+            for s in list(-1, 1) { for k in [0, 2] {
+                object EsbBox(s * (8.3 + 0.3 * k) - 0.06, s * (8.3 + 0.3 * k) + 0.06, -0.03, 0, -87, -4) {
+                    material EsbLeaf } } }
+            translate Y 41
+        }
+        // The strips that light the recess, behind the lip.
+        for s in list(-1, 1) { object EsbBox(8.5 * s - 0.14, 8.5 * s + 0.14, 38.5, 38.7, -87, -4) {
+            material { pigment [1, 0.74, 0.42]  emission 7  diffuse 0  specular 0 } } }
+        for z in list(-87, -4) { object EsbBox(-8.5, 8.5, 38.5, 38.7, z - 0.14, z + 0.14) {
+            material { pigment [1, 0.74, 0.42]  emission 7  diffuse 0  specular 0 } } }
+        // Small lamps let into the soffit.
+        for s in list(-1, 1) { for i in [0, 10] {
+            cylinder { min Y 37.93  max Y 38.0  scale [0.22, 1, 0.22]  translate [10.2 * s, 0, -6 - 8 * i]
+                no shadow
+                material { pigment [1, 0.86, 0.62]  emission 4  diffuse 0  specular 0 } } } }
+    }
+}
+// A flag furled on its staff in a stand, 8 feet high: `state` 1 is New York's.
+primitive EsbFlag(state) -> group {
+    return group {
+        cylinder { min Y 0  max Y 8.2  scale [0.05, 1, 0.05]  material { metal 'brass'  roughness 0.2 } }
+        cylinder { min Y 0  max Y 0.25  scale [0.55, 1, 0.55]  material { metal 'brass'  roughness 0.15 } }
+        sphere { scale [0.10, 0.22, 0.10]  translate Y 8.4  material { metal 'brass'  roughness 0.15 } }
+        sdf {
+            function { 0.45 * max(sqrt(x² + z²) - 0.10 - 0.62 * pow(clamp((8 - y) / 5.2, 0, 1), 0.7) *
+                (0.72 + 0.28 * sin(6 * atan2(z, x) + 1.1 * y)), max(y - 7.95, 2.4 + 0.5 * x - y)) }
+            accuracy 0.002  bounded by [-0.95, 1.9, -0.95], [0.95, 8, 0.95]
+            material { pigment linear X gradient {
+                warp { X { 0.1 + 0.8 * clamp((y - 5.9 + 0.8 * x) * 200, 0, 1) +
+                    0.4 * (1 - clamp((y - 5.9 + 0.8 * x) * 200, 0, 1)) *
+                    clamp((mod(1.9 * atan2(z, x) + 0.9 * y, 1) - 0.5) * 200, 0, 1) } Y { 0 } Z { 0 } }
+                [0, state > 0 ? [0.012, 0.03, 0.11] : [0.42, 0.02, 0.03], 0.3, state > 0 ? [0.012, 0.03, 0.11]
+                    : [0.42, 0.02, 0.03], 0.31, state > 0 ? [0.014, 0.034, 0.12] : [0.74, 0.72, 0.68],
+                 0.7, state > 0 ? [0.014, 0.034, 0.12] : [0.74, 0.72, 0.68], 0.71, [0.012, 0.025, 0.11],
+                 1, [0.012, 0.025, 0.11]] }  specular 0.08  shininess 12 }
+        }
+    }
+}
+
+// The whole hall, in meters, the relief's foot over the origin and looking along +X, the doors 27.4 m away.
+primitive EmpireStateLobby(day = 1) -> group {
+    return group {
+        // The end the relief is on.
+        object EmpireStateRelief() { translate [0, 2.5, -0.1] }
+        group {
+            for s in list(-1, 1) { object EsbBox(min(5.75 * s, 6.7 * s), max(5.75 * s, 6.7 * s), 0, 32.4, -0.75,
+                0.3) }
+            object EsbBox(-6.7, 6.7, 31.5, 32.4, -0.75, 0.3)
+            object EsbBox(-5.8, 5.8, 0, 2.5, -0.45, 0.3)
+            for s in list(-1, 1) { object EsbBox(min(6.7 * s, 12 * s), max(6.7 * s, 12 * s), 0, 2.3, -1.55, 0.3) }
+            material EsbBlackPolish
+        }
+        group {
+            for s in list(-1, 1) { object EsbBowed(4.0, 32.4, 1.0) { translate [8.8 * s, 0, 0] } }
+            for s in list(-1, 1) { object EsbBox(min(6.7 * s, 12 * s), max(6.7 * s, 12 * s), 0, 38, -0.35, 0.3) }
+            object EsbBox(-12, 12, 32.4, 38, 0, 0.3)
+            object EsbReeding(-10.8, 10.8, 32.9, 37.2, 0.34)
+            material EsbFamosa
+        }
+        object EsbHallSide() { rotate Y 90  translate X 12 }
+        object EsbHallSide() { scale [-1, 1, 1]  rotate Y -90  translate X -12 }
+        object EsbHallFloor()
+        object EsbCeiling()
+        // The end toward the avenue.
+        group {
+            object EsbBox(-12, 12, 10.6, 15.4, -90.6, -90)
+            object EsbBox(-12, -8, 0, 38, -90.6, -90)
+            object EsbBox(8, 12, 0, 38, -90.6, -90)
+            material EsbEstrallante
+        }
+        for i in [-1, 1] {
+            object EsbLobbyPanel(1.7 * day) { scale [1, 0.71, 1]  rotate Y 180  translate [5.1 * i, 15.4, -90.2] }
+            object EsbMedal(1.05) { rotate Y 180  translate [5.1 * i, 12.7, -90]  material EsbBronze }
+        }
+        object EsbBox(-8, 8, 0, 10.6, -91, -90.6) { material { pigment [0.60, 0.72, 0.85]  emission 1.1 * day
+            diffuse 0.2
+            specular 0 } }
+        for u in list(-8, -5.4, -2.7, 0, 2.7, 5.4, 8) { object EsbBox(u - 0.15, u + 0.15, 0, 10.6, -90.6, -90.2) {
+            material EsbCast } }
+        // The desk, its flags, and the building's model in a case.
+        group {
+            object EsbBox(-3.9, 3.9, 0, 0.55, -7.6, -5.2) { material EsbBlackPolish }
+            object EsbBox(-4, 4, 0.55, 3.35, -7.8, -5.1) { material EsbEstrallante }
+            for i in [0, 2] { object EsbBox(-4.15, 4.15, 3.35 + 0.13 * i, 3.44 + 0.13 * i, -7.95, -5) {
+                material EsbCast } }
+        }
+        object EsbFlag(0) { translate [-6.3, 0, -3.6] }
+        object EsbFlag(1) { translate [6.3, 0, -3.6] }
+        group {
+            object EsbBox(-1.15, 1.15, 0, 2.6, -1.15, 1.15) { material EsbBlackPolish }
+            object EmpireState(0) { scale 0.01365  rotate Y 90  translate Y 2.6 }
+            object EsbBox(-1.05, 1.05, 2.6, 8.4, -1.05, 1.05) {
+                material { transparency 0.97  diffuse 0.01  specular 0  fresnel reflective 0.05 }  no shadow }
+            translate [-8.9, 0, -6.4]
+        }
+        rotate Y -90  scale 0.3048
+    }
+}
+// The hall's lamps: those let into the soffit, looking down, and those that wash the relief, `share` as bright as
+// they are.  The strips over the soffit glow of themselves, and light the hall in a scene with bounced light.
+primitive EmpireStateLobbyLights(share = 1) -> group {
+    return group {
+        for s in list(-1, 1) { for i in [0, 10] {
+            spot light { location [10.2 * s, 37.8, -6 - 8 * i]  point at [9.2 * s, 0, -6 - 8 * i]  radius 20
+                falloff 42
+                color [1, 0.78, 0.52]  brightness 0.55 * share  fade distance 18 } } }
+        for s in list(-1, 1) {
+            spot light { location [5.0 * s, 37.6, -9]  point at [-0.6 * s, 17, 0]  radius 15  falloff 30
+                color [1, 0.84, 0.64]  brightness 0.9 * share  fade distance 22 } }
+        rotate Y -90  scale 0.3048
+    }
+}
+
+// -- The 86th-floor deck of today --------------------------------------------------------------------------------
+//
+// What the open deck round the observation level has on it now: brick paving, the fence of 1947 with its pickets
+// bent inward, coin telescopes, heaters and rails.  From photographs of 2020; in feet over the sidewalk.
+EsbInox = material { metal 'chromium'  metallic 0.75  roughness 0.28  pigment [0.42, 0.42, 0.42] }
+EsbRust = material { pigment bozo { [0, [0.055, 0.030, 0.020], 1, [0.14, 0.070, 0.040]]  scale 0.4 }  specular 0.15
+    shininess 12 }
+EsbIronBlack = material { pigment [0.018, 0.018, 0.020]  specular 0.4  shininess 40 }
+
+// One picket: up from the rail, bowed out, then over the heads of those within and hooked down.
+primitive EsbPicket() -> tube {
+    return tube {
+        spline { move to 0, 0, 0  curve 0, 1.0, -0.42, 0, 2.2, -0.42 to 0, 3.0, -0.05
+            curve 0, 3.55, 0.2044, 0, 3.72, 0.95 to 0, 3.45, 1.45
+            curve 0, 3.3258, 1.68, 0, 3.05, 1.78 to 0, 2.86, 1.72 }
+        radius 0.042
+    }
+}
+// A length of the fence along X, from 0 to `w`, looking out along -Z from the parapet's top at y = 0.
+primitive EsbFence(w, n) -> group {
+    p = w / n
+    return group {
+        for i in [0, n] {
+            object EsbBox(p * i - 0.09, p * i + 0.09, -0.75, 3.6, -0.06, 0.06)
+            object EsbBox(p * i - 0.16, p * i + 0.16, -0.8, -0.05, 0.5, 0.75)
+            object EsbBox(p * i - 0.12, p * i + 0.12, 0.0, 0.10, -0.1, 0.75)
+        }
+        tube { discontinuous radius 0.085 at [0, 3.6, 0]  radius 0.085 at [w, 3.6, 0] }
+        tube { discontinuous radius 0.10 at [0, 3.42, 1.52]  radius 0.10 at [w, 3.42, 1.52] }
+        tube { discontinuous radius 0.035 at [0, 0.12, 0]  radius 0.035 at [w, 0.12, 0] }
+        for i in [0, 9 * n) { object EsbPicket() { translate [p / 9 * (i + 0.5), 3.6, 0] } }
+        // The wires, crossing in long lozenges.
+        for i in [0, n) { for k in [0, 3] { for s in list(-1, 1) {
+            strand { width 0.028 at [p * (i + 0.5) + s * p * (0.5 - 0.25 * k), 0.12, 0]
+                width 0.028 at [p * (i + 0.5) + s * p * (0.25 - 0.25 * k), 3.6, 0] } } } }
+        material EsbInox
+    }
+}
+// A coin telescope on its stepped foot, 5 feet tall, looking out along -Z, tipped down by `tip`.
+primitive EsbTelescope(tip) -> group {
+    return group {
+        group {
+            cylinder { min Y 0  max Y 0.16  scale [0.95, 1, 0.95] }
+            cylinder { min Y 0.16  max Y 0.30  scale [0.72, 1, 0.72] }
+            for i in [0, 5] { cylinder { min Y 0.16  max Y 0.95  scale [0.03, 1, 0.03]  translate X 0.80
+                rotate Y 60 * i } }
+            torus { radii 0.80, 0.045  translate Y 0.95 }
+            torus { radii 0.80, 0.035  translate Y 0.55 }
+            material EsbRust
+        }
+        group {
+            cylinder { min Y 0.3  max Y 0.9  scale [0.42, 1, 0.42] }
+            conic { min Y 0.9  max Y 1.0  scale [0.3, 1, 0.3] }
+            cylinder { min Y 0.9  max Y 3.55  scale [0.20, 1, 0.20] }
+            cylinder { min Y 3.45  max Y 3.7  scale [0.29, 1, 0.29] }
+            material EsbIronBlack
+        }
+        group {
+            // The head: a heart seen from behind, its two barrels through it.
+            superellipsoid { east 0.6  north 0.6  scale [0.60, 0.42, 0.34]  translate Y 0.62 }
+            sphere { scale [0.42, 0.52, 0.30]  translate Y 0.28 }
+            for s in list(-1, 1) {
+                cylinder { min Y -0.62  max Y 0.50  scale [0.17, 1, 0.17]  rotate X 90  translate [0.25 * s,
+                    0.66, 0] }
+                cylinder { min Y 0.3  max Y 0.62  scale [0.105, 1, 0.105]  rotate X 90  translate [0.12 * s,
+                    0.72, 0]
+                    material EsbIronBlack }
+                sphere { scale 0.17  translate [0.70 * s, 0.45, 0]  material EsbIronBlack }
+            }
+            object EsbBox(-0.20, 0.20, 0.18, 0.40, 0.28, 0.34) { material EsbIronBlack }
+            rotate X tip  translate Y 3.7
+            material { metal 'aluminum'  metallic 0.6  roughness 0.35  pigment [0.45, 0.45, 0.46] }
+        }
+    }
+}
+// A pair of heaters on a bracket out from a wall looking along -Z, `on` how brightly they glow.
+primitive EsbHeater(on) -> group {
+    return group {
+        object EsbBox(-0.1, 0.1, -0.12, 0.12, -3.1, 0) { rotate X 24  material EsbInox }
+        for q in list(1.35, 2.75) {
+            group {
+                object EsbBox(-0.95, 0.95, 0, 0.34, -0.32, 0.32) { material EsbInox }
+                for i in [-1, 1] { object EsbBox(0.58 * i - 0.24, 0.58 * i + 0.24, -0.02, 0, -0.24, 0.24) {
+                    material { pigment [1, 0.10, 0.030]  emission 3.2 * on  diffuse 0.2  specular 0 } } }
+                rotate X 14  translate [0, 1.15 - 0.10 * q, -q]
+            }
+        }
+    }
+}
+// Every fitting of the deck.  `on` lights its heaters.
+primitive EsbDeckFittings(on) -> group {
+    return group {
+        // The paving, 3 feet 7 inches under the parapet's top.
+        extrusion {
+            path { move to -68.2, -37.9  line to -63.9, -42.2  line to 63.9, -42.2  line to 68.2, -37.9
+                line to 68.2, 37.9
+                line to 63.9, 42.2  line to -63.9, 42.2  line to -68.2, 37.9  close }
+            min Y 1045  max Y 1046.7
+            material {
+                pigment layer {
+                    bozo { [0, [0.02, 0.015, 0.012, 0.0], 0.5, [0.02, 0.015, 0.012, 0.0], 1, [0.02, 0.015, 0.012,
+                        0.6]]
+                        scale [2.2, 1, 2.2] },
+                    planks {
+                        [0, [0.030, 0.026, 0.024], 0.5, [0.030, 0.026, 0.024], 0.52, [0.105, 0.078, 0.066],
+                         1, [0.175, 0.132, 0.112]]
+                        plank size [0.75, 9, 0.375]  seam size 0.035
+                    }
+                }
+                normal planks { plank size [0.75, 9, 0.375]  seam size 0.05  depth 0.25 }
+                specular 0  fresnel reflective 0.02  roughness 0.5
+            }
+        }
+        for a in [0, 1] {
+            group {
+                object EsbFence(128, 24) { translate [-64, 1050.3, -42.85] }
+                object EsbFence(76, 14) { translate [-38, 1050.3, -68.85]  rotate Y 90 }
+                for s in list(-1, 1) { object EsbFence(6.86, 1) { translate X -3.43  rotate Y -45 * s
+                    translate [66.43 * s, 1050.3, -40.43] } }
+                // Black enamel under the windows, and the rail before it.
+                object EsbBox(-37.9, 37.9, 1046.7, 1050.2, -33.12, -33) { material EsbIronBlack }
+                object EsbBox(-24.6, 24.6, 1046.7, 1050.2, -53.55, -53.4) { rotate Y 90  material EsbIronBlack }
+                for s in list(-1, 1) {
+                    object EsbBox(min(37.9 * s, 50.6 * s), max(37.9 * s, 50.6 * s), 1046.7, 1050.2, -27.35,
+                        -27.2) {
+                        material EsbIronBlack } }
+                for i in [0, 10] { object EsbTelescope(8 + 14 * random(i, a, 5)) {
+                    rotate Y 50 * (random(i, a, 6) - 0.5)  translate [-58 + 11.6 * i, 1046.7, -40.5] } }
+                for i in [0, 6] { object EsbTelescope(8 + 14 * random(i, a, 7)) {
+                    rotate Y 50 * (random(i, a, 8) - 0.5)  translate [-33 + 11 * i, 1046.7, -66.4]  rotate Y 90 } }
+                for i in [0, 7] { object EsbHeater(on) { translate [-32.4 + 9.25 * i, 1059.4, -33.4] } }
+                for i in [0, 4] { object EsbHeater(on) { translate [-18 + 9 * i, 1059.4, -53.8]  rotate Y 90 } }
+                rotate Y 180 * a
+            }
+        }
+    }
+}
+
+// -- Going up, 1930 ----------------------------------------------------------------------------------------------
+//
+// The building under way: its frame on the columns of the architects' grid, a story and more a day, the steel trim
+// and the spandrels hung on it ahead of the stone, and derricks on top (Architectural Forum, July and August 1930
+// and April 1931).  What the steel was painted, and where each derrick stood, are guesses.
+EsbRawSteel = material {
+    pigment layer {
+        bozo { [0, [0.02, 0.012, 0.01, 0], 0.5, [0.02, 0.012, 0.01, 0], 1, [0.02, 0.012, 0.01, 0.5]]  scale 3 },
+        [0.115, 0.050, 0.034]
+    }
+    specular 0.12  shininess 14
+}
+EsbPlank = material { pigment planks { [0, [0.10, 0.07, 0.045], 0.5, [0.10, 0.07, 0.045], 0.52, [0.34, 0.26, 0.17],
+    1, [0.50, 0.40, 0.27]]  plank size [12, 2, 0.95]  seam size 0.07 }  specular 0 }
+EsbCinder = material { pigment [0.36, 0.35, 0.33]  specular 0 }
+EsbWire = material { pigment [0.05, 0.05, 0.05]  specular 0.3  shininess 30 }
+
+// A rolled beam along X from x0 to x1, `d` deep, its top at y = 0.
+primitive EsbBeam(x0, x1, d, w = 0.75) -> group {
+    return group {
+        object EsbBox(x0, x1, -0.08, 0, -w / 2, w / 2)
+        object EsbBox(x0, x1, -d, -d + 0.08, -w / 2, w / 2)
+        object EsbBox(x0, x1, -d, 0, -0.035, 0.035)
+    }
+}
+// The steel of one floor, its top at y = 0: girders on the columns' lines and floor beams between.
+primitive EsbFloorSteel() -> group {
+    return group {
+        for s in list(-1, 1) {
+            for c in list(-1, 1) { object EsbBeam(28.5, 90.75, 1.9) { scale [c, 1, 1]  translate Z 65.25 * s } }
+            for z in list(46.25, 27.25, 9.1) { object EsbBeam(-90.75, 90.75, 1.9) { translate Z z * s } }
+            for x in list(28.5, 47.5, 71.75, 90.75) {
+                object EsbBeam(-65.25, 65.25, 2.1) { rotate Y 90  translate X x * s } }
+            object EsbBeam(-46.25, 46.25, 2.1) { rotate Y 90  translate X 9.5 * s }
+            for i in [0, 9] {
+                object EsbBeam(-46.25, 46.25, 1.2, 0.5) { rotate Y 90
+                    translate X s * item(list(3.2, 15.8, 22.2, 34.8, 41.2, 55.6, 63.7, 78, 84.4, 9.5), i) } }
+            for x in list(34.8, 41.2, 55.6, 63.7, 78, 84.4) { for c in list(-1, 1) {
+                object EsbBeam(46.25, 65.25, 1.2, 0.5) { rotate Y 90 * c  translate X x * s } } }
+        }
+        material EsbRawSteel
+    }
+}
+// A column's length, two stories to its splice.
+primitive EsbColumn(w) -> group {
+    return group {
+        object EsbBox(-w / 2, w / 2, 0, 1, -0.62 * w, -0.44 * w)
+        object EsbBox(-w / 2, w / 2, 0, 1, 0.44 * w, 0.62 * w)
+        object EsbBox(-0.13 * w, 0.13 * w, 0, 1, -0.5 * w, 0.5 * w)
+        material EsbRawSteel
+    }
+}
+// Every column of the tower, from y0 to y1.
+primitive EsbColumns(y0, y1, w) -> group {
+    return group {
+        for s in list(-1, 1) { for c in list(-1, 1) {
+            for i in [0, 14] {
+                x = item(list(9.5, 28.5, 47.5, 71.75, 90.75), mod(i, 5))
+                z = item(list(9.1, 27.25, 46.25), floor(i / 5))
+                object EsbColumn(w) { scale [1, y1 - y0, 1]  translate [x * s, y0, z * c] }
+            }
+            for x in list(28.5, 47.5, 71.75, 90.75) {
+                object EsbColumn(w) { scale [1, y1 - y0, 1]  translate [x * s, y0, 65.25 * c] } }
+        } }
+    }
+}
+// The knee braces of a story about the elevators, its floor at y = 0 and `h` high.
+primitive EsbKnees(h) -> group {
+    return group {
+        for s in list(-1, 1) { for x in list(28.5, 47.5) { for c in list(-1, 1) {
+            tube { radius 0.33 at [x * s, 0, 9.1 * c]  radius 0.33 at [x * s, h - 1.9, 17.5 * c] }
+            tube { radius 0.33 at [x * s, 0, 27.25 * c]  radius 0.33 at [x * s, h - 1.9, 19.5 * c] }
+        } } }
+        material EsbRawSteel
+    }
+}
+// A latticed pole `h` high, `w` across, narrowed at its ends.
+primitive EsbLatticePole(h, w) -> group {
+    n = floor(h / (1.6 * w))
+    return group {
+        for a in list(-1, 1) { for b in list(-1, 1) {
+            tube { discontinuous radius 0.17 at [0.25 * w * a, 0, 0.25 * w * b]
+                radius 0.17 at [w / 2 * a, 0.14 * h, w / 2 * b]  radius 0.17 at [w / 2 * a, 0.86 * h, w / 2 * b]
+                radius 0.17 at [0.25 * w * a, h, 0.25 * w * b] }
+        } }
+        for i in [2, n - 3] { for a in list(-1, 1) {
+            y = h * i / n
+            z = h * (i + 1) / n
+            tube { radius 0.08 at [-w / 2, y, w / 2 * a]  radius 0.08 at [w / 2, z, w / 2 * a] }
+            tube { radius 0.08 at [w / 2 * a, y, w / 2]  radius 0.08 at [w / 2 * a, z, -w / 2] }
+        } }
+    }
+}
+// A guy derrick on a floor at y = 0: its mast, a boom out at `turn` and raised `lift` degrees, its guys, and what
+// it is lifting, `drop` feet below the boom's end.
+primitive EsbDerrick(turn, lift, drop, load) -> group {
+    ex = 62 * cos(0.0174533 * lift)
+    ey = 3 + 62 * sin(0.0174533 * lift)
+    return group {
+        group {
+            object EsbLatticePole(74, 1.5)
+            group { object EsbLatticePole(62, 1.3)  rotate Z lift - 90  translate Y 3 }
+            cylinder { min Y 73.4  max Y 74.6  scale [1.7, 1, 1.7] }
+            cylinder { min Y 0  max Y 1.2  scale [2.6, 1, 2.6] }
+            material EsbRawSteel
+        }
+        group {
+            for i in [0, 5] { strand { width 0.16 at [0, 73.6 + 0.1 * i, 0]  width 0.16 at [ex, ey - 0.4 * i,
+                0.4 - 0.16 * i] } }
+            for k in list(-1, 1) { strand { width 0.13 at [ex + 0.2 * k, ey, 0]  width 0.13 at [ex + 0.2 * k,
+                ey - drop, 0] } }
+            for i in [0, 7] { strand { width 0.15 at [0, 74.2, 0]
+                width 0.15 at [52 * cos(0.0174533 * (45 * i + 20)), 1, 52 * sin(0.0174533 * (45 * i + 20))] } }
+            material EsbWire
+        }
+        group {
+            sphere { scale [0.9, 1.1, 0.9]  translate Y -0.6  material EsbWire }
+            if (load > 0) {
+                strand { width 0.12 at [0, -1.5, 0]  width 0.12 at [-9, -9, 0]  material EsbWire }
+                strand { width 0.12 at [0, -1.5, 0]  width 0.12 at [9, -9, 0]  material EsbWire }
+                object EsbBeam(-13, 13, 2.1) { translate Y -9  material EsbRawSteel }
+                object EsbBeam(-12, 12.5, 2.1) { rotate Y 3  translate [0, -9, 1.0]  material EsbRawSteel }
+            }
+            rotate Y 28  translate [ex, ey - drop, 0]
+        }
+        rotate Y turn
+    }
+}
+// A strip of the trim alone, before the stone is up to it: jambs, mullions and, to `glazed`, its windows.
+primitive EsbTrimStrip(u, w, n, f0, f1, glazed, seed) -> group {
+    step = w + 1.833
+    half = (n * step - 1.833) / 2
+    y0 = EsbFloor(f0) - 2
+    y1 = EsbFloor(f1 + 1) - 2 - 11 * random(seed, 4)
+    return group {
+        for f in [f0, glazed] { for i in [0, n) {
+            object EsbWindow(w) { material EsbGlass(f + 100 * i + 1000 * seed, 0)
+                scale [1, (EsbFloor(f + 1) - EsbFloor(f)) / 11.5, 1]
+                translate [u + (i - (n - 1) / 2) * step, EsbFloor(f), 0] } } }
+        object EsbJamb(u - half, -1, y0, y1)
+        object EsbJamb(u + half, 1, y0, y1)
+        if (n > 1) { for i in [1, n) { object EsbMullion(u - half - 0.917 + i * step, y0, y1 - 6) } }
+        material EsbSteel
+    }
+}
+// The tower's walls over the 30th floor: `what` 0 the finished strips to the floor `stone`, 1 the trim above them.
+primitive EsbRisingWalls(stone, what) -> group {
+    return group {
+        for a in [0, 1] { group {
+            group {
+                for s in list(-1, 1) {
+                    for i in [0, 2] {
+                        u = s * item(list(38.8, 59.3, 80), i)
+                        n = item(list(2, 3, 2), i)
+                        if (what == 0) { object EsbStrip(u, 4.42, n, 25, stone, 40 + 10 * a + i + 3 * s, 0, 0) }
+                        else { object EsbTrimStrip(u, 4.42, n, stone + 1, stone + 6, stone + 3, 70 + 10 * a + i +
+                            3 * s) }
+                    }
+                }
+                translate Z -66.6
+            }
+            group {
+                for u in list(-1, 0, 1) {
+                    if (what == 0) { object EsbStrip(18.6 * u, 4.42, 2, 30, stone, 90 + 10 * a + u, 0, 0) }
+                    else { object EsbTrimStrip(18.6 * u, 4.42, 2, stone + 1, stone + 6, stone + 2, 110 + 10 * a +
+                        u) }
+                }
+                translate Z -48.2
+            }
+            group {
+                for i in [-3, 3] {
+                    if (what == 0) {
+                        object EsbStrip(18.13 * i, abs(i) < 2 ? 4.92 : 4.42, 2, 30, stone, 130 + 10 * a + i, 0,
+                            0) }
+                    else { object EsbTrimStrip(18.13 * i, abs(i) < 2 ? 4.92 : 4.42, 2, stone + 1, stone + 5,
+                        stone + 2,
+                        150 + 10 * a + i) }
+                }
+                translate Z -92.4  rotate Y -90
+            }
+            rotate Y 180 * a
+        } }
+    }
+}
+// A platform of planks hung round the tower at y = 0, guarded with boards, to catch what falls.
+primitive EsbCatchAll(out) -> group {
+    return group {
+        for s in list(-1, 1) {
+            object EsbBox(-92.4 - out, 92.4 + out, -0.25, 0, min(66.6 * s, (66.6 + out) * s), max(66.6 * s,
+                (66.6 + out) * s)) {
+                material EsbPlank }
+            object EsbBox(-66.6 - out, 66.6 + out, -0.25, 0, -out, 0) { rotate Y 90 * s  translate X 92.4 * -s
+                material EsbPlank }
+            for i in [0, 23] { object EsbBox(-4, 3.8, 0, 4.2 + 1.4 * random(i, s, 3), -0.1, 0.1) { rotate X -14 * s
+                translate [-94 + 8.2 * i, 0, (66.6 + out) * s]  material EsbPlank } }
+            for i in [0, 17] { object EsbBox(-4, 3.8, 0, 4.2 + 1.4 * random(i, s, 4), -0.1, 0.1) { rotate X -14
+                translate [-70 + 8.2 * i, 0, 66.6 * 0 - out]  rotate Y 90 * s  translate X 92.4 * -s
+                    material EsbPlank } }
+            for i in [0, 9] { tube { radius 0.16 at [-90 + 20 * i, -0.3, (66.6 + out) * s]
+                radius 0.16 at [-90 + 20 * i, -out * 0.9, 66.6 * s]  material EsbRawSteel } }
+        }
+    }
+}
+
+// The Empire State Building in the late summer of 1930: its stone up to the floor `stone` (30 to 70), its steel to
+// the floor `steel` (up to 71), in meters.
+primitive EmpireStateRising(stone = 48, steel = 66) -> group {
+    top = EsbFloor(stone + 1) - 2
+    return group {
+        // What is finished.
+        group {
+            object EsbMass(-153.8, 153.8, -67, 67, 60, EsbFloor(21))
+            for x in list(-81.75, 81.75) { for z in list(-1, 1) {
+                object EsbMass(x - 35.45, x + 35.45, min(41 * z, 82.4 * z), max(41 * z, 82.4 * z), 60,
+                    EsbFloor(25)) } }
+            object EsbMass(-46.3, 46.3, -67.4, 67.4, 60, EsbFloor(30), 0)
+            object EsbMass(-115, 115, -48.5, 48.5, 200, EsbFloor(30))
+            for s in list(-1, 1) {
+                object EsbMass(min(27.7 * s, 92.4 * s), max(27.7 * s, 92.4 * s), -66.6, 66.6, 200, top, 0) }
+            object EsbMass(-73, 73, -48.2, 48.2, 200, top, 0)
+            // Its last course goes up unevenly.
+            for i in [0, 40] { for s in list(-1, 1) {
+                h = 9 * random(i, s, 8)
+                u = -92.4 + 184.8 * i / 41
+                if (abs(u + 2.2) > 30) { object EsbBlock(u, u + 4.5, top - 1, top + h, min(65.1 * s, 66.6 * s),
+                    max(65.1 * s,
+                    66.6 * s)) }
+            } }
+            for i in [0, 28] { for s in list(-1, 1) {
+                u = -66.6 + 133.2 * i / 29
+                object EsbBlock(min(90.9 * s, 92.4 * s), max(90.9 * s, 92.4 * s), top - 1, top + 9 * random(i, s,
+                    9), u, u + 4.6)
+            } }
+            material EsbStone
+        }
+        object EsbRisingWalls(stone, 0)
+        object EsbRisingWalls(stone, 1)
+        // The frame.
+        for f in [stone, steel] { object EsbFloorSteel() { translate Y EsbFloor(f) } }
+        for i in [0, floor((steel - stone) / 2)] {
+            f = min(stone + 2 * i, steel)
+            object EsbColumns(EsbFloor(f) + 1.5, min(EsbFloor(f + 2) + 1.5, EsbFloor(steel) + 15),
+                1.9 - 0.02 * i) }
+        for f in [stone, steel - 1] { object EsbKnees(EsbFloor(f + 1) - EsbFloor(f)) { translate Y EsbFloor(f) } }
+        // The floors: cinder concrete to nine below the top, then planks where men are at work.
+        for f in [stone, steel - 7] {
+            y = EsbFloor(f)
+            group { object EsbBox(-91, 91, y - 0.3, y + 0.15, -46.5, 46.5)
+                for s in list(-1, 1) { for c in list(-1, 1) { object EsbBox(min(28 * s, 91 * s), max(28 * s,
+                    91 * s), y - 0.3,
+                    y + 0.15, min(46 * c, 65.5 * c), max(46 * c, 65.5 * c)) } }
+                material EsbCinder } }
+        for f in [steel - 6, steel] { for i in [0, 27] {
+            if (random(f, i, 1) < (f == steel - 1 ? 0.8 : 0.32)) {
+                object EsbBox(-8.6, 8.6, 0, 0.28, -4.4, 4.4) {
+                    material EsbPlank
+                    translate [-81 + 18 * mod(i, 10), EsbFloor(f), item(list(-37, 18, 37), mod(floor(i / 10),
+                        3)) + 6 * random(f, i, 2)]
+                } } } }
+        object EsbCatchAll(9) { translate Y EsbFloor(stone + 7) }
+        // The derricks, two at work.
+        object EsbDerrick(-38, 58, 42, 1) { translate [59.6, EsbFloor(steel) + 1, -36.7] }
+        object EsbDerrick(200, 66, 26, 0) { translate [-59.6, EsbFloor(steel) + 1, -36.7] }
+        object EsbDerrick(35, 70, 38, 0) { translate [59.6, EsbFloor(steel) + 1, 36.7] }
+        object EsbDerrick(118, 52, 30, 1) { translate [-59.6, EsbFloor(steel) + 1, 36.7] }
+        scale 0.3048
+    }
+}
+
+// -- People of 1931 ----------------------------------------------------------------------------------------------
+//
+// A coat over a body, X across, Y up from the hips, Z ahead: `flare` widens its skirts, `waist` draws it in.
+function NyRod(x, y, z, ax, ay, bx, by, ra, rb, k) -> number {
+    return exp(-(sqrt((x - ax - (bx - ax) * NyRodT(x, y, ax, ay, bx - ax, by - ay))² +
+        (y - ay - (by - ay) * NyRodT(x, y, ax, ay, bx - ax, by - ay))² + z²) -
+        ra - (rb - ra) * NyRodT(x, y, ax, ay, bx - ax, by - ay)) / k) }
+function NyRodT(x, y, ax, ay, ux, uy) -> number {
+    return clamp(((x - ax) * ux + (y - ay) * uy) / (ux² + uy²), 0, 1) }
+function NyEgg(x, y, z, b, ra, rb, rc, k) -> number {
+    return exp(-(sqrt((x / ra)² + ((y - b) / rb)² + (z / rc)²) - 1) * min(ra, rc) / k) }
+function NyCoat(x, y, z, wide, waist, flare, long, fore) -> number {
+    return max(max(-0.035 * log(
+        NyRod(abs(x), y, z + 0.012, 0, 0.455, wide - 0.045, 0.440, 0.070, 0.062, 0.035) +
+        NyEgg(x, y, z, 0.30, wide * 0.93, 0.24, 0.128, 0.035) +
+        NyEgg(x, y, z, 0.12, wide * waist, 0.26, 0.118 * waist, 0.035) +
+        NyRod(x, y, (0.86 - fore) * z, 0, 0.02, 0, -long, wide * 0.90, wide * 0.84 + flare, 0.035)) +
+        0.010 * clamp(-4 * y + 0.4, 0, 1) * sin(7 * atan2(z, x) + 3 * noise(4 * x, 2 * y, 4 * z)),
+        -y - long), y - 0.545) }
+function NyCloth(v) -> color {
+    return item(list([0.055, 0.060, 0.080], [0.105, 0.100, 0.095], [0.175, 0.140, 0.100], [0.060, 0.050, 0.045],
+        [0.240, 0.225, 0.200], [0.085, 0.100, 0.120], [0.42, 0.37, 0.29]), floor(6.99 * random(v, 41))) }
+function NyDressColor(v) -> color {
+    return item(list([0.10, 0.12, 0.22], [0.30, 0.07, 0.08], [0.46, 0.40, 0.32], [0.09, 0.17, 0.13],
+        [0.05, 0.05, 0.055], [0.56, 0.52, 0.46], [0.34, 0.24, 0.30]), floor(6.99 * random(v, 42))) }
+
+// A suit or a coat buttoned over a shirt and a tie: the wedge of white under the chin, and the dark strip in it.
+primitive NySuiting(c, tie) -> material {
+    return material {
+        pigment linear X gradient {
+            warp { X { 0.99 * (clamp((0.050 * (y - 0.26) / 0.20 - abs(x)) * 900, 0, 1) * clamp(z * 60, 0,
+                1) * (0.5 +
+                    0.5 * clamp((0.006 + 0.012 * (0.52 - y) / 0.2 - abs(x)) * 900, 0, 1))) } Y { 0 } Z { 0 } }
+            [0, c, 0.45, c, 0.46, [0.80, 0.79, 0.76], 0.75, [0.80, 0.79, 0.76], 0.80, tie, 1, tie]
+        }
+        specular 0.03  shininess 8
+    }
+}
+// A hat, its brim's middle at the origin and facing +Z: 0 a felt with a dented crown, 1 a straw boater, 2 a flat
+// cap, 3 a woman's cloche.
+primitive NyHat(kind, c) -> group {
+    band = kind == 1 ? color [0.05, 0.06, 0.12] : c * 0.4
+    return group {
+        if (kind == 0) {
+            sdf {
+                function { 0.7 * min(max(sqrt((x / 0.88)² + (0.9 * z)²) - 0.098 + 0.10 * y, max(-y, y - 0.115 +
+                        0.030 * exp(-(x / 0.022)²) + 0.9 * max(0, -0.04 - z) * 0.3)),
+                    max(sqrt((x / 0.90)² + z²) - 0.150, abs(y - 0.9 * (abs(x) / 0.14)² * 0.022 +
+                        0.05 * z) - 0.003)) }
+                accuracy 0.0004  bounded by [-0.17, -0.03, -0.17], [0.17, 0.13, 0.17]
+                material PthPlain(c)
+            }
+            cylinder { min Y 0.004  max Y 0.032  open  scale [0.0885, 1, 0.1105]  material PthPlain(band) }
+        } else if (kind == 1) {
+            cylinder { min Y 0  max Y 0.075  scale [0.088, 1, 0.105]  material PthPlain(c) }
+            cylinder { min Y -0.004  max Y 0.004  scale [0.150, 1, 0.168]  material PthPlain(c) }
+            cylinder { min Y 0.004  max Y 0.040  open  scale [0.0895, 1, 0.1065]  material PthPlain(band) }
+        } else if (kind == 2) {
+            sphere { scale [0.118, 0.048, 0.138]  rotate X 8  translate [0, 0.030, 0.006]  material PthPlain(c) }
+            sphere { scale [0.080, 0.012, 0.070]  rotate X 14  translate [0, 0.004, 0.105]  material PthPlain(c) }
+        } else {
+            lathe {
+                path {
+                    move to 0, 0.105  curve 0.06, 0.105, 0.098, 0.075 to 0.102, 0.02
+                    curve 0.104, -0.01, 0.108, -0.03 to 0.128, -0.052  line to 0.122, -0.052
+                    curve 0.10, -0.03, 0.098, -0.01 to 0.096, 0.02  curve 0.09, 0.07, 0.05, 0.098 to 0, 0.098
+                }
+                scale [0.94, 1, 1.08]  material PthPlain(c)
+            }
+            cylinder { min Y -0.006  max Y 0.022  open  scale [0.100, 1, 0.115]  material PthPlain(band) }
+        }
+    }
+}
+
+// Someone on the sidewalk in 1931, about 1.7 m tall and facing +Z: standing, walking (`does` 1), or with the head
+// back to look up (2).  `v` says who.
+primitive NewYorker(v, does = 0) -> group {
+    a = random(v, 11)
+    b = random(v, 12)
+    woman = a < 0.38
+    step = does == 1 ? 0.18 + 0.07 * b : 0.03
+    size = (woman ? 0.94 : 1) * (0.96 + 0.08 * random(v, 13))
+    w = woman ? 0.165 : 0.200
+    P = vector [0, 0.925 - step² * 0.9, 0]
+    hipR = P + vector [woman ? 0.070 : 0.085, 0, 0]
+    hipL = P - vector [woman ? 0.070 : 0.085, 0, 0]
+    ankR = PthReach(hipR, vector [woman ? 0.06 : 0.09, 0.085, step], 0.855)
+    ankL = PthReach(hipL, vector [woman ? -0.06 : -0.09, 0.085 + 0.25 * step, -1.35 * step], 0.855)
+    kr = PthBend(hipR, ankR, 0.435, 0.42, vector [0.1, 0, 1])
+    kl = PthBend(hipL, ankL, 0.435, 0.42, vector [-0.1, 0, 1])
+    sr = P + vector [w, 0.425, -0.01]
+    sl = P + vector [-w, 0.425, -0.01]
+    wr = PthReach(sr, vector [w + 0.035, 0.84 + 0.05 * b, 0.05 - 0.8 * step], 0.53)
+    wl = PthReach(sl, vector [-w - 0.035, 0.84 + 0.10 * a, 0.04 + step], 0.53)
+    er = PthBend(sr, wr, 0.285, 0.255, vector [0.12, -0.1, -1])
+    el = PthBend(sl, wl, 0.285, 0.255, vector [-0.12, -0.1, -1])
+    tone = random(v, 14) < 0.7 ? 6 : random(v, 14) < 0.88 ? 4 : 5
+    c = woman ? NyDressColor(v) : NyCloth(v)
+    tie = item(list([0.30, 0.05, 0.06], [0.05, 0.08, 0.20], [0.10, 0.10, 0.10], [0.28, 0.22, 0.08]),
+        floor(3.99 * random(v, 16)))
+    hat = woman ? 3 : random(v, 17) < 0.52 ? 0 : random(v, 17) < 0.85 ? 1 : 2
+    felt = woman ? NyDressColor(v + 7) : hat == 1 ? color [0.72, 0.62, 0.42] : NyCloth(v + 3)
+    tilt = does == 2 ? 38 : 0
+    return group {
+        // The coat, and its sleeves.
+        if (woman) {
+            sdf {
+                function { NyCoat(x, y, z, 0.168, 0.82, 0.065, 0.50, 2.0 * (step - 0.03)) * 0.6 }
+                accuracy 0.0005  bounded by [-0.26, -0.505, -0.42], [0.26, 0.55, 0.42]
+                translate P  material PthPlain(c)
+            }
+        } else {
+            sdf {
+                function { NyCoat(x, y, z, 0.200, 0.86, 0.0, 0.19, 0) * 0.6 }
+                accuracy 0.0005  bounded by [-0.27, -0.195, -0.24], [0.27, 0.55, 0.24]
+                translate P  material NySuiting(c, tie)
+            }
+        }
+        group {
+            object PthLimb(sr, (sr + er) / 2, er, wr * 0.93 + er * 0.07, 0.074, 0.062, 0.055, 0.043)
+            object PthLimb(sl, (sl + el) / 2, el, wl * 0.93 + el * 0.07, 0.074, 0.062, 0.055, 0.043)
+            material PthPlain(c)
+        }
+        // Trousers with a turn-up, or stockings.
+        group {
+            object PthLimb(hipR, (hipR + kr) / 2, kr, ankR + vector [0, 0.03, 0], woman ? 0.085 : 0.100,
+                woman ? 0.072 : 0.092,
+                woman ? 0.054 : 0.077, woman ? 0.038 : 0.076)
+            object PthLimb(hipL, (hipL + kl) / 2, kl, ankL + vector [0, 0.03, 0], woman ? 0.085 : 0.100,
+                woman ? 0.072 : 0.092,
+                woman ? 0.054 : 0.077, woman ? 0.038 : 0.076)
+            material PthPlain(woman ? color [0.44, 0.33, 0.25] : c * 0.95)
+        }
+        group {
+            object PthHand(wr, wr - er, vector [0.6, 0, 0.6], 1, 0.45, 1)
+            object PthHand(wl, wl - el, vector [-0.6, 0, 0.6], -1, 0.45, 1)
+            object PthLimb(P + vector [0, 0.48, 0], P + vector [0, 0.52, 0.004], P + vector [0, 0.56, 0.008],
+                P + vector [0, 0.60, 0.012], 0.052, 0.050, 0.048, 0.047)
+            material PthLivingSkin(tone)
+        }
+        for k in [0, 1] {
+            foot = k == 0 ? ankR : ankL
+            object PthLimb(foot + vector [0, -0.045, -0.05], foot + vector [0, -0.045, 0.02],
+                foot + vector [0, -0.050, 0.09], foot + vector [0, -0.055, 0.160], 0.038, 0.042, 0.037, 0.026) {
+                material { pigment random(v, 18) < 0.6 ? color [0.025, 0.02, 0.02] : color [0.11, 0.05, 0.025]
+                    specular 0.3  shininess 40 } }
+        }
+        group {
+            object PthHead([0, 0, 0], [0.7 * (b - 0.5), 0, 1], [0, 1, 0], woman ? 2 : 1, 0, tone, v)
+            object NyHat(hat, felt) { rotate X -4  rotate Y 35 * (b - 0.5)  translate [0, 0.182, 0.004] }
+            rotate X -tilt
+            translate P + vector [0.004, 0.575, 0.006]
+        }
+        if (!woman && random(v, 19) < 0.3) {
+            // A newspaper under the arm.
+            object EsbBox(-0.03, 0.03, -0.15, 0.17, -0.10, 0.10) { rotate X 70  translate sl * 0.45 + el * 0.55 +
+                vector [0.075, -0.03, 0.05]  material { pigment [0.62, 0.60, 0.55]  specular 0 } }
+        }
+        if (woman && random(v, 19) < 0.7) {
+            object EsbBox(-0.02, 0.02, -0.16, -0.02, -0.12, 0.12) { translate wl + vector [0, -0.07, 0]
+                material PthPlain(color [0.06, 0.045, 0.04]) }
+        }
+        scale size
+    }
+}
+
+// An ironworker of 1930 in a cap, shirtsleeves and dungarees, facing +Z: standing (`does` 0), walking (1), sitting
+// on an edge with his legs hanging, his seat at y = 0 (2), hauling on a line (3), or signaling, an arm up (4).
+primitive Ironworker(v, does = 0) -> group {
+    a = random(v, 21)
+    b = random(v, 22)
+    step = does == 1 ? 0.20 : does == 3 ? 0.17 : 0.03
+    lean = does == 3 ? 0.20 : does == 2 ? 0.05 : 0.01
+    P = vector [0, does == 2 ? 0.10 : 0.925 - step² * 0.9, 0]
+    hipR = P + vector [0.085, 0, 0]
+    hipL = P - vector [0.085, 0, 0]
+    ankR = does == 2 ? vector [0.10, -0.42, 0.44] : PthReach(hipR, vector [0.11, 0.085, step], 0.855)
+    ankL = does == 2 ? vector [-0.11, -0.44 + 0.05 * a, 0.40] : PthReach(hipL, vector [-0.11, 0.085 + 0.25 * step,
+        -1.35 * step], 0.855)
+    kr = PthBend(hipR, ankR, 0.435, 0.42, vector [0.1, does == 2 ? 1 : 0, 1])
+    kl = PthBend(hipL, ankL, 0.435, 0.42, vector [-0.1, does == 2 ? 1 : 0, 1])
+    N = P + vector [0, 0.52, lean]
+    sr = N + vector [0.195, -0.085, -0.01]
+    sl = N + vector [-0.195, -0.085, -0.01]
+    wr = PthReach(sr, does == 4 ? N + vector [0.30, 0.60, 0.05] : does == 3 ? N + vector [0.05, -0.12,
+        0.50] : does == 2 ?
+        P + vector [0.22, 0.10, 0.28] : vector [0.27, 0.86, 0.05 - 0.8 * step], 0.53)
+    wl = PthReach(sl, does == 3 ? N + vector [-0.05, -0.22, 0.40] : does == 2 ? P + vector [-0.25, 0.02, 0.06] :
+        vector [-0.26, 0.90, 0.05 + step], 0.53)
+    er = PthBend(sr, wr, 0.285, 0.255, vector [0.5, -0.4, -1])
+    el = PthBend(sl, wl, 0.285, 0.255, vector [-0.5, -0.4, -1])
+    shirt = color item(list([0.55, 0.53, 0.48], [0.22, 0.28, 0.36], [0.62, 0.60, 0.56], [0.30, 0.24, 0.18]),
+        floor(3.99 * a))
+    denim = color item(list([0.055, 0.075, 0.125], [0.09, 0.085, 0.08], [0.14, 0.12, 0.09]), floor(2.99 * b))
+    return group {
+        group {
+            object PthLimb(P + vector [0, 0.05, 0], P + vector [0, 0.20, lean * 0.3], P + vector [0, 0.34,
+                lean * 0.6],
+                P + vector [0, 0.44, lean * 0.85], 0.150, 0.150, 0.172, 0.135)
+            object PthLimb(sr, (sr + er) / 2, er, er * 0.7 + wr * 0.3, 0.072, 0.060, 0.056, 0.055)
+            object PthLimb(sl, (sl + el) / 2, el, el * 0.7 + wl * 0.3, 0.072, 0.060, 0.056, 0.055)
+            material PthPlain(shirt)
+        }
+        group {
+            object PthLimb(hipR, (hipR + kr) / 2, kr, ankR + vector [0, 0.03, 0], 0.112, 0.092, 0.084, 0.080)
+            object PthLimb(hipL, (hipL + kl) / 2, kl, ankL + vector [0, 0.03, 0], 0.112, 0.092, 0.084, 0.080)
+            object PthLimb(P - vector [0.05, 0, 0], P, P + vector [0.05, 0, 0], P + vector [0.06, 0.05, 0], 0.13,
+                0.135,
+                0.13, 0.12)
+            // The bib and its straps.
+            object PthLimb(P + vector [0, 0.12, 0.055], P + vector [0, 0.20, 0.065 + lean * 0.3],
+                P + vector [0, 0.28, 0.068 + lean * 0.5], P + vector [0, 0.34, 0.066 + lean * 0.6], 0.12, 0.118,
+                    0.118, 0.10)
+            material PthPlain(denim)
+        }
+        group {
+            object PthLimb(er * 0.7 + wr * 0.3, er * 0.5 + wr * 0.5, er * 0.3 + wr * 0.7, wr, 0.044, 0.042,
+                0.037, 0.030)
+            object PthLimb(el * 0.7 + wl * 0.3, el * 0.5 + wl * 0.5, el * 0.3 + wl * 0.7, wl, 0.044, 0.042,
+                0.037, 0.030)
+            object PthHand(wr, wr - er, vector [0.6, 0, 0.6], 1, 0.7, 1)
+            object PthHand(wl, wl - el, vector [-0.6, 0, 0.6], -1, 0.7, 1)
+            object PthLimb(N - vector [0, 0.04, 0.0], N, N + vector [0, 0.04, 0.006], N + vector [0, 0.08,
+                0.012], 0.052,
+                0.050, 0.048, 0.047)
+            material PthLivingSkin(4 + floor(2.5 * a))
+        }
+        for k in [0, 1] {
+            foot = k == 0 ? ankR : ankL
+            object PthLimb(foot + vector [0, -0.045, -0.05], foot + vector [0, -0.045, 0.02], foot + vector [0,
+                -0.050, 0.09],
+                foot + vector [0, -0.055, 0.160], 0.040, 0.044, 0.040, 0.030) {
+                material { pigment [0.10, 0.055, 0.03]  specular 0.1  shininess 20 } }
+        }
+        group {
+            object PthHead([0, 0, 0], [0.7 * (b - 0.5), does == 4 ? 0.35 : -0.15, 1], [0, 1, 0], 1, 0, 4, v)
+            object NyHat(2, color item(list([0.10, 0.09, 0.08], [0.24, 0.20, 0.14], [0.08, 0.10, 0.13]),
+                floor(2.99 * random(v, 23)))) {
+                rotate X -4  rotate Y 35 * (b - 0.5)  translate [0, 0.182, 0.004] }
+            translate N + vector [0.004, 0.055, 0.014]
+        }
+    }
+}
+
+// -- Motor cars of 1930 ------------------------------------------------------------------------------------------
+//
+// Meters, standing on y = 0 and driving along +X, the middle of the wheelbase at the origin.
+NyChrome = material { metal 'chromium'  roughness 0.08 }
+NyRubber = material { pigment [0.03, 0.03, 0.032]  specular 0.05 }
+NyCarGlass = material { pigment [0.02, 0.025, 0.03]  specular 0  fresnel reflective 0.08 }
+NyLeather = material { pigment [0.035, 0.033, 0.03]  specular 0.08  shininess 12 }
+primitive NyEnamel(c) -> material { return material { pigment c  specular 0  fresnel reflective 0.05 } }
+
+// A wheel in artillery style, its middle at the origin and its axle along Z.
+primitive NyWoodWheel(c) -> group {
+    return group {
+        torus { radii 0.327, 0.065  rotate X 90  material NyRubber }
+        torus { radii 0.252, 0.022  rotate X 90  material NyEnamel(c) }
+        for i in [0, 11] {
+            cylinder { min Y 0.06  max Y 0.25  scale [0.019, 1, 0.024]  rotate Z 30 * i  material NyEnamel(c) } }
+        cylinder { min Y -0.075  max Y 0.075  scale [0.075, 1, 0.075]  rotate X 90  material NyChrome }
+        cylinder { min Y -0.02  max Y 0.02  scale [0.15, 1, 0.15]  rotate X 90  material NyEnamel(c) }
+    }
+}
+// A fender from the running board up over a wheel and down again, the wheel's middle at the origin.
+primitive NyFender(front, c) -> extrusion {
+    return extrusion {
+        path {
+            move to -0.62, -0.10  line to -0.56, -0.13
+            curve -0.50, 0.20, -0.30, 0.43 to 0.02, 0.43  curve 0.30, 0.43, 0.42, 0.24 to 0.47, -0.02
+            line to 0.52, -0.02  curve 0.47, 0.30, 0.33, 0.48 to 0.02, 0.48  curve -0.34, 0.48, -0.52,
+                0.22 to -0.62, -0.10
+            close
+        }
+        min Y -0.16  max Y 0.16  rotate X -90  scale [front, 1, 1]  material NyEnamel(c)
+    }
+}
+// A closed car: `body` its paint, `trim` its fenders, `taxi` 1 with the checkers and lamps of a cab.
+primitive SedanOf1931(body, trim, taxi = 0) -> group {
+    return group {
+        // The body, drawn from the side; its windows are cut out of it.
+        difference {
+            intersection {
+            extrusion {
+                path {
+                    move to -0.71, 0.4  line to 0.71, 0.4  line to 0.71, 1.12  line to 0.67, 1.70
+                    curve 0.66, 1.81, 0.60, 1.85 to 0.44, 1.85  line to -0.44, 1.85
+                    curve -0.60, 1.85, -0.66, 1.81 to -0.67, 1.70  line to -0.71, 1.12  close
+                }
+                min Y -2  max Y 2  rotate X -90  rotate Y 90
+            }
+            extrusion {
+                path {
+                    move to -1.72, 0.52  line to 0.72, 0.52  line to 0.72, 1.12  line to 0.60, 1.74
+                    curve 0.58, 1.82, 0.50, 1.84 to 0.40, 1.845  line to -1.30, 1.845
+                    curve -1.58, 1.84, -1.68, 1.76 to -1.72, 1.50  curve -1.78, 1.10, -1.80, 0.80 to -1.72, 0.52
+                        close
+                }
+                min Y -0.8  max Y 0.8  rotate X -90
+            }
+            }
+            group { for i in [0, 2] {
+                extrusion {
+                    path { move to -0.26, 0  line to 0.26, 0  line to 0.26, 0.42  line to -0.26, 0.42  close }
+                    min Y -1  max Y 1  rotate X -90  translate [item(list(-1.28, -0.58, 0.12), i), 1.24, 0]
+                }
+            } }
+            extrusion { path { move to -0.56, 0  line to 0.56, 0  line to 0.56, 0.44  line to -0.56, 0.44  close }
+                min Y -0.2  max Y 0.2  rotate X -90  rotate Y 90  rotate Z 11  translate [0.70, 1.22, 0] }
+            extrusion { path { move to -0.32, 0  line to 0.32, 0  line to 0.32, 0.26  line to -0.32, 0.26  close }
+                min Y -0.2  max Y 0.2  rotate X -90  rotate Y 90  translate [-1.75, 1.36, 0] }
+            material NyEnamel(body)
+        }
+        object EsbBox(-1.66, 0.52, 1.1, 1.72, -0.61, 0.61) { material NyCarGlass }
+        // A visor over the windshield, the roof's fabric, and a molding along the belt.
+        object EsbBox(0.55, 0.78, 1.72, 1.745, -0.62, 0.62) { rotate Z -10  translate [-0.28, 0.16, 0]
+            material NyEnamel(trim) }
+        object EsbBox(-1.36, 0.36, 1.84, 1.856, -0.56, 0.56) { material NyLeather }
+        for s in list(-1, 1) {
+            object EsbBox(-1.76, 0.72, 1.11, 1.145, 0.715 * s - 0.015, 0.715 * s + 0.015) {
+                material NyEnamel(trim) }
+            for x in list(-0.95, -0.23, 0.47) {
+                object EsbBox(x - 0.006, x + 0.006, 0.54, 1.72, 0.712 * s - 0.004, 0.712 * s + 0.004) {
+                    material NyRubber }
+                object EsbBox(x - 0.16, x - 0.04, 1.0, 1.02, 0.735 * s - 0.015, 0.735 * s + 0.015) {
+                    material NyChrome }
+            }
+            if (taxi > 0) {
+                for i in [0, 47] {
+                    object EsbBox(-1.72 + 0.05 * i, -1.67 + 0.05 * i, 1.0 + 0.045 * mod(i, 2), 1.045 +
+                        0.045 * mod(i, 2),
+                        0.712 * s - 0.004, 0.712 * s + 0.004) { material PthPlain([0.02, 0.02, 0.02]) } }
+            }
+        }
+        // The hood, narrowing to the radiator, with its louvers.
+        extrusion {
+            path { move to 0.70, -0.52  line to 1.72, -0.33  line to 1.72, 0.33  line to 0.70, 0.52  close }
+            min Y 0.56  max Y 1.06  material NyEnamel(body)
+        }
+        extrusion {
+            path { move to 0.70, -0.42  line to 1.71, -0.27  line to 1.71, 0.27  line to 0.70, 0.42  close }
+            min Y 1.0  max Y 1.13  material NyEnamel(body)
+        }
+        extrusion {
+            path { move to 0.70, -0.30  line to 1.71, -0.18  line to 1.71, 0.18  line to 0.70, 0.30  close }
+            min Y 1.0  max Y 1.175  material NyEnamel(body)
+        }
+        for s in list(-1, 1) { for i in [0, 13] {
+            object EsbBox(-0.012, 0.012, 0.68, 0.98, -0.01, 0.012) { rotate Y 12 * s
+                translate [0.88 + 0.052 * i, 0, s * (0.488 - 0.0098 * i)]  material NyEnamel(trim) } } }
+        // The radiator in its shell, its cap, and the lamps on their bar.
+        extrusion {
+            path { move to -0.33, 0.50  line to 0.33, 0.50  line to 0.35, 1.05  curve 0.35, 1.17, 0.22,
+                1.21 to 0, 1.21
+                curve -0.22, 1.21, -0.35, 1.17 to -0.35, 1.05  close
+                move to -0.27, 0.56  line to -0.29, 1.03  curve -0.29, 1.11, -0.18, 1.14 to 0, 1.14
+                curve 0.18, 1.14, 0.29, 1.11 to 0.29, 1.03  line to 0.27, 0.56  close }
+            min Y -0.06  max Y 0.06  rotate X -90  rotate Y 90  translate [1.76, 0, 0]  material NyChrome
+        }
+        object EsbBox(1.70, 1.785, 0.54, 1.15, -0.30, 0.30) {
+            material { pigment linear Z gradient { [0, [0.03, 0.03, 0.03], 0.5, [0.03, 0.03, 0.03], 0.5, [0.20,
+                0.20, 0.20],
+                1, [0.20, 0.20, 0.20]] scale 0.02 }  specular 0.2 } }
+        sphere { scale [0.035, 0.05, 0.035]  translate [1.75, 1.25, 0]  material NyChrome }
+        for s in list(-1, 1) {
+            sphere { scale [0.15, 0.125, 0.125]  translate [1.80, 0.93, 0.47 * s]  material NyChrome }
+            cylinder { min Y 0.0  max Y 0.02  scale [0.112, 1, 0.112]  rotate Z -90  translate [1.905, 0.93,
+                0.47 * s]
+                material { pigment [0.75, 0.74, 0.70]  specular 0  fresnel reflective 0.08 } }
+            // Fenders, running boards and wheels.
+            object NyFender(1, trim) { translate [1.42, 0.40, 0.70 * s] }
+            object NyFender(-1, trim) { translate [-1.42, 0.40, 0.70 * s] }
+            object EsbBox(-0.86, 0.86, 0.27, 0.31, 0.72 * s - 0.17, 0.72 * s + 0.17) { material NyLeather }
+            object EsbBox(-0.86, 0.86, 0.30, 0.56, 0.62 * s - 0.02, 0.62 * s + 0.02) { material NyEnamel(trim) }
+            for x in list(-1.42, 1.42) { object NyWoodWheel(taxi > 0 ? body : trim) { translate [x, 0.392,
+                0.72 * s] } }
+            for y in list(0.44, 0.52) {
+                cylinder { min Y -0.8  max Y 0.8  scale [0.022, 1, 0.022]  rotate X 90
+                    translate [s > 0 ? 2.04 : -2.16, y, 0]  material NyChrome } }
+        }
+        cylinder { min Y -0.62  max Y 0.62  scale [0.022, 1, 0.022]  rotate X 90  translate [1.74, 0.80, 0]
+            material NyChrome }
+        object EsbBox(-1.75, 1.72, 0.36, 0.60, -0.42, 0.42) { material NyRubber }
+        // The spare behind, and a trunk rack's worth of shadow.
+        object NyWoodWheel(trim) { rotate Y 90  translate [-1.93, 0.86, 0] }
+        if (taxi > 0) {
+            for s in list(-1, 1) { sphere { scale 0.045  translate [0.42, 1.87, 0.5 * s]
+                material { pigment [0.85, 0.72, 0.45]  specular 0.4 } } }
+            object EsbBox(0.30, 0.42, 1.86, 1.98, -0.24, 0.24) { material { pigment [0.80, 0.77, 0.68]
+                specular 0.2 } }
+        }
+    }
+}
+
+// -- Fifth Avenue in 1931 ----------------------------------------------------------------------------------------
+//
+// One of the Fifth Avenue Coach Company's double-deck buses, its upper deck open: meters, driving along +X.
+primitive FifthAvenueCoach(v) -> group {
+    green = color [0.045, 0.13, 0.06]
+    cream = color [0.70, 0.52, 0.16]
+    return group {
+        // The lower deck: panels below the belt, posts between the windows, and the floor of the deck above.
+        object EsbBox(-4.1, 3.0, 0.45, 1.25, -1.1, 1.1) { material NyEnamel(green) }
+        object EsbBox(-4.1, 3.0, 1.25, 1.32, -1.13, 1.13) { material NyEnamel(cream) }
+        object EsbBox(-4.0, 2.9, 1.3, 2.1, -1.04, 1.04) { material NyCarGlass }
+        object EsbBox(-4.1, 3.0, 2.08, 2.45, -1.12, 1.12) { material NyEnamel(cream) }
+        object EsbBox(-4.1, 3.6, 2.45, 2.52, -1.15, 1.15) { material NyEnamel(green) }
+        for s in list(-1, 1) { for i in [0, 7] {
+            object EsbBox(-4.1 + 0.99 * i, -4.0 + 0.99 * i, 1.3, 2.1, 1.09 * s - 0.03, 1.09 * s + 0.03) {
+                material NyEnamel(green) } } }
+        for s in list(-1, 0, 1) { object EsbBox(2.93, 3.02, 1.3, 2.1, s * 1.05 - 0.05, s * 1.05 + 0.05) {
+            material NyEnamel(green) } }
+        // The hood and radiator, and the driver's canopy.
+        extrusion { path { move to -0.50, 0.55  line to 0.50, 0.55  line to 0.46, 1.25
+                curve 0.44, 1.42, 0.30, 1.46 to 0, 1.46  curve -0.30, 1.46, -0.44, 1.42 to -0.46, 1.25  close }
+            min Y 3.0  max Y 4.25  rotate X -90  rotate Y 90  scale [1, 1, 1]  material NyEnamel(green) }
+        object EsbBox(4.24, 4.30, 0.62, 1.38, -0.38, 0.38) { material NyChrome }
+        object EsbBox(4.26, 4.31, 0.68, 1.30, -0.33, 0.33) { material NyRubber }
+        // The upper deck, open to the sky: its side, a rail over it, and those riding there.
+        for s in list(-1, 1) {
+            object EsbBox(-4.1, 3.4, 2.5, 3.15, 1.12 * s - 0.03, 1.12 * s + 0.03) { material NyEnamel(green) }
+            object EsbBox(-4.1, 3.4, 3.13, 3.2, 1.12 * s - 0.045, 1.12 * s + 0.045) { material NyEnamel(cream) }
+        }
+        object EsbBox(3.36, 3.42, 2.5, 3.3, -1.12, 1.12) { material NyEnamel(green) }
+        object EsbBox(-4.13, -4.07, 2.5, 3.15, -1.12, 0.2) { material NyEnamel(green) }
+        for i in [0, 7] { for s in list(-1, 1) {
+            object EsbBox(-3.3 + 0.82 * i, -3.22 + 0.82 * i, 2.5, 3.35, s * 0.62 - 0.40, s * 0.62 + 0.40) {
+                material NyLeather }
+            if (random(v, i, s + 5) < 0.75) {
+                object NewYorker(200 + 9 * i + s + 31 * v, 0) { rotate Y 90
+                    translate [-2.98 + 0.82 * i, 2.20, s * 0.62 + 0.15 * (random(v, i, s + 9) - 0.5)] }
+            }
+        } }
+        // The stair that climbs round the back.
+        for i in [0, 7] {
+            object EsbBox(-4.75, -4.12, 0.55 + 0.26 * i, 0.60 + 0.26 * i, -0.14, 0.14) {
+                rotate Y 0  translate [0, 0, 1.0 - 0.24 * i]  material NyLeather } }
+        for i in [0, 5] { cylinder { min Y 0.5 + 0.35 * i  max Y 1.6 + 0.35 * i  scale [0.02, 1, 0.02]
+            translate [-4.74, 0, 1.1 - 0.38 * i]  material NyEnamel(cream) } }
+        for s in list(-1, 1) {
+            object NyWoodWheel(cream) { scale 1.18  translate [3.55, 0.46, 0.92 * s] }
+            object NyWoodWheel(cream) { scale 1.18  translate [-2.3, 0.46, 0.98 * s] }
+            object NyFender(1, green) { scale 1.2  translate [3.55, 0.50, 0.92 * s] }
+            sphere { scale [0.13, 0.12, 0.12]  translate [4.2, 1.05, 0.68 * s]  material NyChrome }
+        }
+        object EsbBox(-3.9, 4.1, 0.40, 0.6, -0.6, 0.6) { material NyRubber }
+        object EsbBox(-1.6, 1.4, 2.12, 2.42, 1.11, 1.14) { material PthPlain([0.10, 0.03, 0.02]) }
+        object EsbBox(-1.6, 1.4, 2.12, 2.42, -1.14, -1.11) { material PthPlain([0.10, 0.03, 0.02]) }
+    }
+}
+
+// A twin lamp of Fifth Avenue, 7 m tall, its arms along X.
+primitive FifthAvenueLamp() -> group {
+    return group {
+        lathe {
+            path { move to 0, 0  line to 0.30, 0  line to 0.30, 0.18  curve 0.24, 0.30, 0.20, 0.6 to 0.19, 0.95
+                line to 0.22, 1.0  line to 0.13, 1.12  curve 0.10, 1.6, 0.085, 4 to 0.075, 5.9  line to 0.12, 5.98
+                line to 0.12, 6.1  line to 0.06, 6.2  curve 0.05, 6.5, 0.10, 6.6 to 0, 6.95 }
+        }
+        for s in list(-1, 1) {
+            tube { discontinuous  radius 0.030 at [0, 5.7, 0]  radius 0.030 at [0.25 * s, 6.20, 0]
+                radius 0.030 at [0.62 * s, 6.42, 0]  radius 0.028 at [0.88 * s, 6.34, 0]
+                    radius 0.028 at [0.95 * s, 6.15, 0] }
+            torus { radii 0.17, 0.016  rotate X 90  translate [0.34 * s, 5.95, 0] }
+            cylinder { min Y 5.98  max Y 6.16  scale [0.10, 1, 0.10]  translate X 0.95 * s }
+        }
+        material { pigment [0.07, 0.065, 0.045]  specular 0.25  shininess 20 }
+        for s in list(-1, 1) {
+            sphere { scale [0.17, 0.22, 0.17]  translate [0.95 * s, 5.80, 0]
+                material { pigment [0.82, 0.80, 0.74]  specular 0.4  shininess 60 } } }
+    }
+}
+// A signal of 1931: a bronze post 4.3 m tall, two lights a side, and Mercury over it.
+primitive FifthAvenueSignal() -> group {
+    return group {
+        object EsbBox(-0.24, 0.24, 0, 0.35, -0.24, 0.24)
+        object EsbBox(-0.15, 0.15, 0.35, 0.9, -0.15, 0.15)
+        extrusion { path { move to -0.10, -0.07  line to -0.07, -0.10  line to 0.07, -0.10  line to 0.10, -0.07
+            line to 0.10, 0.07  line to 0.07, 0.10  line to -0.07, 0.10  line to -0.10, 0.07 close }
+            min Y 0.9  max Y 2.9 }
+        object EsbBox(-0.19, 0.19, 2.9, 3.86, -0.19, 0.19)
+        object EsbBox(-0.23, 0.23, 3.86, 3.95, -0.23, 0.23)
+        object EsbBox(-0.12, 0.12, 3.95, 4.05, -0.12, 0.12)
+        // The god, on one foot, an arm up.
+        object PthLimb([0, 4.05, 0], [0.01, 4.16, 0], [0, 4.28, 0], [0, 4.38, 0.01], 0.014, 0.019, 0.032, 0.034)
+        object PthLimb([0, 4.26, 0], [-0.03, 4.18, 0.05], [-0.05, 4.15, 0.09], [-0.06, 4.10, 0.12], 0.022, 0.018,
+            0.012, 0.010)
+        object PthLimb([0, 4.38, 0], [0.05, 4.43, 0], [0.08, 4.49, 0], [0.09, 4.56, 0], 0.014, 0.012, 0.010, 0.008)
+        sphere { scale 0.026  translate [0, 4.445, 0] }
+        material { metal [0.34, 0.24, 0.13]  roughness 0.45 }
+        for a in [0, 3] { group {
+            cylinder { min Y 0.18  max Y 0.215  scale [0.085, 1, 0.085]  rotate X -90  translate Y 3.60
+                material { pigment [0.30, 0.02, 0.015]  specular 0.4 } }
+            cylinder { min Y 0.18  max Y 0.215  scale [0.085, 1, 0.085]  rotate X -90  translate Y 3.18
+                material { pigment [0.05, 0.55, 0.16]  specular 0.4  ambient 0.8 } }
+            rotate Y 90 * a
+        } }
+    }
+}
+NyPaving = material {
+    pigment layer {
+        linear X gradient {
+            warp { X { 0.99 * max(clamp(1 - abs(mod(x / 1.524, 1) - 0.5) * 210, 0, 1),
+                clamp(1 - abs(mod(z / 1.524, 1) - 0.5) * 210, 0, 1)) } Y { 0 } Z { 0 } }
+            [0, [0.1, 0.1, 0.1, 0], 0.4, [0.1, 0.1, 0.1, 0], 0.7, [0.13, 0.125, 0.12, 0.9],
+             1, [0.13, 0.125, 0.12, 0.9]]
+        },
+        bozo { turbulence { amplitude 0.6  octaves 4 }
+            [0, [0.34, 0.335, 0.32], 0.5, [0.42, 0.41, 0.39], 1, [0.48, 0.47, 0.44]]  scale 0.9 }
+    }
+    specular 0.05  shininess 10
+}
+NyAsphalt = material {
+    pigment bozo { turbulence { amplitude 0.7  octaves 5 }
+        [0, [0.075, 0.075, 0.078], 1, [0.125, 0.122, 0.118]]  scale [1.2, 1, 6] }
+    normal granite { depth 0.15  scale 0.05 }
+    specular 0.08  shininess 12
+}
+// The avenue before the building: 16.8 m of roadway and a walk either side.
+primitive FifthAvenue() -> group {
+    return group {
+        object EsbBox(61, 71.6, -0.6, 0, -140, 140) { material NyPaving }
+        object EsbBox(88.6, 100, -0.6, 0, -140, 140) { material NyPaving }
+        for x in list(71.6, 88.42) { object EsbBox(x, x + 0.18, -0.6, 0.012, -140, 140) {
+            material { pigment [0.33, 0.33, 0.33]  specular 0.05 } } }
+        object EsbBox(71.5, 88.6, -0.6, -0.16, -140, 140) { material NyAsphalt }
+    }
+}
+
+// The airship Los Angeles (ZR-3), the U.S. Navy's, as she flew in 1931: 658 feet 4 inches long and 90 feet 8
+// across,
+// in meters, her bow toward +X, port +Z, the origin her middle on her axis.  Her length and width are NavSource's;
+// her shape, cars and markings are taken from photographs, her facets counted as 24.
+LosRing = path {
+    move to 0.1305, 0.9914  line to 0.3827, 0.9239  line to 0.6088, 0.7934  line to 0.7934, 0.6088
+    line to 0.9239, 0.3827  line to 0.9914, 0.1305  line to 0.9914, -0.1305  line to 0.9239, -0.3827
+    line to 0.7934, -0.6088  line to 0.6088, -0.7934  line to 0.3827, -0.9239  line to 0.1305, -0.9914
+    line to -0.1305, -0.9914  line to -0.3827, -0.9239  line to -0.6088, -0.7934  line to -0.7934, -0.6088
+    line to -0.9239, -0.3827  line to -0.9914, -0.1305  line to -0.9914, 0.1305  line to -0.9239, 0.3827
+    line to -0.7934, 0.6088  line to -0.6088, 0.7934  line to -0.3827, 0.9239  line to -0.1305, 0.9914
+    close
+}
+LosCloth = material {
+    pigment linear X gradient { [0, [0.50, 0.505, 0.50], 0.5, [0.56, 0.56, 0.55], 1, [0.50, 0.505, 0.50]]
+        scale 10.2 }
+    specular 0.22  shininess 9
+}
+LosNavyBlue = color [0.012, 0.02, 0.075]
+LosNavyRed = color [0.42, 0.012, 0.02]
+LosDark = material { pigment [0.015, 0.017, 0.02]  specular 0  fresnel reflective 0.06 }
+LosBare = material { metal 'aluminum'  metallic 0.5  roughness 0.4  pigment [0.50, 0.50, 0.50] }
+// The Navy's star: white on blue, its middle red.
+LosStar = path {
+    move to 0, 1  line to 0.2245, 0.309  line to 0.9511, 0.309  line to 0.3633, -0.118  line to 0.5878, -0.809
+    line to 0, -0.382  line to -0.5878, -0.809  line to -0.3633, -0.118  line to -0.9511, 0.309
+    line to -0.2245, 0.309  close
+}
+LosDisc = path {
+    move to 1, 0  curve 1, 0.5523, 0.5523, 1 to 0, 1  curve -0.5523, 1, -1, 0.5523 to -1, 0
+    curve -1, -0.5523, -0.5523, -1 to 0, -1  curve 0.5523, -1, 1, -0.5523 to 1, 0  close
+}
+LosHull = material {
+    pigment [0.55, 0.553, 0.545]  specular 0.40  shininess 16
+    decal { path LosDisc  color LosNavyBlue  planar  min Y 0  max Y 30  scale [2.6, 1, 2.6]  rotate X -90
+        translate [-38.1, 1.0, 0] }
+    decal { path LosStar  color color [0.74, 0.74, 0.72]  planar  min Y 0  max Y 30  scale [2.55, 1, 2.55]
+        rotate X -90
+        translate [-38.1, 1.0, 0] }
+    decal { path LosDisc  color LosNavyRed  planar  min Y 0  max Y 30  scale [0.85, 1, 0.85]  rotate X -90
+        translate [-38.1, 1.0, 0] }
+    decal { path LosDisc  color LosNavyBlue  planar  min Y 0  max Y 30  scale [2.6, 1, 2.6]  rotate X -90
+        rotate Y 180
+        translate [-38.1, 1.0, 0] }
+    decal { path LosStar  color color [0.74, 0.74, 0.72]  planar  min Y 0  max Y 30  scale [2.55, 1, 2.55]
+        rotate X -90  rotate Y 180
+        translate [-38.1, 1.0, 0] }
+    decal { path LosDisc  color LosNavyRed  planar  min Y 0  max Y 30  scale [0.85, 1, 0.85]  rotate X -90
+        rotate Y 180
+        translate [-38.1, 1.0, 0] }
+    decal { path LosDisc  color LosNavyBlue  planar  min Y 0  max Y 30  scale [2.6, 1, 2.6]  rotate X 180
+        translate [83.3, 0, 0] }
+    decal { path LosStar  color color [0.74, 0.74, 0.72]  planar  min Y 0  max Y 30  scale [2.55, 1, 2.55]
+        rotate X 180
+        translate [83.3, 0, 0] }
+    decal { path LosDisc  color LosNavyRed  planar  min Y 0  max Y 30  scale [0.85, 1, 0.85]  rotate X 180
+        translate [83.3, 0, 0] }
+    decal { path { text { text 'U.S. NAVY'  font 'Arimo' bold  layout { horizontal position center } } }
+        color LosNavyBlue  planar  min Y 0  max Y 30  scale [4.6, 1, 4.6]  rotate X -90  translate [20.1, 1.2, 0] }
+    decal { path { text { text 'U.S. NAVY'  font 'Arimo' bold  layout { horizontal position center } } }
+        color LosNavyBlue  planar  min Y 0  max Y 30  scale [4.6, 1, 4.6]  rotate X -90  rotate Y 180
+            translate [20.1, 1.2, 0] }
+}
+// An engine's car, 5.6 m long, its nose toward +X and its propeller behind, `up` meters under the hull.
+primitive LosCar(up) -> group {
+    return group {
+        superellipsoid { east 0.9  north 0.8  scale [2.5, 1.05, 0.95]  material LosBare }
+        conic { min Y 0.15  max Y 1  rotate Z 90  scale [2.6, 0.95, 0.85]  translate X -0.75  material LosBare }
+        for s in list(-1, 1) { object EsbBox(-0.2, 0.75, 0.1, 0.55, 0.955 * s - 0.03, 0.955 * s + 0.03) {
+            material LosDark } }
+        object EsbBox(-3.45, -3.38, -1.7, 1.7, -0.11, 0.11) { rotate X 25  material { pigment [0.16, 0.09, 0.05]
+            specular 0.4 } }
+        sphere { scale [0.4, 0.2, 0.2]  translate X -3.45  material LosBare }
+        for s in list(-1, 1) {
+            tube { radius 0.09 at [1.4, 0.8, 0.3 * s]  radius 0.09 at [2.6, up, 0.9 * s]  material LosBare }
+            tube { radius 0.09 at [1.2, 0.8, 0.3 * s]  radius 0.09 at [0.2, up, 0.9 * s]  material LosBare }
+            tube { radius 0.09 at [-1.0, 0.8, 0.3 * s]  radius 0.09 at [-2.0, up, 0.9 * s]  material LosBare }
+        }
+        object EsbBox(0.1, 0.6, 0.9, up + 0.2, -0.22, 0.22) { material LosBare }
+    }
+}
+primitive LosAngelesAirship() -> group {
+    return group {
+        // The hull, its cover laced panel by panel.
+        group {
+            loft {
+                section { path LosRing  scale 0.691  translate Z 100.250 }
+                section { path LosRing  scale 2.764  translate Z 99.126 }
+                section { path LosRing  scale 5.252  translate Z 96.317 }
+                section { path LosRing  scale 7.739  translate Z 91.300 }
+                section { path LosRing  scale 9.881  translate Z 84.277 }
+                section { path LosRing  scale 11.747  translate Z 75.248 }
+                section { path LosRing  scale 12.991  translate Z 64.211 }
+                section { path LosRing  scale 13.613  translate Z 50.165 }
+                section { path LosRing  scale 13.820  translate Z 34.112 }
+                section { path LosRing  scale 13.820  translate Z -4.013 }
+                section { path LosRing  scale 13.475  translate Z -22.073 }
+                section { path LosRing  scale 12.438  translate Z -40.132 }
+                section { path LosRing  scale 10.641  translate Z -56.185 }
+                section { path LosRing  scale 8.154  translate Z -70.231 }
+                section { path LosRing  scale 5.390  translate Z -82.271 }
+                section { path LosRing  scale 2.488  translate Z -92.304 }
+                section { path LosRing  scale 0.691  translate Z -98.323 }
+                section { path LosRing  scale 0.111  translate Z -100.330 }
+                rotate Y 90
+            }
+            material LosHull
+        }
+        // Four fins, the upright pair's rudders striped.
+        for i in [0, 3] { group {
+            extrusion {
+                path { move to -55.18, 9.67  line to -60.20, 11.06  line to -67.22, 12.44  line to -77.25, 13.41
+                    line to -81.27, 13.41  line to -81.27, 2  line to -55.18, 2  close }
+                min Y -0.45  max Y 0.45  rotate X -90  material LosCloth
+            }
+            for k in [0, 2] {
+                object EsbBox(-81.67 - 1.9 * (k + 1), -81.67 - 1.9 * k, 3.2 + 0.7 * k, 13.13 - 0.4 * k, -0.25,
+                    0.25) {
+                    material { pigment mod(i, 2) == 1 ? color [0.56, 0.56, 0.55] : k == 0 ? LosNavyBlue : k == 1 ?
+                        color [0.72, 0.72, 0.70] : LosNavyRed  specular 0.2  shininess 9 } }
+            }
+            rotate X 90 * i
+        } }
+        // The control car and the passengers' behind it, let into her underside.
+        group {
+            superellipsoid { east 0.45  north 0.5  scale [9.2, 2.0, 1.45]  material LosBare }
+            intersection {
+                superellipsoid { east 0.45  north 0.5  scale [9.25, 2.03, 1.49] }
+                group {
+                    for w in [0, 13] { object EsbBox(-7.6 + 1.12 * w, -6.75 + 1.12 * w, -0.75, 0.15, -3, 3) }
+                    object EsbBox(8.2, 9.6, -0.8, 0.35, -1.2, 1.2)
+                }
+                material LosDark
+            }
+            translate [71.43, -12.28, 0]
+        }
+        object LosCar(3.4) { translate [36.12, -16.49, 0]  rotate X -56 }
+        object LosCar(3.4) { translate [36.12, -16.49, 0]  rotate X 56 }
+        object LosCar(3.4) { translate [9.03, -16.52, 0]  rotate X -36 }
+        object LosCar(3.4) { translate [9.03, -16.52, 0]  rotate X 36 }
+        object LosCar(3.4) { translate [-22.07, -16.17, 0]  rotate X 0 }
+        // The cone at her bow that the mast takes hold of.
+        cylinder { min Y 99.93  max Y 101.43  scale [0.35, 1, 0.35]  rotate Z -90  material LosDark }
+    }
+}
+
+// The open deck on the 86th floor as it is today, in its place: the paving, the parapet and its fence, telescopes,
+// heaters and the lanterns' brackets.  `on` lights the heaters.
+primitive EmpireStateDeck(on = 1) -> group {
+    return group {
+        object EsbDeckFittings(on)
+        scale 0.3048
+    }
+}
+
+// A gang of 24 on the topmost steel of `EmpireStateRising`, at work and at rest.
+primitive EsbGangMan(v, does, x, z, turn, f, up) -> group {
+    return group {
+        object Ironworker(v, does) { rotate Y turn  scale 3.2808  translate [x, EsbFloor(f) + up, z] }
+        scale 0.3048
+    }
+}
+primitive EmpireStateGang(steel = 66) -> group {
+    return group {
+        for i in [0, 23] {
+            object EsbGangMan(40 + i,
+                item(list(2, 2, 2, 2, 4, 3, 3, 0, 0, 1, 1, 0, 3, 3, 0, 1, 2, 2, 0, 1, 0, 4, 1, 0), i),
+                item(list(-52, -56.5, -60.5, -39, -62, -66, -69, -55, -80, -40, 34, 50, 64, 67, 61, 75, 40, 44,
+                    -90, -85,
+                    -12, 12, 5, -28), i),
+                item(list(-65.6, -65.6, -65.6, -65.6, -44, -33, -34, -31, -46, -46.2, -65.2, -42, -31, -33, -45,
+                    -65.2,
+                    -65.6, -65.6, -10, 27.2, -46.2, -30, -27.2, -12), i),
+                item(list(180, 180, 180, 180, 200, 60, 75, 250, 160, 90, -90, 180, 80, 95, 220, 90, 180, 180,
+                    270, -90,
+                    180, 230, 90, 0), i),
+                i < 18 ? steel : steel - 1 + mod(i, 2), 0)
+        }
+    }
+}

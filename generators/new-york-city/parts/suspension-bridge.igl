@@ -1,0 +1,71 @@
+// A suspension bridge along X, the middle of its span over the origin, y from the water.  Its towers stand main
+// apart; style 0 is Brooklyn's, granite with two pointed arches, 1 a pair of steel legs braced across.
+primitive NyBridgeTower(style, tall, deck, wide, paint) -> group {
+    if (style == 0) {
+        return group {
+        difference {
+            cube { scale [9, tall / 2, wide / 2 + 5]  translate Y tall / 2 }
+            group {
+            for side in [0, 1] {
+                extrusion {
+                    path { move to -5.2, deck line to 5.2, deck line to 5.2, tall - 20
+                        quad 5, tall - 12 to 0, tall - 7  quad -5, tall - 12 to -5.2, tall - 20 close }
+                    min Y -20 max Y 20
+                    rotate X -90  rotate Y 90
+                    translate Z (2 * side - 1) * wide / 4
+                }
+            }
+            }
+        }
+        cube { scale [10, 1.6, wide / 2 + 6]  translate Y tall - 1.6 }
+        material paint
+        }
+    } else {
+        return group {
+        for side in [0, 1] {
+            cube { scale [3, tall / 2, 2.4]  translate [0, tall / 2, (2 * side - 1) * wide / 2] }
+            cube { scale [4.2, 2.4, 3.4]  translate [0, tall - 2, (2 * side - 1) * wide / 2] }
+        }
+        for level in [0, 3] {
+            cube { scale [1.6, 1.6, wide / 2]  translate Y deck + 6 + level * (tall - deck - 10) / 3 }
+        }
+        material paint
+        }
+    }
+}
+primitive NySuspension(style, main, side, tall, deck, wide, out, paint, lit = 0) -> group {
+    drop = tall - deck - 6
+    return group {
+        for end in [0, 1] {
+            object NyBridgeTower(style, tall, deck, wide, paint) { translate X (end - 0.5) * main }
+            // the way up to it from the shore
+            cube { scale [out / 2, 2, wide / 2]  rotate Z (1 - 2 * end) * 2.2
+                translate [(2 * end - 1) * (main / 2 + side + out / 2), deck - 1 - 0.0192 * out, 0] }
+            for k in [0, 1] {
+                strand {
+                    spline catenary { from [(2 * end - 1) * main / 2, tall - 1, (k - 0.5) * wide]
+                        to [(2 * end - 1) * (main / 2 + side), deck + 2, (k - 0.5) * wide]  sag side * 0.03 }
+                    width 1  material paint
+                }
+            }
+        }
+        for k in [0, 1] {
+            strand {
+                spline catenary { from [-main / 2, tall - 1, (k - 0.5) * wide]
+                    to [main / 2, tall - 1, (k - 0.5) * wide]  sag drop }
+                width 1  material paint
+            }
+        }
+        cube { scale [main / 2 + side, 2.4, wide / 2]  translate Y deck }
+        if (lit > 0) {
+            for n in [0, 36] {
+                sphere {
+                    translate [(n / 36 - 0.5) * main, deck + 7 + drop * pow(n / 18 - 1, 2), wide / 2]
+                    scale 1  no shadow
+                    material { pigment [1, 0.95, 0.85]  emission 5 * lit  diffuse 0  specular 0 }
+                }
+            }
+        }
+        material paint
+    }
+}

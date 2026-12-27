@@ -1,0 +1,36 @@
+// -- The squares and parks ---------------------------------------------------------------------------------------
+//
+// Seen from high over the city: `leaf` 1 in summer, 0 in winter, `lit` its lamps.
+primitive NyParkTree(k, leaf) -> group {
+    c = leaf > 0 ? color [0.10, 0.15, 0.05] : color [0.12, 0.10, 0.085]
+    return group {
+        for i in [0, 4] {
+            sphere { scale [2.6 + 1.2 * random(k, i), 2.2 + 1.2 * random(k, i, 1), 2.6 + 1.2 * random(k, i, 2)]
+                translate [3 * (random(k, i, 3) - 0.5), 8 + 4 * random(k, i, 4), 3 * (random(k, i, 5) - 0.5)] } }
+        cylinder { min Y 0  max Y 8  scale [0.25, 1, 0.25] }
+        material { pigment bozo { [0, c * 0.6, 1, c * 1.5]  scale 0.8 }  specular 0 }
+    }
+}
+primitive NyPark(k, x0, x1, z0, z1, y, leaf, lit) -> group {
+    return group {
+        cube { scale [(x1 - x0) / 2, 0.3, (z1 - z0) / 2]  translate [(x0 + x1) / 2, y, (z0 + z1) / 2]
+            material { pigment bozo { [0, leaf > 0 ? [0.10, 0.13, 0.05] : [0.085, 0.085, 0.06], 0.6, [0.14, 0.14,
+                0.09],
+                0.7, [0.22, 0.21, 0.19], 1, [0.24, 0.23, 0.20]]  scale 11 }  specular 0  emission 0.18 * lit } }
+        field {
+            of NyParkTree(1, leaf), NyParkTree(2, leaf), NyParkTree(3, leaf)
+            within { move to x0 + 5, z0 + 5  line to x1 - 5, z0 + 5  line to x1 - 5, z1 - 5  line to x0 + 5,
+                z1 - 5  close }
+            spacing 13  jitter 0.8  turned 360  sized 0.7 to 1.2
+            translate Y y
+        }
+        if (lit > 0) {
+            for i in [0, floor((x1 - x0) * (z1 - z0) / 420)] {
+                sphere { scale 0.45  no shadow
+                    translate [x0 + (x1 - x0) * random(k, i), y + 4.4, z0 + (z1 - z0) * random(k, i, 1)]
+                    material { pigment [1, 0.80, 0.52]  emission 6 * lit  diffuse 0  specular 0 } }
+            }
+        }
+    }
+}
+// Bryant Park, Madison, Union, Gramercy, Stuyvesant, Washington and Tompkins Squares.
