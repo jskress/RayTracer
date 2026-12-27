@@ -1538,17 +1538,24 @@ end leaves out only the end itself (`Interval.IsAtEnd`).
 
 TrueType font loading/layout (via `Typography.OpenFont.NetCore`) for the `text { }` surface
 type — glyph outlines are converted into `GeneralPath`s and extruded like any other 2D path.
+The fonts folder (`~/.rayTracer/Fonts`) is shared by every run at once, so all writing to it goes through
+`FontFolder`: a file is written aside and moved into place, never written where it stands, and the catalog is changed
+only in `Change` (under `fonts.lock`, reading it afresh first; a font file no face names any longer goes with it).
+Until 2026-12-25 the catalog was rewritten in place from what the run had read when it started: ten runs importing at
+once kept at most four fonts of eleven, one now and then died on an empty catalog ("Object reference not set"), and
+one round in eighty left it unreadable for good.  A catalog that cannot be read is refused by name, never replaced.
+Tests make a `FontManager` of their own on a folder of their own, with a stand-in for Google.
 
 ### Entry point and CLI (`Program.cs`, `Commands/`, `Options/`)
 
 `Program.cs` uses `CommandLineParser` to dispatch to verbs: `render` (default,
-`RenderOptions`/`RenderCommand`), `fonts` (`FontsOptions`/`FontsCommand`, for managing the
-font catalog; `--overwrite` replaces a face through `FontManager.ReplaceFontFace`, keeping its
-kerning) and `libraries` (`LibrariesOptions`/`LibrariesCommand`: list, check and `--install` the
-shipped libraries into `~/.rayTracer/Libraries`, read from the build output). `RenderCommand.Render` builds a `LanguageParser`, parses the input file into an
-`ImageRenderer`, and calls `Render(options)`. Output level (`Terminal.OutputLevel`) is set
-from CLI options and consumed globally via the static `Terminal` class (`Terminal.cs`) for
-progress/error output.
+`RenderOptions`/`RenderCommand`), `fonts` (`FontsOptions`/`FontsCommand`, for managing the font
+catalog; `--overwrite` replaces a face, keeping its kerning) and `libraries`
+(`LibrariesOptions`/`LibrariesCommand`: list, check and `--install` the shipped libraries into
+`~/.rayTracer/Libraries`, read from the build output). `RenderCommand.Render` builds a
+`LanguageParser`, parses the input file into an `ImageRenderer`, and calls `Render(options)`. Output
+level (`Terminal.OutputLevel`) is set from CLI options and consumed globally via the static
+`Terminal` class (`Terminal.cs`) for progress/error output.
 
 ## Notes
 

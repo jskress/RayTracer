@@ -41,6 +41,22 @@ public static class FontsCommand
     /// <param name="options">The options specified by the user on the command line.</param>
     public static void ManageFonts(FontsOptions options)
     {
+        try
+        {
+            CarryOut(options);
+        }
+        catch (Exception exception)
+        {
+            Terminal.ShowError(exception.Message);
+        }
+    }
+
+    /// <summary>
+    /// This method does whichever one thing the options ask for.
+    /// </summary>
+    /// <param name="options">The options specified by the user on the command line.</param>
+    private static void CarryOut(FontsOptions options)
+    {
         if (options.ListFonts)
             ShowExistingFonts();
         else if (options.ShowGlyphs != null)
@@ -220,11 +236,7 @@ public static class FontsCommand
 
         try
         {
-            // Asked for again, a face already in the catalog would only be read back from it.
-            if (known)
-                FontManager.Instance.ReplaceFontFace(id, () => _ = FontManager.Instance.GetTypeFace(id));
-            else
-                _ = FontManager.Instance.GetTypeFace(id);
+            FontManager.Instance.FetchTypeFace(id);
 
             Terminal.Out($"The font face, {id.ForDisplay()} has been fetched.");
         }
@@ -264,8 +276,7 @@ public static class FontsCommand
 
         try
         {
-            FontManager.Instance.ReplaceFontFace(id, () => FontManager.Instance.ImportTypeFace(id, path));
-
+            FontManager.Instance.ImportTypeFace(id, path, options.Replace);
 
             Terminal.Out($"The font face, {id.ForDisplay()} has been imported.");
         }

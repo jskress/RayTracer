@@ -1,5 +1,3 @@
-using RayTracer.Utils;
-
 namespace RayTracer.Fonts;
 
 /// <summary>
@@ -13,8 +11,14 @@ internal class FontFaceLoader
     private readonly int _weight;
     private readonly bool _italic;
     private readonly string _url;
+    private readonly Func<string, HttpResponseMessage> _get;
 
-    internal FontFaceLoader(FaceIdentifier id)
+    /// <summary>
+    /// This makes a loader for one font face.
+    /// </summary>
+    /// <param name="id">The ID of the font face.</param>
+    /// <param name="get">What gets a URL.</param>
+    internal FontFaceLoader(FaceIdentifier id, Func<string, HttpResponseMessage> get)
     {
         string marker = id.Italic ? "1" : "0";
 
@@ -26,18 +30,24 @@ internal class FontFaceLoader
 
         // ReSharper disable once StringLiteralTypo
         _url = $"{BaseUrl}?family={name}:ital,wght@{marker},{_weight}";
+        _get = get;
     }
 
     /// <summary>
     /// This method is used to load the font face we were created with from Google.
     /// </summary>
+    /// <param name="aside">The path to write its file at.  It is for whoever registers the face to give the file the
+    /// name the face says it has.</param>
     /// <returns>The font face that represents the font we just downloaded.</returns>
-    internal FontFace CacheFontFile()
+    internal FontFace Fetch(string aside)
     {
         string content = LoadCssFile();
         (string path, string fileName) = ParseCssContent(content);
 
-        DownloadFontFile(path, fileName);
+        DownloadFontFile(path + fileName, aside);
+
+        if (FontManager.LoadTypeFace(aside) == null)
+            throw new Exception($"Error fetching font named, {_name}; what was sent is not a true-type font.");
 
         return new FontFace
         {
@@ -54,7 +64,7 @@ internal class FontFaceLoader
     /// <returns>The content of Google's CSS file for the font face.</returns>
     private string LoadCssFile()
     {
-        using HttpResponseMessage message = HttpUtils.Get(_url);
+        using HttpResponseMessage message = _get(_url);
         string content = message.Content.ReadAsStringAsync()
             .GetAwaiter()
             .GetResult();
@@ -108,16 +118,15 @@ internal class FontFaceLoader
     /// <summary>
     /// This method is used to actually download the indicated true-type font file.
     /// </summary>
-    /// <param name="path">The URL path to the file.</param>
-    /// <param name="fileName">The file name.</param>
-    private void DownloadFontFile(string path, string fileName)
+    /// <param name="url">The URL of the file.</param>
+    /// <param name="aside">The path to write it at.</param>
+    private void DownloadFontFile(string url, string aside)
     {
-        using HttpResponseMessage message = HttpUtils.Get(path + fileName);
+        using HttpResponseMessage message = _get(url);
 
         if (message.IsSuccessStatusCode)
         {
-            string target = Path.Combine(FontManager.FontsDirectory, fileName);
-            using FileStream fileStream = new FileStream(target, FileMode.Create, FileAccess.Write);
+            using FileStream fileStream = new FileStream(aside, FileMode.CreateNew, FileAccess.Write);
 
             message.Content.ReadAsStream().CopyTo(fileStream);
         }
