@@ -1,4 +1,6 @@
 using System.Reflection;
+using RayTracer.Basics;
+using RayTracer.Graphics;
 
 namespace RayTracer.Terms;
 
@@ -221,6 +223,9 @@ public class FunctionCatalog
                 fits.Add((candidate, values));
         }
 
+        if (fits.Count > 1)
+            fits = SettledByTheLists(fits, arguments);
+
         return fits.Count switch
         {
             0 => null,
@@ -229,6 +234,28 @@ public class FunctionCatalog
                 $"The call to '{candidates[0].Name}' is ambiguous; it fits " +
                 $"{string.Join(" and ", fits.Select(fit => fit.Form.ToString()))}.")
         };
+    }
+
+    /// <summary>
+    /// This method is used to choose between the forms of a function that take colors and those that do not, where
+    /// both fit.  A list of numbers may be made into a vector or a color alike, so a call given nothing but lists fits
+    /// a form of each; but only a color has a fourth number, so a list of four says that colors are meant.  Without one
+    /// a call means what it did before the function could take colors at all, which for a list of three comes to the
+    /// same: a vector used as a color is that color, opaque.
+    /// </summary>
+    /// <param name="fits">The forms that fit, and the values each would be called with.</param>
+    /// <param name="arguments">The values the call supplies.</param>
+    /// <returns>The forms still in the running: the same ones, if colors are not what tells them apart.</returns>
+    private static List<(FunctionSignature Form, object[] Values)> SettledByTheLists(
+        List<(FunctionSignature Form, object[] Values)> fits, object[] arguments)
+    {
+        bool meansColors = arguments.Any(argument =>
+            argument?.GetType() == typeof(NumberTuple) && !double.IsNaN(((NumberTuple) argument).W));
+        List<(FunctionSignature Form, object[] Values)> settled = fits
+            .Where(fit => fit.Form.ParameterTypes.Contains(typeof(Color)) == meansColors)
+            .ToList();
+
+        return settled.Count > 0 ? settled : fits;
     }
 
     /// <summary>

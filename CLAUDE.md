@@ -1531,8 +1531,13 @@ per type; read where no type is asked (`Shade = Coral`) a name holding several i
 (`VariableTerm`, `Variables.ValuesOf`).  Numbers compare near (`ComparisonOperation`: `==` by `Near`, and the
 orderings agree, so exactly one of less, equal, greater holds).  A `function`'s answer is held to its declared kind,
 coerced as a value written there would be (`UserFunction.AsPromised`); a built-in's `ArgumentException` or
-`InvalidOperationException` is rethrown carrying the call's token (`FunctionCallTerm`).  A loop's range open at its
-end leaves out only the end itself (`Interval.IsAtEnd`).
+`InvalidOperationException` is rethrown carrying the call's token (`FunctionCallTerm`).  Only a plain list brings its
+fourth number along when it is made into something else (`TypeConversions.CoerceTuples`): a vector's nought and a
+point's one are marks of what they are.  Until 2026-12-25 they were carried over, so a vector used as a color (`lerp`
+of two lists, `min`, a scaled vector) was wholly transparent, and one used as a point was never moved by a transform
+(a lamp in a moved group stayed behind).  `lerp` takes colors too, alpha and all; where a list could be either, the
+color form is taken only when a list has four numbers (`FunctionCatalog.SettledByTheLists`).  A loop's range open at
+its end leaves out only the end itself (`Interval.IsAtEnd`).
 
 ### Fonts and text (`Fonts/`)
 

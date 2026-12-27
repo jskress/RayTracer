@@ -333,4 +333,104 @@ public class TestFunctionCalls
         Assert.Contains("no place in a density or an isosurface", refused);
         Assert.Contains("noise", refused);
     }
+
+    /// <summary>
+    /// Renders a scene seen square on, eight units across, over a blue background, and returns the picture.
+    /// </summary>
+    private Canvas Seen(string things)
+    {
+        string path = Path.Combine(_directory, "seen.igl");
+        string output = Path.Combine(_directory, "seen.png");
+        double angle = 2 * Math.Atan(4 / 10.0) * 180 / Math.PI;
+
+        File.WriteAllText(path,
+            "context { width 40  height 40  no gamma  angles are degrees }\n" +
+            $"orthographic camera {{ location [0, 0, -10]  look at [0, 0, 0]  field of view {angle:F10} }}\n" +
+            "background [0, 0, 1]\n" + things);
+
+        StringWriter captured = new ();
+        TextWriter was = Console.Out;
+
+        Console.SetOut(captured);
+
+        try
+        {
+            ImageRenderer renderer = new LanguageParser(path).Parse();
+
+            Assert.IsNotNull(renderer, $"the scene did not parse: {captured}");
+
+            renderer.Render(new RenderOptions { OutputFileName = output });
+        }
+        finally
+        {
+            Console.SetOut(was);
+        }
+
+        Assert.DoesNotContain("Error", captured.ToString(), captured.ToString());
+
+        return new ImageFile(output).Load()[0];
+    }
+
+    /// <summary>
+    /// This tests that a color worked out by a function, or by arithmetic, is as solid as one written out.  A list
+    /// handed to a function that takes vectors comes back as one, and a vector's fourth number, nought, was once taken
+    /// for how opaque the color was: whatever wore it could not be seen, and nothing said why.
+    /// </summary>
+    [TestMethod]
+    [DataRow("[0.6, 0.4, 0.2]", 1.0)]
+    [DataRow("lerp([0.8, 0.4, 0], [0.4, 0.4, 0.4], 0.5)", 1.0)]
+    [DataRow("color lerp([0.8, 0.4, 0], [0.4, 0.4, 0.4], 0.5)", 1.0)]
+    [DataRow("lerp(color [0.8, 0.4, 0], color [0.4, 0.4, 0.4], 0.5)", 1.0)]
+    [DataRow("lerp(color [0.8, 0.4, 0], [0.4, 0.4, 0.4], 0.5)", 1.0)]
+    [DataRow("Halfway", 1.0)]
+    [DataRow("Mix(0.5)", 1.0)]
+    [DataRow("Turning(0.5)", 1.0)]
+    [DataRow("vector [0.3, 0.2, 0.1] * 2", 1.0)]
+    [DataRow("min([0.6, 0.9, 0.2], [0.9, 0.4, 0.9])", 1.0)]
+    [DataRow("max([0.6, 0.1, 0.2], [0.1, 0.4, 0.1])", 1.0)]
+    [DataRow("abs([-0.6, 0.4, 0.2])", 1.0)]
+    [DataRow("clamp([-1, 0.4, 2], [0.6, 0, 0], [1, 1, 0.2])", 1.0)]
+    [DataRow("normalize([0.6, 0.4, 0.2]) * length([0.6, 0.4, 0.2])", 1.0)]
+    [DataRow("cross([0, 0.2, -0.4], [-1, 1, 1])", 1.0)]
+    [DataRow("[0.6, 0.4, 0.2, 0.5]", 0.5)]
+    [DataRow("lerp([0.8, 0.4, 0, 0.5], [0.4, 0.4, 0.4, 0.5], 0.5)", 0.5)]
+    [DataRow("lerp(color [0.8, 0.4, 0, 0.8], color [0.4, 0.4, 0.4, 0.2], 0.5)", 0.5)]
+    [DataRow("lerp([0.8, 0.4, 0], [0.4, 0.4, 0.4, 0], 0.5)", 0.5)]
+    public void TestAColorWorkedOutIsAsSolidAsOneWritten(string expression, double alpha)
+    {
+        Canvas image = Seen(
+            "Halfway = lerp([0.8, 0.4, 0], [0.4, 0.4, 0.4], 0.5)\n" +
+            "Turning = keys { 0: vector [0.8, 0.4, 0]  1: vector [0.4, 0.4, 0.4] }\n" +
+            "function Mix(t) -> color { return lerp([0.8, 0.4, 0], [0.4, 0.4, 0.4], t) }\n" +
+            "point light { location [0, 0, -100] }\n" +
+            $"cube {{ material {{ pigment {expression}  ambient 1  diffuse 0  specular 0 }} }}\n");
+        // What the front of the cube lets by, its back stops the same share of.
+        double covered = 1 - (1 - alpha) * (1 - alpha);
+        Color expected = new Color(0.6, 0.4, 0.2) * covered + new Color(0, 0, 1) * (1 - covered);
+        Color seen = image.GetPixel(20, 20);
+
+        Assert.IsLessThan(0.01, seen.Distance(expected), $"{expression} shows as {seen}, not {expected}");
+    }
+
+    /// <summary>
+    /// This tests that a lamp whose place is worked out as a blend goes where its group is moved, as one whose place is
+    /// written out does.  A vector's nought is also what tells a transform to turn a thing and not to move it, so the
+    /// place it was made into stayed where it was.
+    /// </summary>
+    [TestMethod]
+    [DataRow("[0, 0, 0]")]
+    [DataRow("lerp([-1, 0, 0], [1, 0, 0], 0.5)")]
+    [DataRow("vector [0, 0, 0]")]
+    public void TestALampPlacedByABlendMovesWithItsGroup(string place)
+    {
+        Canvas image = Seen(
+            $"group {{ point light {{ location {place} }}  translate [2, 0, 0] }}\n" +
+            "cube { scale [4, 4, 0.1]  translate [0, 0, 2]\n" +
+            "       material { pigment White  ambient 0  diffuse 1  specular 0 } }\n");
+
+        // The wall is brightest straight behind the lamp, two units to the right of the middle: 30 across of 40.
+        int brightest = Enumerable.Range(0, 40).MaxBy(x => image.GetPixel(x, 20).Red);
+
+        Assert.IsTrue(brightest is 29 or 30, $"the lamp shone from {brightest} across, not 30");
+    }
 }

@@ -210,6 +210,49 @@ public class TestFunctionCatalog
     }
 
     /// <summary>
+    /// This tests which way a blend is taken, since a list of numbers may be a vector or a color alike: as colors, where
+    /// anything says so -- a color among what is blended, or a list with a fourth number, which only a color has -- and
+    /// otherwise as vectors, which is what a blend of two lists has always been.
+    /// </summary>
+    [TestMethod]
+    public void TestWhichWayABlendIsTaken()
+    {
+        NumberTuple three = new (0.8, 0.4, 0, double.NaN), four = new (0.4, 0.4, 0.4, 0);
+        Color color = new (0.4, 0.4, 0.4, 0.2);
+
+        (object From, object To, object Expected)[] blends =
+        [
+            (2.0, 4.0, 3.0),
+            (three, three, new Vector(0.8, 0.4, 0)),
+            (new Vector(1, 2, 3), three, new Vector(0.9, 1.2, 1.5)),
+            (new Point(1, 2, 3), new Point(3, 4, 5), new Vector(2, 3, 4)),
+            (color, color, color),
+            (three, color, new Color(0.6, 0.4, 0.2, 0.6)),
+            (color, new Vector(0.8, 0.4, 0), new Color(0.6, 0.4, 0.2, 0.6)),
+            (three, four, new Color(0.6, 0.4, 0.2, 0.5)),
+            (four, four, new Color(0.4, 0.4, 0.4, 0)),
+            ("Red", "Blue", new Color(0.5, 0, 0.5))
+        ];
+
+        foreach ((object from, object to, object expected) in blends)
+        {
+            FunctionMatch match = FunctionCatalog.Instance.Match("lerp", from, to, 0.5);
+
+            Assert.IsTrue(match.IsMatch, $"{from} to {to}: {match.Error}");
+
+            object blend = match.Invoke();
+
+            Assert.AreEqual(expected.GetType(), blend.GetType(), $"{from} to {to}");
+            Assert.IsTrue(expected switch
+            {
+                Color shade => shade.Matches((Color) blend),
+                Vector way => way.Matches((Vector) blend),
+                _ => ((double) expected).Near((double) blend)
+            }, $"{from} to {to} came to {blend}, not {expected}");
+        }
+    }
+
+    /// <summary>
     /// This checks every function the DSL declares, since the catalog is about to grow and a
     /// malformed declaration would otherwise only show up as a puzzling failure in a scene.  Each
     /// form must produce a value, take only types the DSL can hand it, and be distinguishable from
