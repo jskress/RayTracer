@@ -19,7 +19,7 @@ public class TestMultipleScattering
     private static double Brightness(Color color) =>
         0.2126 * color.Red + 0.7152 * color.Green + 0.0722 * color.Blue;
 
-    private static readonly MultipleScattering Bounced = new (2.5, 16, 16, 16);
+    private static readonly MultipleScattering Bounced = new (2.5, 16, 16);
 
     [TestMethod]
     public void TestItReachesWhereTheSunCannotSee()
@@ -54,6 +54,95 @@ public class TestMultipleScattering
 
         Assert.IsTrue(early > 0, "just under the horizon the upper air is still in sunlight");
         Assert.IsTrue(later > early * 1.1, $"and the later turns add to it: {later} against {early}");
+    }
+
+    /// <summary>
+    /// This method works out what one place gets of the light turned more than once the plain way, for the table
+    /// to be held to: looks strewn evenly over the whole sphere, so many that nothing falls between them.
+    /// </summary>
+    private static double[] GatheredPlainly(double turbidity, double height, double sunUp)
+    {
+        const int rings = 240, ways = 48;
+        Atmosphere air = new () { Turbidity = turbidity, Steps = 32, StepsTowardSun = 6 };
+        Vector sun = new Vector(Math.Cos(sunUp), Math.Sin(sunUp), 0).Unit;
+        double[][] arriving = new double[rings][];
+        double[][] returned = new double[rings][];
+
+        Parallel.For(0, rings, ring =>
+        {
+            double sine = 1 - 2 * (ring + 0.5) / rings;
+            double cosine = Math.Sqrt(1 - sine * sine);
+
+            arriving[ring] = new double[SpectralColor.Bands];
+            returned[ring] = air.TurnedBackAlong(new Vector(cosine, sine, 0), height);
+
+            for (int way = 0; way < ways; way++)
+            {
+                double around = Math.PI * (way + 0.5) / ways;
+                double[] found = air.RadianceToward(
+                    new Vector(cosine * Math.Cos(around), sine, cosine * Math.Sin(around)), sun, height);
+
+                for (int band = 0; band < SpectralColor.Bands; band++)
+                    arriving[ring][band] += found[band] / ways;
+            }
+        });
+
+        return Enumerable.Range(0, SpectralColor.Bands)
+            .Select(band => arriving.Average(ring => ring[band]) / (1 - returned.Average(ring => ring[band])))
+            .ToArray();
+    }
+
+    [TestMethod]
+    public void TestTheTableHoldsWhatAGreatManyLooksFind()
+    {
+        // Two things once kept it from doing so.  Thirty-two looks strewn evenly over the sphere mostly missed the
+        // bright ring haze makes round the sun, so a place under a low sun got three quarters of its light.  And
+        // the table's columns stood nearly four degrees of sun apart, while after sunset the light halves with
+        // every degree or less: read between two of them, the dusk was twice as bright as it is.  So the suns
+        // here stand where they fall between columns rather than on them, and most of them low.
+        (double Turbidity, double Height, double Sun)[] places =
+        [
+            (2.5, 0, 10), (2.5, 0, 3.5), (8, 0, 6), (8, 500, 45), (1, 35000, 20),
+            (2.5, 0, -1), (2.5, 6000, -3.5), (2.5, 35000, -3.5), (8, 0, -5), (1, 0, -5)
+        ];
+        Dictionary<double, MultipleScattering> tables = new[] { 1, 2.5, 8 }
+            .ToDictionary(turbidity => turbidity, turbidity => new MultipleScattering(turbidity));
+
+        foreach ((double turbidity, double height, double sun) in places)
+        {
+            double up = sun * Math.PI / 180;
+            double[] expected = GatheredPlainly(turbidity, height, up);
+            double[] held = tables[turbidity].At(height, Math.Sin(up));
+
+            foreach (int band in new[] { 4, 16, 27 })
+            {
+                double share = held[band] / expected[band];
+
+                Assert.AreEqual(1, share, 0.05,
+                    $"at {height} m, the sun {sun} degrees up and the turbidity {turbidity}, band {band} came to " +
+                    $"{share} of what it should");
+            }
+        }
+    }
+
+    [TestMethod]
+    public void TestTheNightIsBlack()
+    {
+        // The columns run no lower than the sun can stand and still light any air a look can reach, so that none
+        // are spent on the night -- and a sun lower than the lowest of them is read there.  Were they to stop
+        // short of that, the last of the twilight would be left standing all night long.
+        foreach (double height in new[] { 0.0, 3000, 35000, 60000 })
+        {
+            foreach (double down in new[] { 24.0, 40, 90 })
+            {
+                double[] left = Bounced.At(height, -Math.Sin(down * Math.PI / 180));
+
+                Assert.AreEqual(0, left.Max(), $"at {height} m, the sun {down} degrees down");
+            }
+
+            Assert.IsTrue(Bounced.At(height, -Math.Sin(8 * Math.PI / 180)).Min() > 0,
+                $"at {height} m there is still some light with the sun eight degrees down");
+        }
     }
 
     [TestMethod]
@@ -105,7 +194,7 @@ public class TestMultipleScattering
 
         double AddedAt(double turbidity)
         {
-            MultipleScattering bounced = new (turbidity, 16, 16, 16);
+            MultipleScattering bounced = new (turbidity, 16, 16);
             double once = Brightness(SpectralColor.ToColor(
                 new Atmosphere { Turbidity = turbidity }.RadianceToward(view, sun, 0)));
             double again = Brightness(SpectralColor.ToColor(

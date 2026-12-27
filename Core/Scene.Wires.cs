@@ -489,7 +489,7 @@ public partial class Scene
 
     // The places and weights of Gauss-Legendre quadrature of the given order on [-1, 1], by Newton's method on
     // the Legendre polynomial from Chebyshev's guesses.
-    private static (double Place, double Weight)[] GaussLegendre(int order)
+    internal static (double Place, double Weight)[] GaussLegendre(int order)
     {
         (double, double)[] result = new (double, double)[order];
 

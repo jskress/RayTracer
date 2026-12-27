@@ -128,23 +128,21 @@ public class Atmosphere
         double[] airScattering = AirScatteringPerBand();
         double hazeScattering = HazeScattering();
         double hazeExtinction = HazeExtinction();
-        double step = crossing / Steps;
-        double airBehind = 0, hazeBehind = 0;
+        double[] surviving = AllOfIt();
 
         for (int place = 0; place < Steps; place++)
         {
-            double aboveGround = HeightOf(from + view * ((place + 0.5) * step));
-            double air = AirDensityAt(aboveGround) * step;
-            double haze = HazeDensityAt(aboveGround) * step;
-
-            airBehind += air;
-            hazeBehind += haze;
+            (double near, double far) = StretchOf(crossing, place, Steps);
+            double aboveGround = HeightOf(from + view * ((near + far) / 2));
+            double air = AirDensityAt(aboveGround) * (far - near);
+            double haze = HazeDensityAt(aboveGround) * (far - near);
 
             for (int band = 0; band < SpectralColor.Bands; band++)
             {
-                double gone = airScattering[band] * airBehind + hazeExtinction * hazeBehind;
+                double leaving = LeavingAStretch(
+                    airScattering[band] * air + hazeExtinction * haze, ref surviving[band]);
 
-                back[band] += Math.Exp(-gone) * (airScattering[band] * air + hazeScattering * haze);
+                back[band] += leaving * (airScattering[band] * air + hazeScattering * haze);
             }
         }
 
@@ -267,10 +265,21 @@ public class Atmosphere
 
     /// <summary>
     /// This method returns how much light the air turns aside at each wavelength the renderer works
-    /// in, per meter at sea level.
+    /// in, per meter at sea level.  It is asked for by every look through the air, so it is worked out once.
     /// </summary>
     /// <returns>The scattering, band by band.</returns>
     public static double[] AirScatteringPerBand()
+    {
+        return _airScattering ??= WorkOutAirScattering();
+    }
+
+    private static double[] _airScattering;
+
+    /// <summary>
+    /// This method works out how much light the air turns aside at each wavelength, once.
+    /// </summary>
+    /// <returns>The scattering, band by band.</returns>
+    private static double[] WorkOutAirScattering()
     {
         double[] scattering = new double[SpectralColor.Bands];
 
@@ -289,16 +298,17 @@ public class Atmosphere
     public double HazeForwardness { get; set; } = 0.76;
 
     /// <summary>
-    /// This property holds how many places a view is sampled in on its way out through the air.
+    /// This property holds how many stretches a view is cut into on its way out through the air.
     /// </summary>
     public int Steps { get; set; } = 64;
 
     /// <summary>
-    /// This property holds how many places the path back to the sun is sampled in.  Fewer are needed
-    /// than for the view itself: what is wanted from it is only how much air stands in the way, which
-    /// is a far smoother thing than what the view is accumulating.
+    /// This property holds how many stretches the path back to the sun is cut into, each looked at in its
+    /// middle and at both its ends.  Fewer are needed than for the view itself: what is wanted from it is
+    /// only how much air stands in the way, which is a far smoother thing than what the view is
+    /// accumulating.
     /// </summary>
-    public int StepsTowardSun { get; set; } = 16;
+    public int StepsTowardSun { get; set; } = 8;
 
     /// <summary>
     /// This method returns how much light of each wavelength arrives from the given direction.
@@ -310,11 +320,11 @@ public class Atmosphere
     /// horizon, the ring of glare around the sun, the red at the end of the day.
     /// </para>
     /// <para>
-    /// Light turned more than once is not followed.  That is a real omission rather than a rounding:
-    /// it leaves the sky too dark low down, where a view skims through the most air and so has the
-    /// most chances to be turned again, and it means there is no twilight to speak of once the sun is
-    /// down.  Overhead, and with the sun up, almost all of the light has been turned exactly once and
-    /// the answer is very nearly the whole of it.
+    /// Light turned more than once comes from <see cref="Bounced"/>, and without one it is left out.  That
+    /// is a real omission rather than a rounding: it leaves the sky too dark low down, where a view skims
+    /// through the most air and so has the most chances to be turned again, and it means there is no
+    /// twilight to speak of once the sun is down.  Overhead on a clear day, with the sun high, nine tenths of
+    /// the light has been turned exactly once and the answer is very nearly the whole of it.
     /// </para>
     /// </summary>
     /// <param name="view">Which way is being looked, as a unit vector with Y upward.</param>
@@ -337,22 +347,18 @@ public class Atmosphere
         double cosine = view.Dot(towardSun);
         double airTurn = 3 * (1 + cosine * cosine) / (16 * Math.PI);
         double hazeTurn = HenyeyGreenstein(cosine, HazeForwardness);
-        double step = crossing / Steps;
-
-        // How much air and haze the view has already passed through.  These are kept as plain amounts
-        // rather than as transmittances because they do not depend on the wavelength -- only what they
-        // are multiplied by does -- so one walk serves every band at once.
-        double airBehind = 0, hazeBehind = 0;
+        double[] surviving = AllOfIt();
 
         for (int place = 0; place < Steps; place++)
         {
-            Point where = eye + view * ((place + 0.5) * step);
+            (double near, double far) = StretchOf(crossing, place, Steps);
+            Point where = eye + view * ((near + far) / 2);
             double aboveGround = HeightOf(where);
-            double air = AirDensityAt(aboveGround) * step;
-            double haze = HazeDensityAt(aboveGround) * step;
 
-            airBehind += air;
-            hazeBehind += haze;
+            // How much air and haze the stretch holds.  These are plain amounts, the same for every
+            // wavelength -- only what they are multiplied by differs -- so one walk serves every band.
+            double air = AirDensityAt(aboveGround) * (far - near);
+            double haze = HazeDensityAt(aboveGround) * (far - near);
 
             (double airToSun, double hazeToSun, bool inShadow) = TowardTheSunFrom(where, towardSun);
 
@@ -368,11 +374,11 @@ public class Atmosphere
 
             for (int band = 0; band < SpectralColor.Bands; band++)
             {
-                double toEye = airScattering[band] * airBehind + hazeExtinction * hazeBehind;
-                double survives = Math.Exp(-toEye);
+                double leaving = LeavingAStretch(
+                    airScattering[band] * air + hazeExtinction * haze, ref surviving[band]);
                 double turnedHere = airScattering[band] * air * airTurn + hazeScattering * haze * hazeTurn;
 
-                arriving[band] += survives * Math.Exp(-(airScattering[band] * airToSun +
+                arriving[band] += leaving * Math.Exp(-(airScattering[band] * airToSun +
                     hazeExtinction * hazeToSun)) * sunlight[band] * turnedHere;
 
                 // Light that had already been turned aside somewhere else before it was turned again
@@ -381,7 +387,7 @@ public class Atmosphere
                 // spread.
                 if (alsoArriving is not null)
                 {
-                    arriving[band] += survives * alsoArriving[band] *
+                    arriving[band] += leaving * alsoArriving[band] *
                         (airScattering[band] * air + hazeScattering * haze);
                 }
             }
@@ -437,18 +443,87 @@ public class Atmosphere
         if (crossing <= 0)
             return (0, 0, false);
 
-        double step = crossing / StepsTowardSun;
         double air = 0, haze = 0;
+        double aboveGround = HeightOf(from);
+        double airAtNear = AirDensityAt(aboveGround);
+        double hazeAtNear = HazeDensityAt(aboveGround);
 
         for (int place = 0; place < StepsTowardSun; place++)
         {
-            double aboveGround = HeightOf(from + towardSun * ((place + 0.5) * step));
+            (double near, double far) = StretchOf(crossing, place, StepsTowardSun);
+            double inMiddle = HeightOf(from + towardSun * ((near + far) / 2));
+            double atFar = HeightOf(from + towardSun * far);
+            double airAtFar = AirDensityAt(atFar);
+            double hazeAtFar = HazeDensityAt(atFar);
 
-            air += AirDensityAt(aboveGround) * step;
-            haze += HazeDensityAt(aboveGround) * step;
+            // Simpson's rule: the middle counted four times over for either end's once.  The haze falls away
+            // so fast that its middle alone, over so few stretches, says there is less of it than there is.
+            air += (airAtNear + 4 * AirDensityAt(inMiddle) + airAtFar) * (far - near) / 6;
+            haze += (hazeAtNear + 4 * HazeDensityAt(inMiddle) + hazeAtFar) * (far - near) / 6;
+
+            airAtNear = airAtFar;
+            hazeAtNear = hazeAtFar;
         }
 
         return (air, haze, false);
+    }
+
+    /// <summary>
+    /// This method returns one of the stretches a way through the air is cut into for walking it.
+    /// <para>
+    /// They are not even.  Nearly all the haze lies in the lowest kilometer or two, and even steps to the top
+    /// of the air, each four kilometers long for a sun straight up, stepped over most of it.  So the stretches
+    /// are short at the start, which is the low end of any way that climbs, and each is longer than the last:
+    /// they end at the squares of even shares of the way.
+    /// </para>
+    /// </summary>
+    /// <param name="crossing">How long the whole way is.</param>
+    /// <param name="place">Which stretch is wanted.</param>
+    /// <param name="count">How many there are in all.</param>
+    /// <returns>How far along the way the stretch starts and ends.</returns>
+    private static (double Near, double Far) StretchOf(double crossing, int place, int count)
+    {
+        double near = (double) place / count;
+        double far = (double) (place + 1) / count;
+
+        return (crossing * near * near, crossing * far * far);
+    }
+
+    /// <summary>
+    /// This method returns how much of the light turned aside evenly along one stretch of a view gets back to
+    /// the eye, and takes the stretch's own share off what survives from beyond it.
+    /// <para>
+    /// Light from a stretch's near end crosses none of the stretch and light from its far end crosses all of
+    /// it, so what gets out of it is (1 - exp(-depth)) / depth of what was turned there.  Until 2026-12-26 all
+    /// of it was charged the whole stretch.  That hardly told overhead, but a level look, whose every stretch
+    /// is thick, came out a fifth too dark on a clear day and more than half too dark in thick haze.
+    /// </para>
+    /// </summary>
+    /// <param name="depth">How many times over light crossing the whole stretch would be stopped.</param>
+    /// <param name="surviving">What survives from the stretch's near end to the eye, which is left as what
+    /// survives from its far end.</param>
+    /// <returns>The share of the stretch's light that reaches the eye.</returns>
+    private static double LeavingAStretch(double depth, ref double surviving)
+    {
+        double stopped = Medium.FractionStopped(depth);
+        double leaving = depth > 0 ? surviving * stopped / depth : surviving;
+
+        surviving *= 1 - stopped;
+
+        return leaving;
+    }
+
+    /// <summary>
+    /// This method returns what survives of each band before any air has been crossed, which is all of it.
+    /// </summary>
+    /// <returns>One, for every band.</returns>
+    private static double[] AllOfIt()
+    {
+        double[] surviving = new double[SpectralColor.Bands];
+
+        Array.Fill(surviving, 1);
+
+        return surviving;
     }
 
     /// <summary>

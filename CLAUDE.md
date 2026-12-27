@@ -505,7 +505,21 @@ spectral }` / `--spectral` carries light in `BandSpectrum` instead: 32 bands ove
 sky's own, `SpectralColor.Bands`), colors turned into smooth spectra by `RgbToSpectrumTable`
 (Jakob-Hanika, ported from PBRT and fitted against our own bands at render start) and back by
 `SpectralBasis`. Under white light a spectral render matches RGB; the physical sky and its sun reach
-it as the spectra they were worked out as. An interior that disperses (`dispersion`, an Abbe number,
+it as the spectra they were worked out as.  The sky (`Core/Atmosphere.cs`, kept in a `SkyTable`) is walked in 64
+stretches that lengthen as the square of their number (`StretchOf`: nearly all the haze lies in the lowest two
+kilometers), each stretch's light worth (1 - e^-d) / d of itself (`LeavingAStretch`), and the air toward the sun is
+summed by Simpson's rule over 8.  Until 2026-12-26 the steps were even and a step's light was charged the whole step:
+a level look came out 0.79 of what it should at turbidity 2.5 and 0.41 at 8, the sun's own light 6% and 31% too
+bright five degrees up; within 0.7% now, at no more cost (`TestSkyRadiance` holds it to the integral written out).
+What is turned more than once (`MultipleScattering`) is kept by height (20 rows) and sun (32 columns, crowded within
+`LowSun` of the horizon and running no lower than a sun that lights any air, `LowestSun`), as its FOURTH ROOT: at
+dusk the light halves with every degree, and mixed as it stood between even columns 3.7 degrees apart it was twice
+too bright.  An entry gathers 14 rings (Gauss-Legendre either side of the horizon seen from that height, crowded to
+it) by 5 ways round, those leaning to the sun by a Poisson kernel stepped along exactly (`Leaning`) and weighed by
+it; what the air sends back is asked once a row, the sun having no part in it.  32 even looks missed haze's ring
+round a low sun: a horizon 8% dark, 20% in thick haze.  Finished skies are within 1.5% of a finer table's, dusk to 5
+degrees down included, the table as quick to build as before.
+An interior that disperses (`dispersion`, an Abbe number,
 or a named `glass` from `Core/Glasses.cs`) splits a spectral ray crossing it into one `SingleBand` ray
 per band (`Scene.SplitThrough`), which never split again; RGB renders ignore dispersion. A light
 given a `temperature` (`Light.SetColorTemperature`) carries a Planck spectrum as well as its color,
