@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using RayTracer.Core;
+using RayTracer.Core.Denoising;
 using RayTracer.Extensions;
 using RayTracer.General;
 using RayTracer.Geometry;
@@ -65,6 +66,10 @@ public class RenderInstruction : Instruction
         using Scene scene = GetScene(context, variables);
         Camera camera = GetCamera(context, scene, variables);
 
+        // A picture that is to be denoised is looked at through other places on the lens, and at other instants, from
+        // one pixel to the next, as its lights are; see VaryTheLights.
+        camera.Varies = context.Denoise != DenoiseMethod.Off;
+
         // Give each surface a chance to do any precomputing needed, telling it the instants the
         // camera will look at so that anything set moving can work out where it stands at each of
         // them before the first ray is fired.
@@ -123,6 +128,7 @@ public class RenderInstruction : Instruction
         // Lights standing on things are set out in the world only now, when every surface stands where
         // it will and the scene can be searched for what closes round each of them.
         LightPlacer.Place(scene, sampleTimes.Length);
+        VaryTheLights(context, scene, sampleTimes.Length);
 
         // And, where the scene follows bounced light, the surfaces that glow of their own are looked at as a light
         // -- once the lights standing on things are set out, since the bulbs round them are left out of it.
@@ -176,6 +182,29 @@ public class RenderInstruction : Instruction
     }
 
     /// <summary>
+    /// This method has the scene's lights looked at from different places from one point to the next where the picture
+    /// is to be denoised, so that looking from too few leaves grain, which the denoiser smooths, and not outlines and
+    /// layers, which it cannot; see <see cref="Light.Variation"/>.  It waits until the lights standing on things have
+    /// joined the scene's own, and comes before any light is asked for: photons, the light among hair and any cached
+    /// bounces all are, before the first pixel.
+    /// </summary>
+    /// <param name="context">The current render context.</param>
+    /// <param name="scene">The scene, its lights all set out.</param>
+    /// <param name="instants">How many instants of the shutter's opening the camera looks at.</param>
+    private static void VaryTheLights(RenderContext context, Scene scene, int instants)
+    {
+        if (context.Denoise == DenoiseMethod.Off)
+            return;
+
+        for (int index = 0; index < scene.Lights.Count; index++)
+        {
+            // A light on something moving is a light of its own at each instant.
+            for (int instant = 0; instant < instants; instant++)
+                scene.Lights[index].At(instant).Variation = index;
+        }
+    }
+
+    /// <summary>
     /// This method gives the scene the sun that goes with a sky worked out from the air.
     /// <para>
     /// A physical sky knows where the sun stands, and knows what color it is by the time it reaches
@@ -209,9 +238,10 @@ public class RenderInstruction : Instruction
     /// </para>
     /// <para>
     /// A surface that asked for this and has nothing to give -- no medium, or one that emits nothing,
-    /// or one whose density came out at nought everywhere -- is passed over rather than complained
-    /// about.  A fire that has gone out is a perfectly good thing to have in a scene, and it should
-    /// cost nothing rather than being an error.
+    /// or one whose density came out at nought everywhere, or no inside to hold any -- is passed over
+    /// rather than complained about.  A fire that has gone out is a perfectly good thing to have in a
+    /// scene, and it should cost nothing rather than being an error.  One that goes on forever is
+    /// refused, since there is no saying where in it to look.
     /// </para>
     /// </summary>
     /// <param name="scene">The scene to light.</param>
@@ -224,10 +254,18 @@ public class RenderInstruction : Instruction
 
             Medium medium = surface.Material?.Interior?.Medium;
 
-            if (medium is null)
+            if (medium is null || surface.IsASheet)
                 continue;
 
-            VolumeLight light = new (surface, medium) { Samples = samples };
+            if (surface.BoundingBox is null)
+            {
+                throw new InvalidOperationException(
+                    "A surface that gives light must have an end to it: nothing endless may be marked as one.");
+            }
+
+            // Bounced light passes by whatever casts no shadow, and so never sees such a glow lit from within.
+            bool findsWhatIsTurned = scene.DiffuseBounces > 0 && !surface.NoShadow;
+            VolumeLight light = new (surface, medium, findsWhatIsTurned) { Samples = samples };
 
             if (light.Lights)
                 scene.Lights.Add(light);

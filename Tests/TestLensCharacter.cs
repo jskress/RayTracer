@@ -267,4 +267,39 @@ public class TestLensCharacter
         StringAssert.Contains(Render("camera { distortion -0.4 }\n").Output, "folds its corners back");
         StringAssert.Contains(Render("camera { chromatic aberration 0.6 }\n").Output, "from 0 to under a half");
     }
+
+    /// <summary>
+    /// Where the lens is looked through at other places from one place in the picture to the next, the barrel stops
+    /// just those rays that leave the places it covers: each ray is asked after where it really leaves from.
+    /// </summary>
+    [TestMethod]
+    public void TestTheBarrelStopsTheRaysThatVaryWhereTheyReallyAre()
+    {
+        CameraSampler lens = new (0.5, 4, 0, 16, varies: true);
+        PerspectiveRayConverter open = new (Context(), Math.PI / 2, Matrix.Identity, lens, 0, 1);
+        PerspectiveRayConverter pinhole = new (Context(), Math.PI / 2);
+        double halfDiagonal = Math.Sqrt(1 + (double) Height / Width * ((double) Height / Width));
+        int passed = 0, stopped = 0;
+
+        for (int x = 150; x < 200; x++)
+        {
+            (double cx, double cy) = Landing(pinhole.GetRayForPixel(x, 5, 0.25, 0.75, 0.125, -0.25));
+
+            for (int index = 0; index < 16; index++)
+            {
+                Point from = open.GetRayForPixel(x, 5, 0.25, 0.75, 0.125, -0.25, index).Origin;
+                double offX = from.X / 0.5 - cx / halfDiagonal, offY = from.Y / 0.5 - cy / halfDiagonal;
+                bool passes = open.Passes(x, 5, 0.25, 0.75, 0.125, -0.25, index);
+
+                Assert.AreEqual(offX * offX + offY * offY <= 1, passes, $"sample {index} at {x}");
+
+                if (passes)
+                    passed++;
+                else
+                    stopped++;
+            }
+        }
+
+        Assert.IsTrue(passed > 100 && stopped > 100, $"{passed} passed and {stopped} were stopped");
+    }
 }

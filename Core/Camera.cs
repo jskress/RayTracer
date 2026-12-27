@@ -146,21 +146,35 @@ public class Camera : NamedThing
     public Matrix Transform => GetTransform();
 
     /// <summary>
+    /// This property notes whether the places across the lens and the instants of the shutter's opening are varied
+    /// from one place in the picture to the next; see <see cref="CameraSampler.Varies"/>.  It is to be said before
+    /// the surfaces are told the instants the camera looks at, since it settles which those are.
+    /// </summary>
+    public bool Varies
+    {
+        get;
+        set
+        {
+            if (field != value)
+                _sampler = null;
+
+            field = value;
+        }
+    }
+
+    /// <summary>
     /// This property provides the places this camera looks from and the instants it looks at.  It
     /// is made once and shared, since the surfaces are told where to stand at each of those
     /// instants before the render begins, and must be told about the very same ones the rays will
     /// go on to ask for.
     /// </summary>
     public CameraSampler Sampler => _sampler ??= new CameraSampler(
-        Aperture, GetFocalDistance(), Shutter, BlurSamples, Seed, Blades, BladeTurn);
+        Aperture, GetFocalDistance(), Shutter, BlurSamples, Seed, Blades, BladeTurn, Varies);
 
     /// <summary>
-    /// This property provides how far through the shutter's opening each sample looks.
+    /// This property provides how far through the shutter's opening each instant this camera looks at is.
     /// </summary>
-    public double[] SampleTimes => Enumerable
-        .Range(0, Sampler.SampleCount)
-        .Select(Sampler.TimeFractionFor)
-        .ToArray();
+    public double[] SampleTimes => Sampler.Instants;
 
     private CameraSampler _sampler;
 

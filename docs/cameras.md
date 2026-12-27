@@ -126,6 +126,15 @@ no width to gather across, so such a camera stays on the single-ray path rather 
 the same ray many times over.  And the cost is real: 32 samples means at least 32 rays per
 pixel, more with antialiasing on top.
 
+**Too few samples show as so many sharp pictures, or as grain where the picture is to be denoised.**  Every
+pixel is seen from the same places on the lens, so a blur comes out without a speck of grain however few they
+are -- but it is as many sharp pictures laid over one another, faintly, and where it is wide you can count them.
+Those are the same from one pixel to the next, so no denoiser can tell them from the scene.  So where a scene asks
+to [`denoise`](context.md#denoising), each place in the picture is seen from places of its own, and what is left is
+grain, which it clears: a fence and some balls out of focus, at 16 samples, were off by 3.1 levels in 255 as
+rendered and 3.4 when denoised with the places the same everywhere, and are off by 1.4 with them varied.  That is
+by Intel's denoiser; the renderer's own filter gains less on a blur, there from 3.8 to 2.8.
+
 `gallery/Local/cameras/focal-blur.igl` is a scene built around this.
 
 ### Motion Blur
@@ -164,6 +173,13 @@ path with the ball, rather than the ball sliding under a pattern that stays put.
 
 The lens and the shutter **share one set of samples**, so asking for both costs no more rays
 than asking for either.  `blur samples` sets the count for both.
+
+The instants are varied from place to place as the lens's places are where the picture is to be
+[denoised](context.md#denoising), and for the same reason: some balls and a turning wheel, at 16 samples, were off
+by 2.6 levels in 255 when denoised with them the same everywhere, and are off by 1.1 with them varied.  Where
+everything stands at each instant is worked out before the picture is begun, so there are only so many to look at
+-- as many as there are samples, but never fewer than 32 -- and each sample looks at one from its own share of them.
+Things that move take a little more memory for it.
 
 `gallery/Local/cameras/motion-blur.igl` is a scene built around this.
 

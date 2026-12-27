@@ -52,6 +52,7 @@ public class OrthographicRayConverter : PixelToRayConverter
         double shiftX = 0, double shiftY = 0, int sampleIndex = 0)
     {
         (double fx, double fy) = FrameCoordinate(x, y, centerX, centerY, shiftX, shiftY);
+        int instant = Sampler.InstantFor(sampleIndex, x + centerX + shiftX, y + centerY + shiftY);
         double worldX = fx * _halfWidth;
         double worldY = fy * _halfHeight;
 
@@ -62,7 +63,7 @@ public class OrthographicRayConverter : PixelToRayConverter
             Point origin = InverseTransform * new Point(worldX, worldY, 0);
             Point ahead = InverseTransform * new Point(worldX, worldY, -1);
 
-            return new Ray(origin, (ahead - origin).Unit, sampleIndex,
+            return new Ray(origin, (ahead - origin).Unit, instant,
                 baseRadius: PixelSize * 0.5);
         }
 
@@ -70,7 +71,7 @@ public class OrthographicRayConverter : PixelToRayConverter
         // starts from a different place across the lens but aims at the one point on the focal
         // plane the pixel's own ray passes through, so that plane stays sharp and the rest blurs.
         double focalDistance = Sampler.FocalDistance;
-        (double lensX, double lensY) = Sampler.OffsetFor(sampleIndex);
+        (double lensX, double lensY) = Sampler.OffsetFor(sampleIndex, x + centerX + shiftX, y + centerY + shiftY);
 
         lensX *= Sampler.Aperture;
         lensY *= Sampler.Aperture;
@@ -78,7 +79,7 @@ public class OrthographicRayConverter : PixelToRayConverter
         Point lensOrigin = InverseTransform * new Point(worldX + lensX, worldY + lensY, 0);
         Point target = InverseTransform * new Point(worldX, worldY, -focalDistance);
 
-        return new Ray(lensOrigin, (target - lensOrigin).Unit, sampleIndex,
+        return new Ray(lensOrigin, (target - lensOrigin).Unit, instant,
             baseRadius: PixelSize * 0.5);
     }
 }

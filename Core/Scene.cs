@@ -388,9 +388,16 @@ public partial class Scene : NamedThing, IDisposable
     /// far, and then the step's own share is added to it.
     /// </para>
     /// <para>
-    /// The walk is first order in the step, so its answer approaches the truth as the steps grow finer
-    /// rather than being exact at any count -- which is the price of a density that varies at all.  The
-    /// steps are nudged off their even spacing as the sampling elsewhere is, and by the same
+    /// Within a step the medium is taken to be alike throughout, and what is written down for such a stretch
+    /// is what the step is given: its light is dimmed by the step itself as well as by all that is nearer
+    /// (see <see cref="LeavingAStep{TS}"/>).  So where the density is the same everywhere, what the medium takes
+    /// out and gives off is answered exactly in however few steps, and what it turns toward the eye is right on
+    /// the average of neighboring rays; where it varies, the walk is wrong only by what it varies within a step,
+    /// which finer steps settle.  Until 2026-12-26 a step's light was dimmed by what is nearer alone, and thick
+    /// stuff showed too bright, by 7% in a fireball walked in eighty.
+    /// </para>
+    /// <para>
+    /// The steps are nudged off their even spacing as the sampling elsewhere is, and by the same
     /// ray-dependent shift, so neither a banded picture nor a shifting one comes of it.
     /// </para>
     /// </summary>
@@ -411,7 +418,7 @@ public partial class Scene : NamedThing, IDisposable
         Vector heading = ray.Direction.Unit;
         double shift = ShiftFor(ray);
         bool gathers = medium.Scatters && Lights.Count > 0;
-        double surviving = 1;
+        double left = 1;
         TS scattering = TS.FromUnbounded(medium.Scattering);
         TS transmittance = TS.White;
         TS added = TS.Black;
@@ -419,8 +426,8 @@ public partial class Scene : NamedThing, IDisposable
 
         for (int index = 0; index < count; index++)
         {
-            double along = (index + JitterFor(index, shift)) * step;
-            Point where = ray.Origin + heading * along;
+            double within = JitterFor(index, shift);
+            Point where = ray.Origin + heading * ((index + within) * step);
             Point local = container.WorldToSurface(where, ray.TimeIndex, portals);
             double density = medium.DensityAt(local);
 
@@ -434,25 +441,35 @@ public partial class Scene : NamedThing, IDisposable
             if (mixing is not null)
                 source *= ReflectionShareAt(mixing, where, ray.TimeIndex);
 
+            TS extinction = medium.ExtinctionAt<TS>(density);
+            TS surviving = Transmitted(extinction, step);
+
             if (gathers)
             {
+                // The lamps are asked about a place the light leaving the step comes from, which in a thick step
+                // is one near its near end.  They reach that end better than the far one where they stand on the
+                // eye's side, and a place picked evenly along the step took them for dimmer than they are.
+                double leaves = LeavesAStepFrom(within, extinction.Average * step);
+
                 source += scattering * density * GatheredAt<TS>(
-                    medium, container, portals, where, heading, ray.TimeIndex, index, crossings);
+                    medium, container, portals, ray.Origin + heading * ((index + leaves) * step), heading,
+                    ray.TimeIndex, index, crossings);
             }
 
-            // What this step's worth gives up to the eye, dimmed by everything nearer than it, and then
-            // the step's own share of the dimming added on for whatever lies further.
-            added += source * transmittance * step;
-            transmittance *= Transmitted(medium.ExtinctionAt<TS>(density), step);
-            surviving = transmittance.Average;
+            // What this step gives up to the eye, dimmed by what of the step itself is in the way and by
+            // everything nearer than it, and then the step's own share of the dimming added on for whatever
+            // lies further.
+            added += source * transmittance * LeavingAStep(extinction, surviving, step);
+            transmittance *= surviving;
+            left = transmittance.Average;
 
             // Nothing beyond this can show, so there is no sense in walking further.
-            if (surviving < 0.001)
+            if (left < 0.001)
                 break;
         }
 
         return (behind * transmittance + added).WithAlpha(
-            behind.Alpha + (1 - behind.Alpha) * (1 - surviving));
+            behind.Alpha + (1 - behind.Alpha) * (1 - left));
     }
 
     /// <summary>
@@ -471,6 +488,54 @@ public partial class Scene : NamedThing, IDisposable
             surviving[band] = Math.Exp(-extinction[band] * distance);
 
         return surviving;
+    }
+
+    /// <summary>
+    /// This method returns what the light given up evenly along one step of a walk is worth by the time it
+    /// leaves the step, band by band: the step's length, less what the step's own stuff keeps back.  Written
+    /// out it is (1 - exp(-σd)) / σ, which is what <see cref="Medium.ApplyOver(Color, double)"/> uses for a
+    /// whole crossing.
+    /// <para>
+    /// The plain length counts the step's light as though it all stood at the near end.  Where nothing stops
+    /// the light that is right, and the length is what comes back, to the last bit.
+    /// </para>
+    /// </summary>
+    /// <param name="extinction">The rate at which each band stops coming this way.</param>
+    /// <param name="surviving">The fraction of each band that gets through the whole step.</param>
+    /// <param name="step">The step's length.</param>
+    /// <returns>The length of clear space each band's light is worth.</returns>
+    private static TS LeavingAStep<TS>(TS extinction, TS surviving, double step)
+        where TS : struct, ISpectrum<TS>
+    {
+        TS leaving = TS.White;
+
+        for (int band = 0; band < TS.Count; band++)
+        {
+            double crossings = extinction[band] * step;
+
+            // Of a step that hardly stops anything, the subtraction would leave little but rounding; the
+            // first terms of the series are the same quantity with nothing to cancel.
+            leaving[band] = crossings < 1e-4
+                ? step * (1 - crossings / 2 + crossings * crossings / 6)
+                : step * (1 - surviving[band]) / crossings;
+        }
+
+        return leaving;
+    }
+
+    /// <summary>
+    /// This method returns how far along a step a piece of the light leaving it set off, picked in proportion to
+    /// how much of what sets off there gets out.
+    /// </summary>
+    /// <param name="fraction">A number from nothing up to one, which picks the place.</param>
+    /// <param name="crossings">How many times over light crossing the whole step would be stopped.</param>
+    /// <returns>The place, as a fraction of the step.</returns>
+    private static double LeavesAStepFrom(double fraction, double crossings)
+    {
+        // Of a step that hardly stops anything, all the places are as good as one another.
+        return crossings < 1e-6
+            ? fraction
+            : Math.Min(1, -Math.Log(1 - fraction * Medium.FractionStopped(crossings)) / crossings);
     }
 
     /// <summary>
@@ -561,7 +626,10 @@ public partial class Scene : NamedThing, IDisposable
             // that: the walk above looks at surfaces and at the surroundings, neither of which this is.
             // A medium filling the surroundings needs no such thing, having been charged for its trip
             // there already.
-            if (container is not null)
+            // And its own glow has had what the stuff absorbs of it taken off already.
+            if (IsTheGlowOf(light, medium))
+                reaching *= ((VolumeLight) light).LeftUnturned<TS>(sample);
+            else if (container is not null)
             {
                 reaching *= SurvivingTheMedium<TS>(
                     medium, container, portals, where, sample, timeIndex, crossings);
@@ -663,7 +731,7 @@ public partial class Scene : NamedThing, IDisposable
     /// <param name="timeIndex">Which instant of the shutter's opening to look at.</param>
     /// <param name="crossings">A list to find the shape's edge with.</param>
     /// <returns>How far it goes before being turned, or <c>NaN</c> if it gets out.</returns>
-    private static double TurnedAgainAfter(
+    internal static double TurnedAgainAfter(
         Medium medium, Surface container, Portals portals, Point from, Vector going, double fraction,
         int timeIndex, List<Intersection> crossings)
     {
@@ -691,14 +759,16 @@ public partial class Scene : NamedThing, IDisposable
 
         for (int index = 0; index < count; index++)
         {
-            double along = (index + 0.5) * step;
             double density = medium.DensityAt(
-                container.WorldToSurface(from + going * along, timeIndex, portals));
+                container.WorldToSurface(from + going * ((index + 0.5) * step), timeIndex, portals));
+            double here = medium.MeanExtinction / medium.Density * density * step;
 
-            passed += medium.MeanExtinction / medium.Density * density * step;
+            // The turn is as far into the step as what is still wanted is into what the step holds.  Always
+            // put at the step's middle, paths in thick stuff wandered off deeper than they should.
+            if (here > 0 && passed + here >= wanted)
+                return (index + (wanted - passed) / here) * step;
 
-            if (passed >= wanted)
-                return along;
+            passed += here;
         }
 
         return double.NaN;
@@ -855,6 +925,13 @@ public partial class Scene : NamedThing, IDisposable
 
         return Transmitted(depth, 1);
     }
+
+    /// <summary>
+    /// This method reports whether a light is the glow of the given medium, whose samples have had what the medium
+    /// itself absorbs of them taken off already; see <see cref="VolumeLight.EmittedToward{TS}"/>.
+    /// </summary>
+    private static bool IsTheGlowOf(Light light, Medium medium) =>
+        light is VolumeLight glow && ReferenceEquals(glow.Medium, medium);
 
     /// <summary>
     /// This method rebuilds the ray that arrived at the given crossing, which is what a medium filling
@@ -1598,7 +1675,7 @@ public partial class Scene : NamedThing, IDisposable
             if (!intersection.Inside && !reaching.IsBlack &&
                 intersection.ContainerBefore is { NoShadow: false } container &&
                 !intersection.ContainerPortals.CastsNoShadow &&
-                intersection.InteriorBefore.Medium is { } medium)
+                intersection.InteriorBefore.Medium is { } medium && !IsTheGlowOf(light, medium))
             {
                 reaching *= SurvivingTheMedium<TS>(
                     medium, container, intersection.ContainerPortals, intersection.LitPoint, sample,

@@ -29,7 +29,7 @@ public abstract class PixelToRayConverter
     /// This property holds the places the camera looks from and the instants it looks at.  A camera
     /// that asked for neither focal blur nor motion blur takes a single sample.
     /// </summary>
-    public CameraSampler Sampler { get; }
+    public CameraSampler Sampler { get; private set; }
 
     /// <summary>
     /// This property holds the inverse of the view transform, which carries a ray from the camera's
@@ -65,6 +65,20 @@ public abstract class PixelToRayConverter
         Width = context.Width;
         Height = context.Height;
         Aspect = Convert.ToDouble(Width) / Convert.ToDouble(Height);
+    }
+
+    /// <summary>
+    /// This method returns this same converter but for looking through the camera as a denoiser's guides are to; see
+    /// <see cref="CameraSampler.ForGuides"/>.
+    /// </summary>
+    /// <returns>The converter for the guides.</returns>
+    internal PixelToRayConverter ForGuides()
+    {
+        PixelToRayConverter converter = (PixelToRayConverter) MemberwiseClone();
+
+        converter.Sampler = Sampler.ForGuides();
+
+        return converter;
     }
 
     /// <summary>

@@ -39,6 +39,7 @@ public class PanoramicRayConverter : PixelToRayConverter
         double shiftX = 0, double shiftY = 0, int sampleIndex = 0)
     {
         (double fx, double fy) = FrameCoordinate(x, y, centerX, centerY, shiftX, shiftY);
+        int instant = Sampler.InstantFor(sampleIndex, x + centerX + shiftX, y + centerY + shiftY);
 
         // Around the width is a longitude; up the height is a straight rise, taken flat rather than
         // as an angle, which is what keeps the world's uprights upright.
@@ -58,6 +59,6 @@ public class PanoramicRayConverter : PixelToRayConverter
         // shortening tells once, and vertically it tells twice, so the sideways figure is the wider
         // and is the one to filter by.
         return new Ray(
-            origin, direction, sampleIndex, _perPixel / Math.Sqrt(1 + rise * rise));
+            origin, direction, instant, _perPixel / Math.Sqrt(1 + rise * rise));
     }
 }

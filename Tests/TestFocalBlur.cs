@@ -264,4 +264,109 @@ public class TestFocalBlur
 
         Assert.AreEqual(0.25, inside / (double) lens.SampleCount, 0.02);
     }
+
+    /// <summary>
+    /// Told to vary, a lens is looked through at other places from one place in the picture to the next -- the same
+    /// ones every time, still on the lens, still evenly spread over it for each place, and said to be drawn by chance.
+    /// Not told, it is looked through at the same ones everywhere.
+    /// </summary>
+    [TestMethod]
+    public void TestALensVariesFromPlaceToPlaceOnlyWhenTold()
+    {
+        CameraSampler steady = new (0.5, 5, 0, 16);
+        CameraSampler varied = new (0.5, 5, 0, 16, varies: true);
+        double worst = 0, square = 0;
+        const int places = 500;
+
+        Scene.DrewByChance = false;
+
+        for (int index = 0; index < 16; index++)
+            Assert.AreEqual(steady.OffsetFor(index), steady.OffsetFor(index, 3.5, 7.5));
+
+        Assert.IsFalse(Scene.DrewByChance, "nothing should be taken by chance");
+
+        for (int place = 0; place < places; place++)
+        {
+            double sumX = 0, sumY = 0;
+
+            for (int index = 0; index < 16; index++)
+            {
+                (double x, double y) = varied.OffsetFor(index, place + 0.5, 7.5);
+
+                Assert.IsLessThanOrEqualTo(1 + 1e-9, x * x + y * y, "off the lens");
+                Assert.AreEqual((x, y), varied.OffsetFor(index, place + 0.5, 7.5), "one place should see the same");
+                Assert.AreNotEqual((x, y), varied.OffsetFor(index, place + 0.75, 7.5), "a step across");
+                Assert.AreNotEqual((x, y), varied.OffsetFor(index, place + 0.5, 7.75), "a step down");
+
+                sumX += x;
+                sumY += y;
+                square += x * x + y * y;
+            }
+
+            worst = Math.Max(worst, Math.Max(Math.Abs(sumX), Math.Abs(sumY)) / 16);
+        }
+
+        Assert.IsTrue(Scene.DrewByChance, "the places should be said to be drawn by chance");
+        // Sixteen dropped at random would stray by 0.125 as a rule, and by three times that at the worst.
+        Assert.IsLessThan(0.13, worst, $"one place's samples stray by {worst:0.000} from the middle of the lens");
+        Assert.AreEqual(0.5, square / (16 * places), 0.005, "the lens should be covered evenly out to its rim");
+    }
+
+    /// <summary>
+    /// A varying lens of blades keeps to its polygon.
+    /// </summary>
+    [TestMethod]
+    public void TestAVaryingBladedLensKeepsToItsPolygon()
+    {
+        CameraSampler lens = new (0.5, 5, 0, 16, null, 6, varies: true);
+        double furthest = 0;
+
+        for (int place = 0; place < 200; place++)
+        {
+            for (int index = 0; index < 16; index++)
+            {
+                (double x, double y) = lens.OffsetFor(index, place, 0);
+
+                for (int blade = 0; blade < 6; blade++)
+                {
+                    double facing = (2 * blade + 1) * Math.PI / 6;
+
+                    furthest = Math.Max(furthest, x * Math.Cos(facing) + y * Math.Sin(facing));
+                }
+            }
+        }
+
+        // Its flats lie a cosine of thirty degrees out.
+        Assert.IsLessThanOrEqualTo(Math.Cos(Math.PI / 6) + 1e-9, furthest);
+        Assert.IsGreaterThan(0.8, furthest, "the opening should be used out to its blades");
+    }
+
+    /// <summary>
+    /// A denoiser's guides look through a camera that varies at sixty-four places at the least, the same for the whole
+    /// of a pixel, however few the picture's samples; and through one that does not, just as the picture does.
+    /// </summary>
+    [TestMethod]
+    public void TestTheGuidesLookThroughTheLensMoreEvenlyThanThePictureDoes()
+    {
+        CameraSampler steady = new (0.5, 5, 1, 8);
+        CameraSampler varied = new (0.5, 5, 1, 8, varies: true);
+        CameraSampler guides = varied.ForGuides();
+
+        Assert.AreSame(steady, steady.ForGuides());
+        Assert.AreEqual(64, guides.SampleCount);
+        Assert.AreEqual(100, new CameraSampler(0.5, 5, 0, 100, varies: true).ForGuides().SampleCount);
+        Assert.AreSame(varied.Instants, guides.Instants, "there are no other instants to see");
+
+        for (int index = 0; index < guides.SampleCount; index++)
+        {
+            Assert.AreEqual(guides.OffsetFor(index, 3.125, 7.375), guides.OffsetFor(index, 3.875, 7.625));
+            Assert.AreEqual(guides.InstantFor(index, 3.125, 7.375), guides.InstantFor(index, 3.875, 7.625));
+            Assert.AreNotEqual(guides.OffsetFor(index, 3.5, 7.5), guides.OffsetFor(index, 4.5, 7.5));
+        }
+
+        CollectionAssert.AreEquivalent(
+            Enumerable.Range(0, 64).Select(look => look / 2).ToArray(),
+            Enumerable.Range(0, 64).Select(index => guides.InstantFor(index, 3.5, 7.5)).ToArray(),
+            "each instant should be looked at as often as the next");
+    }
 }

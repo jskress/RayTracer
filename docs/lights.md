@@ -198,6 +198,16 @@ the next.  `seed` changes the pattern; `no jitter` turns the scatter off altoget
 middle of each square.  A single step along an edge puts every sample on the face's middle line that
 way, so a light of `steps 1` is looked at from its center alone.
 
+**Too few steps show as layers, or as grain where the picture is to be denoised.**  The scatter is the same
+from every place, so a soft shadow comes out without a speck of grain however few the steps — but it is
+as many hard shadows laid over one another, faintly, as there are samples, and where the penumbra is wide
+you can count them.  Those layers are the same from one pixel to the next, so no denoiser can tell them
+from the scene.  So where a scene asks to [`denoise`](context.md#denoising), each sample is moved about
+within its square from place to place, and what is left is grain, which it clears: the shadow of a slatted
+fence, under a light of `steps 4`, was off by 5.7 levels in 255 as rendered and 5.5 when denoised with
+the scatter left as it was, and is off by 1.7 with it moved about.  A light told `no jitter` keeps to
+the middles of its squares even then.
+
 A useful thing to know: the nearer a blocker sits to the surface it shadows, the tighter its
 penumbra.  A tall post's shadow is therefore crisp at the foot and blurred at the tip, which
 is exactly how a real soft shadow reads — see `gallery/Local/lights/area-light.igl` for a scene built
@@ -467,6 +477,16 @@ so a sky light illuminates them — and for a cloud that matters more than anyth
 being lit mostly by sky. A place inside a medium faces no particular way, so it takes its sky samples
 over the whole sphere rather than a half.
 
+**Too few samples show as outlines, or as grain where the picture is to be denoised.** A sky is looked
+at in the same directions from every place, so an open floor comes out without a speck of grain however
+few they are — but whatever stands in the way of one of those directions throws its whole outline there,
+faint and hard-edged, and a fence throws every one of its bars once for each. Those outlines are the same
+from one pixel to the next, so no denoiser can tell them from the scene. So where a scene asks to
+[`denoise`](context.md#denoising), the directions are turned from place to place, and what is left is
+grain, which it clears: a slatted fence over a white floor, under a sky looked at in 16 directions, was
+off by 6 levels in 255 as rendered and nearly 6 when denoised without the turning, and is off by less than 2 with it.
+(A photograph's directions are always turned.)
+
 On cost: one shadow ray per sample per surface hit, like an area light. Unlike the light gathered by
 [multiple scattering](scene-files.md#multiple-scattering), though, this is the *kind* case for sampling
 — a sky is large and smooth, so there is no needle to find and tens of samples settle it rather than
@@ -513,8 +533,9 @@ is to give the fog a surface to fill.
 **Indoors, a sky light finds next to nothing.**  It looks at the sky in its few dozen directions from every
 place it lights, and from the middle of a floor a window is a fiftieth of the sky the floor could see: of
 twenty-four directions, half of one goes through the window and the rest end on plaster.  Worse, a smooth
-sky is looked at in the same directions from every place, so each direction that does go through throws
-the window's shape across the room, and the room is lit by a scatter of hard-edged windows.  More samples
+sky is looked at in the same directions from every place, unless the picture is to be denoised, so each
+direction that does go through throws the window's shape across the room, and the room is lit by a scatter
+of hard-edged windows.  More samples
 soften them, slowly: in a test room with one window, a thousand still left faint streaks, at fifteen times
 the time two dozen took.
 

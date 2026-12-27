@@ -39,6 +39,7 @@ public class SphericalRayConverter : PixelToRayConverter
         double shiftX = 0, double shiftY = 0, int sampleIndex = 0)
     {
         (double fx, double fy) = FrameCoordinate(x, y, centerX, centerY, shiftX, shiftY);
+        int instant = Sampler.InstantFor(sampleIndex, x + centerX + shiftX, y + centerY + shiftY);
 
         // Across the width is a whole turn, up the height a half turn: the two together name every
         // direction there is.
@@ -54,7 +55,7 @@ public class SphericalRayConverter : PixelToRayConverter
         Vector direction = (InverseTransform * new Point(dirX, dirY, dirZ) - origin).Unit;
 
         return new Ray(
-            origin, direction, sampleIndex,
+            origin, direction, instant,
             Math.Max(_acrossTheWidth * Math.Abs(cosLatitude), _upTheHeight));
     }
 }

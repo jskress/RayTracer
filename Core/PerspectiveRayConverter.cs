@@ -105,7 +105,7 @@ public class PerspectiveRayConverter : PixelToRayConverter
             return true;
 
         (double worldX, double worldY, _) = PlaceOf(x, y, centerX, centerY, shiftX, shiftY);
-        (double lensX, double lensY) = Sampler.OffsetFor(sampleIndex);
+        (double lensX, double lensY) = Sampler.OffsetFor(sampleIndex, x + centerX + shiftX, y + centerY + shiftY);
         double share = _vignetting / _halfDiagonal;
         double offX = lensX - worldX * share;
         double offY = lensY - worldY * share;
@@ -138,6 +138,7 @@ public class PerspectiveRayConverter : PixelToRayConverter
         double shiftX = 0, double shiftY = 0, int sampleIndex = 0)
     {
         (double worldX, double worldY, double spread) = PlaceOf(x, y, centerX, centerY, shiftX, shiftY);
+        int instant = Sampler.InstantFor(sampleIndex, x + centerX + shiftX, y + centerY + shiftY);
 
         // A lens with no width to it fires from the one point, exactly as it always did, down to
         // the arithmetic.  Running it through the reckoning below with an offset of nothing would
@@ -156,7 +157,7 @@ public class PerspectiveRayConverter : PixelToRayConverter
             // radians.  It carries the width a pattern needs and nothing else -- the geometry of
             // this ray is untouched, and this path is still the one a scene with no lens stays on.
             return new Ray(
-                pinholeOrigin, (pinholePixel - pinholeOrigin).Unit, sampleIndex, spread);
+                pinholeOrigin, (pinholePixel - pinholeOrigin).Unit, instant, spread);
         }
 
         // The ray through the middle of the lens crosses the focal plane at the focal distance
@@ -165,7 +166,7 @@ public class PerspectiveRayConverter : PixelToRayConverter
         // across the lens, so what sits there is hit by all of them and stays sharp, and what does
         // not is smeared across as many places as there are samples.
         double focalDistance = Sampler.FocalDistance;
-        (double lensX, double lensY) = Sampler.OffsetFor(sampleIndex);
+        (double lensX, double lensY) = Sampler.OffsetFor(sampleIndex, x + centerX + shiftX, y + centerY + shiftY);
 
         lensX *= Sampler.Aperture;
         lensY *= Sampler.Aperture;
@@ -174,6 +175,6 @@ public class PerspectiveRayConverter : PixelToRayConverter
             worldX * focalDistance, worldY * focalDistance, -focalDistance);
         Point origin = InverseTransform * new Point(lensX, lensY, 0);
 
-        return new Ray(origin, (target - origin).Unit, sampleIndex, spread);
+        return new Ray(origin, (target - origin).Unit, instant, spread);
     }
 }

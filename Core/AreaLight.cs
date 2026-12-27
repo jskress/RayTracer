@@ -67,10 +67,12 @@ public class AreaLight : PointLight
     public int? Seed { get; set; }
 
     private readonly Lazy<(double[] U, double[] V)> _jitter;
+    private readonly Lazy<(double[] U, double[] V)> _spread;
 
     public AreaLight()
     {
         _jitter = new Lazy<(double[], double[])>(BuildJitter);
+        _spread = new Lazy<(double[], double[])>(BuildSpread);
     }
 
     /// <summary>
@@ -97,7 +99,8 @@ public class AreaLight : PointLight
     /// <summary>
     /// This method works out one of the places on the face the light is looked at from: the middle of the
     /// sample's own square of the face, as an offset running from half the face one way to half the other,
-    /// nudged about within its square by the jitter, and added to the center.
+    /// nudged about within its square by the jitter -- the same for every point, unless the light has a
+    /// <see cref="Light.Variation"/> -- and added to the center.
     /// </summary>
     /// <param name="point">The point being lit.</param>
     /// <param name="index">Which sample, counted across <see cref="Axis1"/> first.</param>
@@ -107,20 +110,41 @@ public class AreaLight : PointLight
     {
         int u = index % USteps;
         int v = index / USteps;
-        (double[] jitterU, double[] jitterV) = _jitter.Value;
+        (double nudgeU, double nudgeV) = NudgeFor(point, index);
 
         // Each sample stands in the middle of its own square of the face, nudged about within it by the jitter,
         // so the samples cover the face the light was given and no more.  Spaced from edge to edge as POV-Ray
         // spaces them, and then jittered half a square, they spread past it -- by a third at the four steps
         // given unless said, by half at two -- so a light's size changed with how many samples it took.  A single
         // step along an axis has nothing to spread over, and sits at the middle.
-        double alongU = USteps > 1 ? (u + 0.5 + jitterU[index]) / USteps - 0.5 : 0;
-        double alongV = VSteps > 1 ? (v + 0.5 + jitterV[index]) / VSteps - 0.5 : 0;
+        double alongU = USteps > 1 ? (u + 0.5 + nudgeU) / USteps - 0.5 : 0;
+        double alongV = VSteps > 1 ? (v + 0.5 + nudgeV) / VSteps - 0.5 : 0;
 
         Point on = Location + Axis1 * alongU + Axis2 * alongV;
         Vector toward = on - point;
 
         return new LightSample(toward.Unit, toward.Magnitude, Profile is null ? 1 : IntensityToward(point));
+    }
+
+    /// <summary>
+    /// This method returns how far a sample is nudged from the middle of its square, in squares, for the point
+    /// being lit.
+    /// <para>
+    /// Where the light has a <see cref="Light.Variation"/>, the nudges are moved along together from one point to
+    /// the next, each wrapping round within its own square.  So a sample never leaves its square, and the nudges
+    /// stay as evenly spread among themselves as <see cref="BuildSpread"/> made them.  Told <c>no jitter</c>, a
+    /// light keeps to the middles of its squares whatever its variation.
+    /// </para>
+    /// </summary>
+    /// <param name="point">The point being lit.</param>
+    /// <param name="index">Which sample.</param>
+    /// <returns>The nudge along each axis, between minus and plus a half.</returns>
+    private (double, double) NudgeFor(Point point, int index)
+    {
+        if (Variation is null || !Jitter || SampleCount == 1)
+            return (_jitter.Value.U[index], _jitter.Value.V[index]);
+
+        return (Varied(_spread.Value.U[index], point, 0) - 0.5, Varied(_spread.Value.V[index], point, 1) - 0.5);
     }
 
     /// <summary>
@@ -177,5 +201,32 @@ public class AreaLight : PointLight
         }
 
         return (u, v);
+    }
+
+    /// <summary>
+    /// This method works out where in their squares the samples of a light that varies start from, before they
+    /// are moved along for the point being lit.
+    /// <para>
+    /// **Down each column of squares, the samples stand evenly spread across the column's width**, one to each
+    /// share of it, and along each row evenly spread across the row's: the grid is multi-jittered (Chiu, Shirley
+    /// and Wang, 1994).  So a shadow's edge lying along the face hides very nearly its true share of it wherever
+    /// it falls, where samples scattered without regard to one another bunch up on one side of it or the other.
+    /// Which sample takes which share is shuffled by the seed, or they would stand in slanting rows, and an edge
+    /// that slanted with them would cross a whole row at once.
+    /// </para>
+    /// </summary>
+    /// <returns>Where each sample starts along each axis, from nothing up to one.</returns>
+    private (double[], double[]) BuildSpread()
+    {
+        Random random = new (Seed ?? DefaultSeed);
+        int[] acrossU = Enumerable.Range(0, VSteps).ToArray();
+        int[] acrossV = Enumerable.Range(0, USteps).ToArray();
+
+        random.Shuffle(acrossU);
+        random.Shuffle(acrossV);
+
+        return (
+            Enumerable.Range(0, SampleCount).Select(index => (acrossU[index / USteps] + 0.5) / VSteps).ToArray(),
+            Enumerable.Range(0, SampleCount).Select(index => (acrossV[index % USteps] + 0.5) / USteps).ToArray());
     }
 }

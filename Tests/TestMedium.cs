@@ -521,8 +521,9 @@ public class TestMedium
     [TestMethod]
     public void TestFinerStepsFindTheAnswerMoreNearly()
     {
-        // The walk is first order in its step, so it approaches the exact answer as the steps get
-        // finer rather than being right at any particular count.  Its error must therefore fall.
+        // A lamp's light is asked for at one place in each step, so what the walk finds of it approaches the
+        // exact answer as the steps get finer rather than being right at any particular count.  Its error must
+        // therefore fall.
         Color exact = LookedThroughABallOf(null);
         double coarse = Math.Abs(LookedThroughABallOf(
             FieldFunction.Compile(FieldConstant.One), 8).Red - exact.Red);
@@ -532,6 +533,144 @@ public class TestMedium
         Assert.IsTrue(fine < coarse,
             $"finer steps were no better: {fine} against {coarse}");
     }
+
+    /// <summary>
+    /// What a medium takes out and gives off is written down for each step of a walk, not only for a whole
+    /// crossing, so a density that is the same everywhere is answered exactly in however few steps, one among
+    /// them, band by band, and in whatever bands the render carries light in.  Until 2026-12-26 a step's light
+    /// was dimmed by what lay nearer than the step but not by the step itself, and this ball, at its thickest
+    /// and in three steps, showed four times the light it should in the color it stops soonest.
+    /// </summary>
+    [TestMethod]
+    public void TestAnEvenShapeIsAnsweredExactlyInHoweverFewSteps()
+    {
+        FieldFunction everywhere = FieldFunction.Compile(FieldConstant.One);
+        Ray ray = new (new Point(0, 0, -5), Directions.In);
+
+        foreach (double thickness in new[] { 0, 1e-7, 1e-4, 0.01, 0.3, 3 })
+        {
+            Scene exact = Glowing(null, 16);
+            Color right = exact.GetColorFor(ray, 5);
+            BandSpectrum rightInBands = exact.GetColorFor<BandSpectrum>(ray, 5);
+
+            foreach (int steps in new[] { 1, 3, 16 })
+            {
+                Scene walked = Glowing(everywhere, steps);
+                Color seen = walked.GetColorFor(ray, 5);
+                BandSpectrum seenInBands = walked.GetColorFor<BandSpectrum>(ray, 5);
+                string which = $"{thickness} thick in {steps} steps: {seen}, not {right}";
+
+                Assert.AreEqual(right.Red, seen.Red, 1e-11 * right.Red, which);
+                Assert.AreEqual(right.Green, seen.Green, 1e-11 * right.Green, which);
+                Assert.AreEqual(right.Blue, seen.Blue, 1e-11 * right.Blue, which);
+                Assert.AreEqual(right.Alpha, seen.Alpha, 1e-11, which);
+
+                for (int band = 0; band < BandSpectrum.Count; band++)
+                    Assert.AreEqual(rightInBands[band], seenInBands[band], 1e-11 * rightInBands[band], which);
+            }
+
+            continue;
+
+            Scene Glowing(FieldFunction shape, int samples) => SceneOf(new Sphere
+            {
+                Material = new Material
+                {
+                    Pigment = new SolidPigment(Colors.White), Ambient = 0, Diffuse = 0, Specular = 0,
+                    Transparency = 1,
+                    Interior = new Interior
+                    {
+                        Medium = new Medium
+                        {
+                            // One color of it is stopped twice as soon as another, and one not at all.
+                            Absorption = new Color(thickness, 2 * thickness, 0),
+                            Emission = new Color(0.2, 0.15, 0.1),
+                            DensityField = shape, Samples = samples
+                        }
+                    }
+                }
+            }, new Point(0, 0, -20), new Color(0.3, 0.6, 0.9));
+        }
+    }
+
+    /// <summary>
+    /// A thick glow of a density that varies is no brighter for being walked in few steps: a lumpy ball, too thick
+    /// to see across, gives the same light over the whole of it in sixteen steps as in five hundred.  Until
+    /// 2026-12-26 it gave twice as much in sixteen.
+    /// </summary>
+    [TestMethod]
+    public void TestAThickGlowIsNoBrighterInFewSteps()
+    {
+        double few = Lumpy(16), many = Lumpy(500);
+
+        Assert.IsGreaterThan(0.01, many, "the ball should glow");
+        Assert.AreEqual(many, few, many * 0.01);
+
+        return;
+
+        static double Lumpy(int steps) => LookedAtABallOf(
+            "emission 10  absorption 40  density function { max(0, 1.6 * (noise(4 * x, 4 * y, 4 * z) - 0.25)) }", steps);
+    }
+
+    /// <summary>
+    /// A thick cloud lit from in front is as bright walked in eight steps as answered without walking.  What a lamp
+    /// sends a place falls away with how deep it stands, and most of the light leaving a thick step comes from its
+    /// near end, so that is where the lamp is asked about: asked about anywhere in the step alike, the cloud came
+    /// out 30% too dark, and before the step's own dimming was counted at all, 74% too bright.
+    /// </summary>
+    [TestMethod]
+    public void TestAThickCloudIsLitAlikeWalkedOrNot()
+    {
+        const string cloud = "scattering 14  absorption 0.4  ";
+
+        double exact = LookedAtABallOf(cloud, 64);
+        double walked = LookedAtABallOf(cloud + "density function { 1 }", 8);
+
+        Assert.IsGreaterThan(0.01, exact, "the cloud should be lit");
+        Assert.AreEqual(exact, walked, exact * 0.04);
+    }
+
+    /// <summary>
+    /// A path followed back through a medium turns as deep in it as its stuff says, and in one that is alike
+    /// throughout that is the same depth walked or not.  Put always at the middle of the step it fell in, a turn
+    /// in thick stuff came deeper than it should, and light turned more than once came out 2% dim however many
+    /// steps the eye's own ray was walked in.
+    /// </summary>
+    [TestMethod]
+    public void TestAPathTurnsAsDeepAsTheStuffSays()
+    {
+        Sphere ball = new ();
+        Medium even = new () { Scattering = new Color(14, 14, 14) };
+        Medium walked = new ()
+        {
+            Scattering = new Color(14, 14, 14), DensityField = FieldFunction.Compile(FieldConstant.One)
+        };
+
+        ball.PrepareForRendering();
+
+        // A share of 0.999 is stopped half a unit in; past two units, where the ball ends, only one so near all
+        // of the light that the path should have gone out the far side.
+        foreach (double fraction in new[] { 0, 0.001, 0.3, 0.6, 0.9, 0.999, 1 - 1e-14 })
+        {
+            double deep = Turned(even, fraction);
+
+            Assert.AreEqual(deep, Turned(walked, fraction), 1e-9, $"{fraction} of the way");
+            Assert.AreEqual(fraction > 0.9999, double.IsNaN(deep), $"{fraction} of the way");
+        }
+
+        return;
+
+        double Turned(Medium medium, double fraction) => Scene.TurnedAgainAfter(
+            medium, ball, default, new Point(0, 0, -1), Directions.In, fraction, 0, []);
+    }
+
+    // The brightness of a ball of the given stuff, seen by itself and lit by one lamp off to the eye's side.
+    private static double LookedAtABallOf(string stuff, int steps) => TestVolumeLight.BrightnessOf(
+        "context { width 72  height 72  angles are degrees  no gamma  color depth 16  scale ambient by 0\n" +
+        $"  medium samples {steps} }}\nbackground Black\n" +
+        "camera { location [0, 0, -5]  look at [0, 0, 0]  field of view 22 }\n" +
+        "point light { location [-4, 5, -4] }\n" +
+        "sphere { material { pigment [1, 1, 1, 0]  ambient 0  diffuse 0  specular 0\n" +
+        $"  interior {{ ior 1  medium {{ {stuff} }} }} }} }}\n");
 
     /// <summary>
     /// Looks through a glass ball filled with a lit, glowing medium of the given shape, and hands back
@@ -879,11 +1018,12 @@ public class TestMedium
     }
 
     /// <summary>
-    /// This method builds a scene of one thing, placed as it is, on black and lit by a white lamp.
+    /// This method builds a scene of one thing, placed as it is and lit by a white lamp, on black or before the
+    /// color given.
     /// </summary>
-    private static Scene SceneOf(Surface placed, Point lamp)
+    private static Scene SceneOf(Surface placed, Point lamp, Color behind = null)
     {
-        Scene scene = new () { Background = new SolidPigment(Colors.Black) };
+        Scene scene = new () { Background = new SolidPigment(behind ?? Colors.Black) };
 
         placed.PrepareForRendering();
         scene.Surfaces.Add(placed);

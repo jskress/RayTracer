@@ -162,6 +162,65 @@ public class TestSkyLights
     }
 
     [TestMethod]
+    public void TestASkyTurnsFromPlaceToPlaceOnlyWhenTold()
+    {
+        // A smooth sky is looked at in the same directions from everywhere, which leaves an open floor without a
+        // speck of grain -- until it is told to turn them, for a picture that is to be denoised.  Turned, a place
+        // still gets the same directions every time it asks, still none behind the surface, and says that chance had
+        // a hand in them, so that nobody takes the grain for the scene.
+        SkyLight sky = new () { Pigment = new SolidPigment(Colors.White), Samples = 16 };
+        Point here = new (0.3, 0, 0.7), there = new (0.31, 0, 0.7);
+        (string, Func<Point, int, Vector>)[] ways =
+        [
+            ("a surface", (point, index) => sky.SampleToward(point, index, Directions.Up).Direction),
+            ("a medium", (point, index) => sky.SampleToward(point, index).Direction),
+            ("a strand", (point, index) => sky.SampleAround(point, index).Direction)
+        ];
+
+        foreach ((string what, Func<Point, int, Vector> look) in ways)
+        {
+            for (int index = 0; index < sky.Samples; index++)
+            {
+                sky.Variation = null;
+                Scene.DrewByChance = false;
+
+                Assert.IsTrue(look(here, index).Matches(look(there, index)),
+                    $"{what} should see one pattern everywhere");
+                Assert.IsFalse(Scene.DrewByChance, $"{what} should take nothing by chance");
+
+                sky.Variation = 2;
+
+                Vector seen = look(here, index);
+
+                Assert.IsTrue(Scene.DrewByChance, $"{what} should say its directions are drawn by chance");
+                Assert.IsTrue(seen.Matches(look(here, index)), $"{what} should see the same from one place every time");
+                Assert.IsFalse(seen.Matches(look(there, index)), $"{what} should see other directions a step away");
+                Assert.AreEqual(1, seen.Magnitude, 1e-9);
+
+                if (what == "a surface")
+                    Assert.IsTrue(seen.Y >= 0, "nothing behind the surface should be looked at");
+            }
+        }
+    }
+
+    [TestMethod]
+    public void TestASkyThatTurnsGivesTheSameLightOnTheWhole()
+    {
+        // Turned or not, the sky gives a floor the same light: turned, each place strays a little either way, and
+        // they come out right between them.
+        Scene scene = UnderASkyOf(Colors.White, 0, 16);
+
+        scene.Lights[0].Variation = 0;
+
+        double[] seen = Enumerable.Range(0, 400)
+            .Select(index => OnTheFloorOf(scene, new Point(index * 0.01, 0, index * 0.017)).Red)
+            .ToArray();
+
+        Assert.AreEqual(0.9, seen.Average(), 0.005, $"an open floor averaged {seen.Average()}");
+        Assert.IsTrue(seen.Max() - seen.Min() > 0.001, "the directions should differ from place to place");
+    }
+
+    [TestMethod]
     public void TestASkyLightsAMediumWithNoLampAtAll()
     {
         // The reason this was worth doing before anything else: a cloud is lit mostly by sky.  A medium

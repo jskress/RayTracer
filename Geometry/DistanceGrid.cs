@@ -119,7 +119,7 @@ internal sealed class DistanceGrid
         {
             (int u, int v) = (line % first, line / first);
             Point origin = NodeOn(least, cell, axis, u, v, -1);
-            List<(double In, double Out)> runs = Inside(solid, new Ray(origin, direction));
+            List<(double In, double Out)> runs = Containment.RunsInside(solid, new Ray(origin, direction));
             List<double> crossings = [];
 
             foreach ((double into, double outOf) in runs)
@@ -174,60 +174,6 @@ internal sealed class DistanceGrid
                 }
             }
         }
-    }
-
-    /// <summary>
-    /// This method returns the runs of a ray inside a solid: inside any part of a group (its parts may overlap, and
-    /// a ray through two of them crosses an even number of times from inside both), inside what an instance shares,
-    /// and otherwise between alternate crossings.
-    /// </summary>
-    private static List<(double In, double Out)> Inside(Surface solid, Ray ray)
-    {
-        List<(double In, double Out)> runs = [];
-
-        switch (solid)
-        {
-            case Group group when !Containment.HoldsSheets(group):
-            {
-                Ray within = group.InverseTransformAt(0).Transform(ray);
-
-                foreach (Surface part in group.Surfaces)
-                    runs.AddRange(Inside(part, within));
-
-                return Merged(runs);
-            }
-            case Instance instance:
-                return Inside(instance.Prototype, instance.InverseTransformAt(0).Transform(ray));
-        }
-
-        List<Intersection> crossings = [];
-
-        solid.Intersect(ray, crossings);
-
-        List<double> distances = crossings.Select(crossing => crossing.Distance).Order().ToList();
-
-        for (int at = 0; at + 1 < distances.Count; at += 2)
-            runs.Add((distances[at], distances[at + 1]));
-
-        return runs;
-    }
-
-    /// <summary>
-    /// This method joins runs that overlap or touch into one.
-    /// </summary>
-    private static List<(double In, double Out)> Merged(List<(double In, double Out)> runs)
-    {
-        List<(double In, double Out)> merged = [];
-
-        foreach ((double into, double outOf) in runs.OrderBy(run => run.In))
-        {
-            if (merged.Count > 0 && into <= merged[^1].Out)
-                merged[^1] = (merged[^1].In, Math.Max(merged[^1].Out, outOf));
-            else
-                merged.Add((into, outOf));
-        }
-
-        return merged;
     }
 
     /// <summary>

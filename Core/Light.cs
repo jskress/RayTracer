@@ -200,6 +200,44 @@ public abstract class Light : NamedThing
     public virtual double IntensityToward(Point point) => 1;
 
     /// <summary>
+    /// This property holds which run of numbers the places this light is looked at from are varied by, from one
+    /// point being lit to the next, or <c>null</c> where it is looked at from the same ones for every point.
+    /// <para>
+    /// **Looked at from the same places, a light leaves no grain**: an open floor comes out perfectly smooth, and so
+    /// does a soft shadow, however few they are, which is why they are the same unless told.  But whatever stands in
+    /// the way of one of them then throws its whole outline, faint and hard-edged, so a fence throws every one of its
+    /// bars once for each, and a wide penumbra comes out in layers.  Neighboring pixels agree on those outlines, so
+    /// no denoiser can tell them from the scene.  Varied by an amount that is a fixed function of the point, the
+    /// same error falls differently on each pixel, and is the grain a denoiser is for -- so a picture that is to be
+    /// denoised numbers its lights here, and no other does.
+    /// </para>
+    /// <para>
+    /// Each light is given a number of its own, so that the grain of one is not the grain of the next.
+    /// </para>
+    /// </summary>
+    public int? Variation { get; set; }
+
+    // How many runs of numbers a light may ask for to pick one of its samples by.
+    private const int RunsALight = 3;
+
+    /// <summary>
+    /// This method moves one of the numbers a sample is picked by along for the point being lit, wrapping round from
+    /// one to nothing, where the light has a <see cref="Variation"/>; and otherwise leaves it as it is.  All of a
+    /// light's samples are moved alike, so they stay as evenly spread among themselves as they were.
+    /// </summary>
+    /// <param name="number">The number, from nothing up to one.</param>
+    /// <param name="point">The point being lit.</param>
+    /// <param name="which">Which of the numbers a sample is picked by it is: nought, one or two.</param>
+    /// <returns>The number to pick by.</returns>
+    protected double Varied(double number, Point point, int which)
+    {
+        // Runs numbered below nought, which nothing else that is drawn for a point asks for.
+        return Variation is { } variation
+            ? (number + Scene.ShiftFor(point, -1 - RunsALight * variation - which)) % 1
+            : number;
+    }
+
+    /// <summary>
     /// This property notes how many places this light is looked at from when a point is shaded.
     /// It is one for every light with no width to it -- a lamp, the sun, a spotlight -- and more
     /// only for an area light, which is looked at across its face so that its shadow may soften.

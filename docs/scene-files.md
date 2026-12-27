@@ -396,6 +396,17 @@ the medium gives off has an answer that can be written down — both become inte
 a shaped medium is *walked*, in the same number of steps the scattering is sampled in.  A medium
 without a shape is not walked, and is answered exactly as before.
 
+**Too few steps show as grain, not as the wrong brightness.**  Each step is answered exactly for stuff that
+is alike all along it, so all that is missed is how the stuff varies within a step, too much in one place
+and too little in the next.  The [gallery's fireball](../gallery/Local/media/a-fireball.igl), measured against
+the same thing walked in two thousand steps:
+
+| Steps | All its light | How far off one place is, as a share of the average |
+| --- | --- | --- |
+| 4 | 1.04 | 102% |
+| 16 | 1.02 | 28% |
+| 80 | 1.00 | 2% |
+
 **And a shape stands in its own light.**  A cloud's underside is dark because its top was in the way,
 and nothing but the medium shadowing itself gives that.  So each place the walk asks about asks every
 lamp what reaches it, and each of *those* answers walks the shape again — coarsely, in a fixed sixteen

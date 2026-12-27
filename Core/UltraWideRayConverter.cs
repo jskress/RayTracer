@@ -44,6 +44,7 @@ public class UltraWideRayConverter : PixelToRayConverter
         double shiftX = 0, double shiftY = 0, int sampleIndex = 0)
     {
         (double fx, double fy) = FrameCoordinate(x, y, centerX, centerY, shiftX, shiftY);
+        int instant = Sampler.InstantFor(sampleIndex, x + centerX + shiftX, y + centerY + shiftY);
 
         double longitude = fx * _halfHorizontal;
         double latitude = fy * _halfVertical;
@@ -56,6 +57,6 @@ public class UltraWideRayConverter : PixelToRayConverter
         Point origin = InverseTransform * Point.Zero;
         Vector direction = (InverseTransform * new Point(dirX, dirY, dirZ) - origin).Unit;
 
-        return new Ray(origin, direction, sampleIndex, _spread);
+        return new Ray(origin, direction, instant, _spread);
     }
 }
