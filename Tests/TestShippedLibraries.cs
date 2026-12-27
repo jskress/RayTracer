@@ -4657,7 +4657,9 @@ public class TestShippedLibraries
     {
         // A white level floor at midnight, lit by the Arch alone and seen straight down with the exposure raised eight
         // stops: the light on it is the Arch's strips' light, each W / 2R wide over its distance and lighting a level
-        // place by the sine of its height, so in all about a thousandth of the star's.
+        // place by the sine of its height, over the pi such light comes to from a whole sky.  Green, that is
+        // 0.34 x 0.005247 x the seven tenths of it by day, less what the air takes: 0.00097, and about a thousandth of
+        // the star's.  It was once without the pi, and three times that.
         UseRingworld();
 
         double green = SeenOnTheRing("RingArchLights", """
@@ -4665,7 +4667,7 @@ public class TestShippedLibraries
             plane { material { pigment White  ambient 0  diffuse 1  specular 0 }  translate Y -1 }
             """, -89.99, 8).Green / 256;
 
-        Assert.IsTrue(green > 0.0005 && green < 0.003, $"the Arch lit a white floor at midnight to {green}");
+        Assert.AreEqual(0.00097, green, 0.00005, "what the Arch lit a white floor to at midnight");
     }
 
     [TestMethod]

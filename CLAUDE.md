@@ -778,13 +778,19 @@ floor is an open cylinder scaled R that GLOWS (`emission`, the star always overh
 pattern at frequency 20 whose map is the shadow of a square across the star's disc (`RingCovered(t)`, the disc's share
 past a line), over a black underside cylinder 30 m out; the air one annulus from 10 m to 72 km with `density function`
 exp(-h/8 km) and glow-times-absorption emission under the same night (one shell: trace depth 4 counts every
-transparent face, and layered air made a look at the Arch cross seven); rim walls are discs with `inner radius`; the
+transparent face, and layered air made a look at the Arch cross seven); it takes out three
+fifths of a clear day's and glows 5/3 as brightly (2026-12-27: with a whole day's the horizon, which shows the glow
+alone, was a flat gray once media were answered exactly; overhead the sky is about their product, so the two move
+against each other), `RingAirRed/Green/Blue` serving `RingArchLights` too; rim walls are discs with `inner radius`; the
 shadow squares parallelograms at `rotate X -(0.5 - day + k) * 18`; the star an emissive ball.  A perspective view
 always shows the Arch as a straight spire (its plane holds the eye); `ultraWide` 200 across the Ring bends it.
 `RingArchLights(day, count)` lights a night as point lamps 10,000 km off along the Arch, each its strip's share of
-about a thousandth of daylight.  `SpillMountains` (shared: `SpillMountain` gives back a group, since only a group can
-be the one shape in many places) and `FistOfGod` are height fields.  The rim wall is scrith, milky gray (the wiki;
-the RPG says black), lit only at a graze and by the sky, so from inside the air hardly brighter than the haze; `gallery/Local/showcase/ringworld-*.igl` are the four views.
+about a thousandth of daylight (0.00097 in green on a white floor; the Arch itself, looked at every quarter degree
+and added up, 0.00094; until 2026-12-27 the lamps left out a 1/π and gave three times that).  `SpillMountains`
+(shared: `SpillMountain` gives back a group, since only a group can be the one shape in many places) and `FistOfGod`
+are height fields.  The rim wall is scrith, milky gray (the wiki; the RPG says black), lit only at a graze and by
+the sky, so from inside the air hardly brighter than the haze; `gallery/Local/showcase/ringworld-*.igl` are the four
+views.
 
 The `sailing-ships` library (meters, +X, waterline y = 0, port +Z, as `vessels`) holds particular ships.
 `SchoonerEnterprise(trim, belly)` is the 1799 USS Enterprise as in 1801 (84 ft 7 in on deck, 22 ft 6 in beam, 9 ft 6

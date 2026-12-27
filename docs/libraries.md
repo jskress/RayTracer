@@ -4225,8 +4225,8 @@ light straight down for the star, and a sky light for the blue overhead.  Its la
 at the sizes that read from across the Ring, so a scene builds the land it stands on itself.
 
 **The air is the sky.**  It is a shell over the floor thinning upward as the Earth's does, eight kilometers
-of it at the floor's density, taking out what a clear day's air takes and glowing its own blue by day; at
-night it glows a five-hundredth as much.  Seen through twice -- ours and the far side's own -- the Arch is
+of it at the floor's density, taking out three fifths of what a clear day's air takes and glowing its own
+blue by day, nearly white along the horizon; at night it glows a five-hundredth as much.  Seen through twice -- ours and the far side's own -- the Arch is
 pale.  The air's density is worked out place by place, so it is walked rather than answered exactly; it is
 one shell rather than layers because a ray is followed through only four faces that let light through
 unless [`trace depth`](context.md#trace-depth) says more, and a look at the Arch through layered air crossed seven.
