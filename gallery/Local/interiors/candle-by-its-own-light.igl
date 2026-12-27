@@ -37,7 +37,7 @@
 //
 // Which is exactly what happened here.  The staged scene's flame emits `[3.4, 1.55, 0.42]`, chosen so
 // the flame would look right while the lamp did the lighting.  The same number here had to do both
-// jobs and lit almost nothing, so it is ten times larger.  That is not a fudge -- a real flame really
+// jobs and lit almost nothing, so it is some twenty times larger.  That is not a fudge -- a real flame really
 // is far brighter than the things around it, and the old number was only ever a look.  But it is the
 // trade: one number, two jobs.
 //
@@ -156,7 +156,7 @@ sphere {
         interior {
             ior 1.0
             medium {
-                emission [34, 15.5, 4.2]
+                emission [66, 31, 8.9]
                 absorption [0.5, 0.9, 1.6]
             }
         }
