@@ -723,6 +723,11 @@ pigment layer {
 
 The checker's second color has an alpha of zero, so those squares are holes.
 
+A stack with an opaque pigment anywhere in it is opaque all over, so what it colors may be polished, coated or made of
+metal like anything else: veins with nothing between them, laid over the color of the stone, make a marble that shines.
+With no opaque pigment in the stack, light passes through wherever every layer is clear.  An average is different: it
+is partly clear wherever any one of its pigments is.
+
 ![Blending, layering and mottling](images/figures/pattern-combining.png)
 
 A plain checker; the same checker blended with a solid blue, which pulls every square halfway

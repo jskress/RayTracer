@@ -1,8 +1,11 @@
+using RayTracer.Basics;
+using RayTracer.Core;
 using RayTracer.General;
 using RayTracer.Graphics;
 using RayTracer.ImageIO;
 using RayTracer.Options;
 using RayTracer.Parser;
+using RayTracer.Pigments;
 using RayTracer.Renderer;
 
 namespace Tests;
@@ -465,6 +468,75 @@ public class TestPigmentClauses
             """);
 
         Assert.AreEqual(own, named, "a named image was not laid on each surface by its own shape");
+    }
+
+    /// <summary>
+    /// Layers let light through only where every one of them does, so a stack with an opaque layer anywhere in it is
+    /// opaque, while an average is clear wherever any of its parts is.  Until 2026-12-28 one clear layer was enough,
+    /// and stone drawn as veins over its ground was taken for glass: it mirrored nothing, and could take no coat or
+    /// sheen, be no metal and be brushed no way.
+    /// </summary>
+    [TestMethod]
+    public void TestLayersOverAnOpaqueOneLetNoLightThrough()
+    {
+        SolidPigment clear = new (new Color(1, 1, 1, 0));
+        SolidPigment stain = new (new Color(0.4, 0.2, 0.1, 0.6));
+        SolidPigment ground = new (new Color(0.5, 0.4, 0.2));
+
+        Assert.IsFalse(Of(true, clear, ground).MayTransmit, "clear over opaque");
+        Assert.IsFalse(Of(true, ground, clear).MayTransmit, "opaque over clear");
+        Assert.IsFalse(Of(true, clear, stain, ground, stain).MayTransmit, "opaque part of the way down");
+        Assert.IsFalse(Of(true, clear, Of(true, stain, ground)).MayTransmit, "opaque in a stack within the stack");
+        Assert.IsTrue(Of(true, clear, stain).MayTransmit, "nothing opaque in it");
+        Assert.IsTrue(Of(false, clear, ground).MayTransmit, "an average of clear and opaque is half clear");
+        Assert.IsFalse(Of(false, ground, ground).MayTransmit, "an average of opaque pigments");
+
+        Assert.AreEqual(1, Of(true, stain, clear, ground).GetColorFor(new Point(0, 0, 0)).Alpha, "its color is opaque");
+
+        Pigment stone = Of(true, clear, ground);
+
+        Assert.IsTrue(new Material { Pigment = stone, Fresnel = true, Reflective = 0.1 }.FresnelApplies);
+        Assert.IsTrue(new Material { Pigment = stone, Coat = new Coat() }.CoatApplies);
+        Assert.IsTrue(new Material { Pigment = stone, Sheen = new Sheen() }.SheenApplies);
+        Assert.IsTrue(new Material { Pigment = stone, Metal = Metal.Named("gold"), Metallic = 1 }.MetalApplies);
+        Assert.IsTrue(new Material { Pigment = stone, Roughness = 0.4, Anisotropy = 0.8 }.IsAnisotropic);
+
+        BlendedPigment Of(bool layer, params Pigment[] pigments)
+        {
+            return new BlendedPigment { Pigments = [..pigments], Layer = layer };
+        }
+    }
+
+    /// <summary>
+    /// A floor painted with a clear layer over its own color is the floor of that color alone, polish and all.
+    /// </summary>
+    [TestMethod]
+    [DataRow("specular 0  fresnel reflective 0.1")]
+    [DataRow("specular 0  roughness 0.2")]
+    [DataRow("specular 0  coat { }")]
+    [DataRow("specular 0  sheen { color [0.8, 0.7, 0.6] }")]
+    [DataRow("metal 'gold'  roughness 0.3")]
+    public void TestAClearLayerTakesNoPolishOffWhatIsUnderIt(string finish)
+    {
+        string plain = Floor("color [0.5, 0.4, 0.2]");
+        string layered = Floor("layer { color [1, 1, 1, 0], color [0.5, 0.4, 0.2] }");
+        string matte = Picture(Body("color [0.5, 0.4, 0.2]", "specular 0"));
+
+        Assert.AreNotEqual(matte, plain, "the finish shows on a plain floor");
+        Assert.AreEqual(plain, layered);
+
+        string Floor(string pigment)
+        {
+            return Picture(Body(pigment, finish));
+        }
+
+        string Body(string pigment, string worn)
+        {
+            return "parallelogram { at [-8, -0.6, -4]  sides [16, 0, 0], [0, 0, 6]\n" +
+                   $"    material {{ pigment {pigment}  {worn} }} }}\n" +
+                   "parallelogram { at [-8, -0.6, 2]  sides [16, 0, 0], [0, 4, 0]\n" +
+                   "    material { pigment linear X stripes { [0.8, 0.1, 0.1], [0.8, 0.8, 0.8] }  specular 0 } }\n";
+        }
     }
 
     /// <summary>

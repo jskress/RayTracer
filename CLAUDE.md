@@ -1558,7 +1558,10 @@ copy; a smooth end Splits as a blend does), so a block laid on later keeps them;
 how much of each place is bare.  `ImagePigment.MayTransmit` is the picture's own (`Texture.IsOpaque`, or `once`),
 read when resolved (`Load`): until 2026-10-31 every image said it might, so `MetalApplies`, `CoatApplies`,
 `SheenApplies` and `FresnelApplies` were false for a picture-colored material, and a rough one defaulted to
-`reflective 1` and was shaded as glass of index one -- mirroring nothing.  An image takes `{ brightness b  <transforms> }`
+`reflective 1` and was shaded as glass of index one -- mirroring nothing.  A `layer` (`BlendedPigment`) may only if
+EVERY pigment in it may -- an opaque one anywhere in the stack makes it opaque -- and a `blend` if any may: until
+2026-12-28 a layer went by `blend`'s rule, and marble drawn as clear-grounded veins over its own color lost its
+polish the same way.  An image takes `{ brightness b  <transforms> }`
 after it (parsed by hand in `ParseImagePigmentClause`).  Two layings read a picture more than once at a place
 (`Pigments/ImageTaps.cs`: up to nine `ImageTap`s, each an affine map from the point to texels -- place, rates across
 and down, so footprints, bump slopes and normal-map frames all come from it -- with a projection share and a tile
