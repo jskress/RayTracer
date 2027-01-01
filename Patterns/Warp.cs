@@ -16,8 +16,10 @@ namespace RayTracer.Patterns;
 /// <para>
 /// The bending is done first, before turbulence stirs the point and before the pattern sees it, in the pattern's
 /// own space: the space its own transforms leave it in, which for a pattern that is not scaled is the space of the
-/// surface it is laid on.  The patch a ray covers is carried through the bending too, by the change in the bent
-/// point across it, so a pattern filtering itself over that patch filters over the right one.
+/// surface it is laid on.  The patch a ray covers goes through the bending too, so a pattern filtering itself over
+/// that patch filters over the right one: a pattern averaged over the patch's own places has each of them bent by
+/// itself (see <see cref="Pattern"/>), and one that filters itself some other way, a noise or a picture, is handed the
+/// patch by the change in the bent point across it.
 /// </para>
 /// </summary>
 public sealed class Warp
@@ -78,7 +80,9 @@ public sealed class Warp
     /// <summary>
     /// This method carries the patch a ray covers about a point through the bending: each of its edges becomes the
     /// difference between where its two ends are read.  That is exact for a bending that is straight across the
-    /// patch, and for one that is not it is the patch's own chord, which is what a filter over the patch wants.
+    /// patch, and for one that is not it is the patch's own chord: how large the patch is where it is read, which is
+    /// what a filter wants to know, but not where in it the pattern is read, since the chord may run on through places
+    /// the bending never reaches.
     /// </summary>
     /// <param name="point">The point, in the pattern's own space, before it is bent.</param>
     /// <param name="footprint">The patch about it, in the same space.</param>

@@ -44,9 +44,12 @@ public class BlendedPigment : Pigment
     }
 
     /// <summary>
-    /// A blend lets light through if any of the pigments it blends does.
+    /// An average lets light through if any of the pigments in it does.  Layers do only if every one of them does: an
+    /// opaque layer, wherever it lies in the stack, stops whatever light the ones over it let by.
     /// </summary>
-    public override bool MayTransmit => Pigments.Any(pigment => pigment.MayTransmit);
+    public override bool MayTransmit => Layer
+        ? Pigments.All(pigment => pigment.MayTransmit)
+        : Pigments.Any(pigment => pigment.MayTransmit);
 
     /// <summary>
     /// This method accepts a point and produces a color for that point.  The color we

@@ -384,8 +384,14 @@ bent, then stirred, then read.  Inside the braces, lower-case `x`, `y` and `z` a
 scaled or turned is the surface's (see [Patterns Live in the Surface's Space](#patterns-live-in-the-surfaces-space)).
 Each function is a single expression, as an [isosurface's](advanced-surfaces.md#isosurface) is,
 and may call functions of your own that are.  A pattern that averages itself over the patch a ray
-covers, to keep fine detail from glittering far off, averages over the patch where the bent pattern
-reads it.
+covers, to keep fine detail from glittering far off, has each place it looks at in that patch bent
+by itself, so it averages what is there and nothing beyond it.
+
+A warp also turns any number you can work out into a color.  Read by a `linear X gradient`, the
+warp's `X` is the place in the map: `warp { X { 0.99 * clamp(8 * noise(x, y, z) - 5, 0, 1) } }` is
+the map's first color wherever the noise is low, rising to its last where it is high.  A map's range
+runs from nought up to, but not including, one, and one is where it starts again, so hold the top of
+such a ramp just under one, as the `0.99` does.
 
 Any pattern may be warped, wherever a pattern is written: a pigment, a roughening, a
 [blend of materials](materials.md#blending-materials), a medium's density.
@@ -722,6 +728,11 @@ pigment layer {
 ```
 
 The checker's second color has an alpha of zero, so those squares are holes.
+
+A stack with an opaque pigment anywhere in it is opaque all over, so what it colors may be polished, coated or made of
+metal like anything else: veins with nothing between them, laid over the color of the stone, make a marble that shines.
+With no opaque pigment in the stack, light passes through wherever every layer is clear.  An average is different: it
+is partly clear wherever any one of its pigments is.
 
 ![Blending, layering and mottling](images/figures/pattern-combining.png)
 

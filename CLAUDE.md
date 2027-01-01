@@ -615,8 +615,13 @@ branch hands the medium too: read in a part's space, the Ringworld's air came ou
 surface left `open` at an end it has (`ExtrudedSurface.IsOpen`) is, like a strand, never gone into, nor left
 (`LeavesItsInsides`) -- the Ringworld's floor met from within skipped the far air, and the inside of an open cup in
 a hazy room skipped the haze -- but it is NOT a sheet: lit as one, from either side, a cup's inside was lit through
-its own wall; other sheets still toggle alone.  A sheet met from behind is not a ray LEAVING it (`Scene.LeavesItsInsides`: Inside and not a sheet),
-or half a wood's leaves came through fog or haze undimmed.  Every medium helper finds its container's edges and density where it stands, the ray carried into
+its own wall; other sheets toggle alone only when filled with something light can cross (a glass model is made of
+them): an empty or opaque one is never gone into, and a `Plane` crossed behind the hit counts only if gone INTO (it
+is a half-space, crossed once), while one light can cross, met from beneath, is being LEFT: until 2026-12-28 the
+ground behind an eye looking up, or a window pane at its back, took the haze off all it met
+(`TestASheetBehindTheEyeOrPassedOnTheWayTakesNoneOfTheMediumAway`).  A sheet met from behind is not a ray LEAVING it
+(`Scene.LeavesItsInsides`: Inside and not a sheet), or half a wood's leaves came through fog or haze undimmed.  Every
+medium helper finds its container's edges and density where it stands, the ray carried into
 its parent's space (`IntoTheSpaceOf`) through its portals (`Intersection.Portals` leaving it,
 `Intersection.ContainerPortals` inside it); until 2026-10-19 a medium in a moved group found its edge where the
 shape would be unmoved.  No scene's instance holds a medium even so: `Instance.MayBeShared` refuses one, and a glow
@@ -1553,7 +1558,10 @@ copy; a smooth end Splits as a blend does), so a block laid on later keeps them;
 how much of each place is bare.  `ImagePigment.MayTransmit` is the picture's own (`Texture.IsOpaque`, or `once`),
 read when resolved (`Load`): until 2026-10-31 every image said it might, so `MetalApplies`, `CoatApplies`,
 `SheenApplies` and `FresnelApplies` were false for a picture-colored material, and a rough one defaulted to
-`reflective 1` and was shaded as glass of index one -- mirroring nothing.  An image takes `{ brightness b  <transforms> }`
+`reflective 1` and was shaded as glass of index one -- mirroring nothing.  A `layer` (`BlendedPigment`) may only if
+EVERY pigment in it may -- an opaque one anywhere in the stack makes it opaque -- and a `blend` if any may: until
+2026-12-28 a layer went by `blend`'s rule, and marble drawn as clear-grounded veins over its own color lost its
+polish the same way.  An image takes `{ brightness b  <transforms> }`
 after it (parsed by hand in `ParseImagePigmentClause`).  Two layings read a picture more than once at a place
 (`Pigments/ImageTaps.cs`: up to nine `ImageTap`s, each an affine map from the point to texels -- place, rates across
 and down, so footprints, bump slopes and normal-map frames all come from it -- with a projection share and a tile
@@ -1620,10 +1628,14 @@ a ground plane met near the horizon reaches in a fine gravel's noise (a fountain
 A pattern's `warp { X { } Y { } Z { } }` (`Patterns/Warp.cs`, `Pattern.Warp`, parsed beside turbulence in either order)
 bends the space it is read in: each coordinate said is a compiled field function of the point (`FieldFunction`, so a
 single expression, scene functions folded in), the rest stand.  Done FIRST -- before turbulence, in the pattern's own
-space (after its transforms), in `ValueFor`, `SamplesOver` and `SharesOver` (`Pattern.Bent`) -- with the footprint
-carried as the chord of each edge through it, so filtering averages where the bent pattern reads; a warped picture's
-slope is sampled, not taken along its texels.  `planks { plank size [l, w, d]  seam size s }` (`Patterns/PlanksPattern.cs`,
-sizes read by hand either side of the colors, as brick's) is boards along X lying beside each other across Y and Z,
+space (after its transforms), in `ValueFor`, `SamplesOver` and `SharesOver`.  A pattern averaged over the grid has
+each place of the patch bent by itself (`Pattern.Places`; how many go by the chord), so a warp may hold a value flat
+or jump; until 2026-12-29 the grid was laid along the chord of each edge, which ran on past what the warp gives: a
+ramp held at 0 was read below it, wrapped, and ringed in its far end's color (the Acropolis's rock came out too
+dark), and an angle's cut was a smear.  A noise or a picture filters itself over the chord (`Pattern.Bent`).  A map
+starts again AT 1, so a ramp's top is held just under it (0.98 v).  A warped picture's slope is sampled, not taken
+along its texels.  `planks { plank size [l, w, d]  seam size s }` (`Patterns/PlanksPattern.cs`, sizes read by hand
+either side of the colors, as brick's) is boards along X lying beside each other across Y and Z,
 CENTERED on nought both ways (laid from a seam, a floor at y = 0 was seam end to end), butts shifted by the golden and
 silver ratios' fractions per row and layer, a seam 0 and a board 0.5 + 0.5 x `Field.DrawFor`, rising smoothstep across
 the seam so a `normal planks` is a rounded groove (a step has no slope a normal can take).  The `sailing-ships` hulls
