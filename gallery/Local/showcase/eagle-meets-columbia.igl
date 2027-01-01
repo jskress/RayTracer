@@ -15,6 +15,7 @@ context {
     height 1080
     angles are degrees
     diffuse bounces 1  diffuse samples 32  diffuse cache
+    denoise
     antialiasing depth 1
     antialiasing threshold 0.25
     info {

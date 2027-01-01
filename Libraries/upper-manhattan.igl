@@ -237,6 +237,14 @@ primitive NyAsphalt(lit) -> material {
         emission [1.3 * lit, 0.75 * lit, 0.34 * lit]
     }
 }
+// Roosevelt Island and Mill Rock, more grass than streets: the streets' gray by day, and dark after nightfall.
+primitive NyIslandGround(lit) -> material {
+    return material {
+        pigment [0.17 - 0.11 * min(1, lit), 0.165 - 0.105 * min(1, lit), 0.155 - 0.09 * min(1, lit)]
+        specular 0
+        emission [0.06 * lit, 0.045 * lit, 0.03 * lit]
+    }
+}
 primitive NyFarGround(lit) -> material {
     return material {
         pigment [0.12, 0.12, 0.11]
@@ -75470,21 +75478,6 @@ primitive NyUpInfill(lit = 0) -> group {
 
 primitive NyUptownStreets() -> group {
     return group {
-object NyA('M18118 16012v-981h-1171l-15 88 15 819 83 5 17 69z', -10.6, -20)
-object NyA('M17047 16012l122 499 43 481h906v-980z', -10.6, -20)
-object NyA('M18799 16012l-219-981h-462v981z', -10.6, -20)
-object NyA('M18118 16012v980h818l-100-812-37-168z', -10.6, -20)
-object NyA('M19304 39542v30l60 695 77 255h1049v-980z', -10.6, -20)
-object NyA('M21637 39542l-13-294 52-603-40-84h-1146v981z', -10.6, -20)
-object NyA('M20490 39542v980h1007l123-313 38-200-21-467z', -10.6, -20)
-object NyA('M20490 41502v-980h-1049l78 254 412 577 186 149z', -10.2, -20)
-object NyA('M20117 41502l137 111 105 365 39 444 64 51 28 3v-974z', -9.2, -20)
-object NyA('M20903 41502l157-280 372-536 65-164h-1007v980z', -10.6, -20)
-object NyA('M20490 41502v974l66 7 93-55 91-636 163-290z', -9.4, -20)
-object NyA('M17559 49726l-47-287-51-48-55-272-66 25-15 291-78 35 31 150 67 2 31 97 1 7z', -10.6, -20)
-object NyA('M17377 49726l84 608h459l-70-36-201-15-90-557z', -10.6, -20)
-object NyA('M18253 50942l76-118-84-186-276-279-49-25h-459l10 69-130 40-169 471 9 28z', -10.6, -20)
-object NyA('M17181 50942l147 463 132 144 154-78 65-261 124-218 151-18 62 74-138 241 129 34 246-381z', -10.6, -20)
 object NyA('M17379 58734h414v-731h-414z', -8.7, -20)
 object NyA('M18215 58003h421v-731h-421z', -8.1, -20)
 object NyA('M18215 58003h-422v731h422z', -8.4, -20)
@@ -83639,6 +83632,25 @@ object NyA('M-14464 157060h-468v469l373 218 95 11z', -4.4, -20)
 object NyA('M-14464 157758l469 54v-752h-469z', -6.7, -20)
     }
 }
+primitive NyUptownIslands() -> group {
+    return group {
+object NyA('M18118 16012v-981h-1171l-15 88 15 819 83 5 17 69z', -10.6, -20)
+object NyA('M17047 16012l122 499 43 481h906v-980z', -10.6, -20)
+object NyA('M18799 16012l-219-981h-462v981z', -10.6, -20)
+object NyA('M18118 16012v980h818l-100-812-37-168z', -10.6, -20)
+object NyA('M19304 39542v30l60 695 77 255h1049v-980z', -10.6, -20)
+object NyA('M21637 39542l-13-294 52-603-40-84h-1146v981z', -10.6, -20)
+object NyA('M20490 39542v980h1007l123-313 38-200-21-467z', -10.6, -20)
+object NyA('M20490 41502v-980h-1049l78 254 412 577 186 149z', -10.2, -20)
+object NyA('M20117 41502l137 111 105 365 39 444 64 51 28 3v-974z', -9.2, -20)
+object NyA('M20903 41502l157-280 372-536 65-164h-1007v980z', -10.6, -20)
+object NyA('M20490 41502v974l66 7 93-55 91-636 163-290z', -9.4, -20)
+object NyA('M17559 49726l-47-287-51-48-55-272-66 25-15 291-78 35 31 150 67 2 31 97 1 7z', -10.6, -20)
+object NyA('M17377 49726l84 608h459l-70-36-201-15-90-557z', -10.6, -20)
+object NyA('M18253 50942l76-118-84-186-276-279-49-25h-459l10 69-130 40-169 471 9 28z', -10.6, -20)
+object NyA('M17181 50942l147 463 132 144 154-78 65-261 124-218 151-18 62 74-138 241 129 34 246-381z', -10.6, -20)
+    }
+}
 
 // -- Central Park
 // --------------------------------------------------------------------------------------------------
@@ -84146,6 +84158,7 @@ primitive UpperManhattan(today = 1, lit = 0, leaf = 1) -> group {
     return group {
         object NyUpOld(lit)
         object NyUptownStreets() { material NyAsphalt(lit) }
+        object NyUptownIslands() { material NyIslandGround(lit) }
         object NyUptownParks(leaf)
         object CentralPark(today, leaf)
         object NyQueensboro(lit)

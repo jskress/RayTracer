@@ -1,0 +1,79 @@
+// The Chrysler Crown at Sunrise
+//
+// The top of the Chrysler Building this morning, from the air over its southeast corner: seven stages of
+// steel arches taking the first of the sun, One Vanderbilt and the MetLife Building behind them.
+import 'new-york' { ChryslerBuilding, ChryslerPlace, EmpireState }
+import 'manhattan' { Manhattan }
+import 'upper-manhattan' { UpperManhattan }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    white balance 5300
+    reflection samples 8
+    denoise
+    antialiasing depth 1
+    antialiasing threshold 0.4
+    trace depth 5
+    info {
+        title 'The Chrysler Crown at Sunrise'
+        author 'J. Stephen Kress'
+        description 'The steel arches of the Chrysler Building in the first of the sun.'
+        copyright true
+        software __software__
+    }
+}
+camera {
+    location [668, 262, 688]
+    look at [588, 268, 730]
+    field of view 50
+    exposure 1.7
+}
+
+// Thin cloud on a layer overhead, lit from beneath: gold toward the sun, rose away from it.
+function CloudAt(u, v) -> number {
+    return noise(u, v, 0.3) + 0.5 * noise(2.1 * u + 4, 2.1 * v, 1.7) + 0.27 * noise(4.4 * u, 4.4 * v + 3, 2.9) +
+        0.15 * noise(9.1 * u, 9.1 * v, 5.1) + 0.08 * noise(19 * u, 19 * v, 7.3)
+}
+function SkyClouds(x, y, z) -> number {
+    return clamp((CloudAt(0.8 * x / (max(y, 0) + 0.12) + 7.2, 1.9 * z / (max(y, 0) + 0.12) + 1) - 1.02) * 1.8,
+        0, 1)
+}
+// How near a way is to the sun's: 1 toward it.
+function NearSun(x, y, z) -> number {
+    return pow(clamp(0.5 + 0.5 * (0.9408 * x + 0.0993 * y + 0.3240 * z) / sqrt(x * x + y * y + z * z), 0, 1), 5) }
+Dawn = pigment physical sky { sun elevation 5.7  sun azimuth 109  turbidity 2.6  brightness 3 }
+background layer {
+    linear X gradient {
+        warp { X { 0.99 * SkyClouds(x, y, z) * NearSun(x, y, z) } Y { 0 } Z { 0 } }
+        [0, color [1.0, 0.5, 0.2, 0], 0.2, color [1.0, 0.46, 0.20, 0.35], 1, color [1.5, 0.75, 0.32, 0.9]]
+    },
+    linear X gradient {
+        warp { X { 0.99 * SkyClouds(x, y, z) } Y { 0 } Z { 0 } }
+        [0, color [0.42, 0.26, 0.22, 0], 0.15, color [0.42, 0.26, 0.22, 0.2], 1, color [0.52, 0.32, 0.25, 0.7]]
+    },
+    Dawn
+}
+sky light { samples 8 }
+
+// The haze that lies over the city, thickest where one looks through most of it.
+cube {
+    material {
+        transparency 1
+        interior { medium { absorption 0.00004  emission [0.0000200, 0.0000165, 0.0000165] } }
+    }
+    no shadow
+    scale [24000, 450, 24000]
+    translate Y 429
+}
+
+object ChryslerBuilding(0.12) { translate ChryslerPlace }
+object EmpireState(1)
+object Manhattan(1, 0.15, 1, 0)
+object UpperManhattan(1, 0.15)
+plane {
+    translate Y -15.24
+    material { pigment [0.02, 0.03, 0.04]  specular 0  fresnel reflective 0.02 }
+}

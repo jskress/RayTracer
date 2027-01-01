@@ -20,6 +20,7 @@ primitive UpperManhattan(today = 1, lit = 0, leaf = 1) -> group {
     return group {
         object NyUpOld(lit)
         object NyUptownStreets() { material NyAsphalt(lit) }
+        object NyUptownIslands() { material NyIslandGround(lit) }
         object NyUptownParks(leaf)
         object CentralPark(today, leaf)
         object NyQueensboro(lit)

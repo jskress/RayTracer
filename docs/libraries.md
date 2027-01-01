@@ -3859,8 +3859,8 @@ None of these is reproduced here.
 ##### What the Parthenon costs
 
 The two scenes from inside the gateway are the quick ones at 1920 x 1080: `gallery/Local/showcase/the-parthenon-today.igl`
-takes a little under five minutes, and `the-parthenon-at-the-festival.igl`, the same view with the temple new and the
-procession going by, a little over six.  `the-acropolis-at-dusk.igl`, the whole rock from the hill of Philopappos, takes
+takes a little over five minutes, and `the-parthenon-at-the-festival.igl`, the same view with the temple new and the
+procession going by, a little over seven.  `the-acropolis-at-dusk.igl`, the whole rock from the hill of Philopappos, takes
 seven and a half, with every tree on its slopes a clump of balls rather than one of the
 [trees library's](#trees), since from half a kilometer nothing more of it shows.  `athena-in-the-parthenon.igl` takes a
 little over seventeen at 1200 x 1500.  Like the Pantheon's inside it is lit by what the sun's patch throws back, so it
@@ -3871,7 +3871,8 @@ asks for `antialiasing depth 0` and [`denoise`](context.md#denoising) for
 
 The Empire State Building, twice over: as it opened on May 1, 1931, its stone new and its mast bare, and as it stands
 today, with its antenna and its lights.  With it come its lobby, its open deck on the 86th floor, its steel going up in
-1930, Fifth Avenue before its doors, and the people, cars and airship of 1931.
+1930, Fifth Avenue before its doors, and the people, cars and airship of 1931.  The [Chrysler
+Building](#the-chrysler-building) is here as well.
 
 ```
 import 'new-york' { EmpireState }
@@ -3966,17 +3967,126 @@ Four of the showcase's scenes are 1920 x 1080 and look out over the city, so a g
 [Manhattan](#manhattan) library's.  `gallery/Local/showcase/the-steel-going-up.igl` takes a little under seven minutes,
 `an-airship-at-the-mast.igl` about twelve, `midtown-in-1931.igl` a little over twelve, and `midtown-at-blue-hour.igl`,
 the same view tonight, fourteen.  The other three are 1200 x 1500: `looking-up-from-fifth-avenue.igl` takes nine,
-`the-empire-state-lobby.igl` twenty-two and `the-86th-floor-at-sunset.igl` thirty-six.
+`the-empire-state-lobby.igl` fifty and `the-86th-floor-at-sunset.igl` thirty-nine.
 
 The windows of a whole city are finer than a pixel, and antialiasing looks again wherever one shows, so all but the
 lobby ask for `antialiasing depth 1`.  The lobby is lit by what its marble throws back, and asks for
 `antialiasing depth 0` and [`denoise`](context.md#denoising) for [the same reason](#what-the-pantheon-costs) as the
 Pantheon's inside.
 
+##### The Chrysler Building
+
+The Chrysler Building, as it opened on May 27, 1930, at the same 1,046 feet it has now: the white and gray brick, the
+steel arches of its crown, the eagles, the radiator caps, and the granite portals on three streets.  With it come its
+lobby, the observatory that was on the 71st floor, its unfinished top on the day its spire went up in 1929, and
+Lexington Avenue before its doors.
+
+```
+import 'new-york' { ChryslerBuilding }
+
+object ChryslerBuilding()
+```
+
+| | |
+| --- | --- |
+| `ChryslerBuilding(lit, glow, tone)` | The building.  `lit` from 0 to 1 is how many of its windows are lit; `glow` how strongly the triangles of its crown are, in the color `tone`. |
+| `ChryslerLights(tone, share)` | What those triangles throw on the steel about them after dark, `share` as strong; placed as the building is. |
+| `ChryslerPlace` | Where it goes in the city: a vector to `translate` it by. |
+| `ChryslerRising(spire)` | Its top in October 1929, over the finished floors: the arches bare, in a tangle of pipe, and the spire coming up through them, from 0, its foot on the 65th floor, to 1, in its place. |
+| `ChryslerGang(spire)` | The ten men with it, on the platform and on the spire. |
+| `ChryslerLobby(glow, hour, minute)` | The hall behind the three doors, by itself: see [below](#inside-the-chrysler-building). |
+| `ChryslerLobbyLights(share)` | What the onyx throws into it, `share` as bright. |
+| `ChryslerObservatory(glow)` | The gallery on the 71st floor, by itself. |
+| `ChryslerEagle`, `ChryslerRadiatorCap`, `ChryslerPineapple` | One of the steel eagles of the 61st floor, one of the radiator caps of the 31st, and one of the ornaments at the corners of the 24th, each by itself and in feet. |
+| `PhotographerOf1931(v)` | A photographer of 1931, down on one knee with a reflex camera, facing `+Z`. |
+| `LexingtonAvenue` | The avenue before its doors and the end of 42nd Street: roadways, walks and curbs. |
+
+**It is written in meters, about the middle of its own tower**, with `+Y` up and `y = 0` the sidewalk of Lexington
+Avenue, which runs along its `-X` side; 42nd Street is along `-Z` and 43rd along `+Z`.  That is the city's frame,
+moved: `translate ChryslerPlace` stands it where it belongs among the [Empire State Building](#new-york) and
+[Manhattan](#manhattan).  The city has a plain Chrysler Building of its own for scenes that look at something else, so
+tell it to leave the lot empty with its fourth number:
+
+```
+context { angles are degrees  white balance 5900 }
+
+import 'new-york' { ChryslerBuilding, ChryslerPlace, EmpireState }
+import 'manhattan' { Manhattan }
+
+camera { location [738, 283, 1015]  look at [530, 231, 640]  field of view 46 }
+background physical sky { sun elevation 32  sun azimuth 125  turbidity 2.2  brightness 2.5 }
+sky light { samples 4 }
+
+object ChryslerBuilding() { translate ChryslerPlace }
+object EmpireState()
+object Manhattan(0, 0, 1, 0)
+
+plane { translate Y -15.24  material { pigment [0.03, 0.05, 0.06]  specular 0  fresnel reflective 0.02 } }
+```
+
+**The crown's lights belong to the present.**  Its architect meant it to be lit, but his scheme was not carried out in
+full until 1981, so leave `glow` at 0 for any year before that.
+
+##### Inside the Chrysler Building
+
+`ChryslerLobby` and `ChryslerObservatory` each stand by themselves, not in the building.  The lobby is where the building
+would have it, the doors on Lexington Avenue 25 meters along `-X`; the observatory's floor is at `y = 0` and its middle
+over the origin, and it was 238.7 meters above the avenue.  Both are lit by lamps behind glass or stone, so a scene
+inside them wants [`diffuse bounces`](context.md#bounced-light):
+
+```
+context { angles are degrees  diffuse bounces 1  diffuse samples 2  denoise  white balance 4300 }
+
+import 'new-york' { ChryslerLobby, ChryslerLobbyLights }
+
+camera { location [-19.6, 1.6, 1]  look at [-7, 3, -3.1]  field of view 62  exposure 0.1 }
+
+object ChryslerLobby(0.55)
+object ChryslerLobbyLights(0.85)
+```
+
+The numerals over the booth are `hour` and `minute`, written as the clock shows them: `'12'` and `'05'` unless said.
+
+##### Where the Chrysler Building's measures come from
+
+**Its outline at every setback is New York City's own survey**, the 3-D building model of 2014 the
+[Manhattan](#manhattan) library is made from.  The floors, the brickwork, the steel, the portals and the lobby are from
+the plans, drawings and photographs in [*The Architectural Forum*, October
+1930](https://usmodernist.org/AF/AF-1930-10.pdf), and [*The American Architect*,
+September 1930](https://usmodernist.org/AMAR/AMAR-1930-09.pdf), and from the Landmarks
+Preservation Commission's reports on [its outside](https://s-media.nyc.gov/agencies/lpc/lp/0992.pdf) and
+[its lobby](https://s-media.nyc.gov/agencies/lpc/lp/0996.pdf).  The observatory, and the building's top in October 1929,
+are from the photographs the [Skyscraper Museum](https://old.skyscraper.org/EXHIBITIONS/TEN_TOPS/chrysler.php) shows.
+None of these is reproduced here.
+
+**What is guessed, and what is missing:**
+
+- **The observatory's colors.**  Every photograph of it is in black and white, and what is written of it says only that
+  there were stars and golden rays.  The blue of its walls, and the browns of its floor and furniture, are made up.
+- **The painting on the lobby's ceiling** is a sketch of Edward Trumbull's.  Its three bands, the Atlas over the booth,
+  the men at work, the airplanes and the building itself are where his are, but the figures are no copies of his.
+- The lobby's two curved stairs, the insides of its elevators, and the shops along the street are left out, and no floor
+  between the lobby and the observatory has rooms.
+- How the pipe and planks stood in 1929 on any one day, and who was on them.  The city in the scene of it is that of 1931.
+- 42nd Street falls away to the east, and the avenue here is level.
+
+##### What the Chrysler Building costs
+
+Five of its eight scenes in the showcase look out over the city.  `gallery/Local/showcase/two-towers-in-1931.igl` takes
+fifteen minutes at 1920 x 1080, `out-on-a-steel-eagle.igl` a little over fifteen, `the-chrysler-crown-at-sunrise.igl`
+twenty-nine and `the-chrysler-crown-by-night.igl` forty-eight; `the-spire-goes-up.igl`, at 1200 x 1500, takes a little
+over ten.  The other three are 1200 x 1500 too, and follow [bounced light](context.md#bounced-light):
+`the-lexington-avenue-entrance.igl` takes thirty-one, `the-chrysler-lobby.igl` fifty-six and
+`the-chrysler-observatory.igl` an hour and two.
+
+The steel of its crown is satin, not a mirror, so what it reflects is looked for in several directions at once, and
+too few of them leave it speckled: the scene of the spire asks for `reflection samples 16`, where the other four of the
+city make do with six or eight.  All eight ask for [`denoise`](context.md#denoising).
+
 #### Manhattan
 
 Manhattan, building by building, as it stands today and as it stood in 1931, for the
-[Empire State Building](#new-york) to stand in, or for any scene that wants the real city behind it.
+[Empire State Building](#new-york) and the [Chrysler Building](#the-chrysler-building) to stand in, or for any scene that wants the real city behind it.
 
 ```
 import 'manhattan' { Manhattan }
@@ -3984,11 +4094,13 @@ import 'manhattan' { Manhattan }
 object Manhattan()
 ```
 
-`Manhattan(today, lit, leaf)` is the island from the Battery to Central Park, some 21,700 lots, with the streets and
-their traffic, the parks, the piers, the bridges downtown, the Statue of Liberty, and the shores beyond.  The rest of
-the island is in [a library of its own](#upper-manhattan), since a scene that looks downtown has no use for it.  `today`
-0 is the city of 1931; `lit` runs from 0 by day to 1 at nightfall, with the windows, the streets and the bridges alight;
-`leaf` 0 takes the leaves off the parks for winter.
+`Manhattan(today, lit, leaf, chrysler)` is the island from the Battery to Central Park, some 21,700 lots, with the
+streets and their traffic, the parks, the piers, the bridges downtown, the Statue of Liberty, and the shores
+beyond.  The rest of the island is in [a library of its own](#upper-manhattan), since a scene that looks downtown has
+no use for it.  `today` 0 is the city of 1931; `lit` runs from 0 by day to 1 at nightfall, with the windows, the
+streets and the bridges alight; `leaf` 0 takes the leaves off the parks for winter; and `chrysler` 0 leaves the
+Chrysler Building's lot empty for the `new-york` library's to stand on.  Otherwise the city has a plain one of its
+own.
 
 **It is written in meters, about the middle of the Empire State Building's tower**, just as the `new-york` library is,
 with `+Z` uptown and `y = 0` the sidewalk of Fifth Avenue at 34th Street.  **The building itself is left out**, so that the
@@ -4056,7 +4168,7 @@ object UpperManhattan()
 plane { translate Y -15.24  material { pigment [0.03, 0.05, 0.06]  specular 0  fresnel reflective 0.02 } }
 ```
 
-`UpperManhattan(today, lit, leaf)` takes the same three numbers as `Manhattan`, and wants the same ones.  It is in the
+`UpperManhattan(today, lit, leaf)` takes the first three of `Manhattan`'s numbers, and wants the same ones.  It is in the
 same frame, already in its place, and leaves the water to the scene as `Manhattan` does.  The two meet along a line from
 about 56th Street on the Hudson to 78th on the East River.
 

@@ -1,0 +1,57 @@
+// Out on a Steel Eagle
+//
+// A photographer at work in 1931 on one of the eagles at the corners of the Chrysler Building's 61st floor,
+// some 670 feet over 42nd Street, with the Empire State Building beyond.
+import 'new-york' { ChryslerBuilding, ChryslerPlace, PhotographerOf1931, EmpireState }
+import 'manhattan' { Manhattan }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    white balance 5900
+    reflection samples 6
+    denoise
+    antialiasing depth 1
+    antialiasing threshold 0.4
+    trace depth 5
+    info {
+        title 'Out on a Steel Eagle'
+        author 'J. Stephen Kress'
+        description 'A photographer on a steel eagle of the Chrysler Building in 1931.'
+        copyright true
+        software __software__
+    }
+}
+camera {
+    location [588.15, 203.85, 716.35]
+    look at [579.67, 202.32, 711.26]
+    field of view 71
+    exposure 1.15
+}
+background physical sky { sun elevation 36  sun azimuth 62  turbidity 2.3  brightness 2.5 }
+sky light { samples 8 }
+
+// The haze that lies over the city, thickest where one looks through most of it.
+cube {
+    material {
+        transparency 1
+        interior { medium { absorption 0.00006  emission [0.0000230, 0.0000270, 0.0000335] } }
+    }
+    no shadow
+    scale [24000, 450, 24000]
+    translate Y 429
+}
+
+group {
+    object ChryslerBuilding()
+    object PhotographerOf1931() { rotate Y -150  translate [-9.326, 204.43, -16.641] }
+    translate ChryslerPlace
+}
+object EmpireState()
+object Manhattan(0, 0, 1, 0)
+plane {
+    translate Y -15.24
+    material { pigment [0.03, 0.05, 0.06]  specular 0  fresnel reflective 0.02 }
+}

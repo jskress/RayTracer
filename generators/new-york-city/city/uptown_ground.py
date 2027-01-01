@@ -11,7 +11,7 @@ from scipy.spatial import cKDTree
 
 from .central_park import X0, X1, Z0, Z1
 from .frame import boroughs, kept, made
-from .ground import FAR_FROM_ANYTHING, write_tiles
+from .ground import FAR_FROM_ANYTHING, is_a_river_island, write_tiles
 from .infill import CELL
 from .outlines import area, box, plainer, plainer_uncrossed, split, tiles
 from .writing import quote, svg
@@ -68,13 +68,14 @@ def make():
         round_it = park[max(i - 3, 0) : i + 4, max(j - 3, 0) : j + 4]
         return round_it.size and round_it.mean() > 0.5
 
-    paved, green = [], []
+    paved, green, islands = [], [], []
     for name, outlines in boroughs():
         if name != 'Manhattan':
             continue
         for p in outlines:
             if abs(area(p)) < 4000:
                 continue
+            streets = islands if is_a_river_island(p) else paved
             for whole in tiles(plainer_uncrossed(p, 3.0), *box(p), 12, 150):
                 middle = np.mean(whole, 0)
                 if height_there(middle) != FAR_FROM_ANYTHING or middle[1] < 1500:
@@ -96,8 +97,9 @@ def make():
                     t = np.asarray(t)
                     place = t.mean(0)
                     if not (X0 < place[0] < X1 and Z0 < place[1] < Z1):
-                        (green if is_park(place) else paved).append((t, height(place)))
+                        (green if is_park(place) else streets).append((t, height(place)))
     with open(made('up-land.igl'), 'w') as f:
         write_tiles(f, 'NyUptownStreets', paved, -20, '')
         write_tiles(f, 'NyUptownGreen', green, -20, '')
-    return f'{len(paved)} tiles paved, {len(green)} green, {len(rings)} parks'
+        write_tiles(f, 'NyUptownIslands', islands, -20, '')
+    return f'{len(paved)} tiles paved, {len(green)} green, {len(islands)} on the islands, {len(rings)} parks'

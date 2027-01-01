@@ -1,0 +1,61 @@
+// The Chrysler Crown by Night
+//
+// The triangular windows of the Chrysler Building's crown, lit as they have been since 1981, with the East
+// River, the Queensboro Bridge and Queens beyond.
+import 'new-york' { ChryslerBuilding, ChryslerLights, ChryslerPlace }
+import 'manhattan' { Manhattan }
+import 'upper-manhattan' { UpperManhattan }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    scale ambient by 0
+    reflection samples 6
+    denoise
+    antialiasing depth 1
+    antialiasing threshold 0.5
+    trace depth 5
+    info {
+        title 'The Chrysler Crown by Night'
+        author 'J. Stephen Kress'
+        description 'The lit crown of the Chrysler Building, with the East River beyond.'
+        copyright true
+        software __software__
+    }
+}
+camera {
+    location [420, 238, 650]
+    look at [580, 260, 760]
+    field of view 58
+    exposure 1.15
+}
+background linear Y gradient {
+    [0, [0.036, 0.030, 0.038], 0.03, [0.022, 0.025, 0.044], 0.10, [0.010, 0.017, 0.042],
+     0.3, [0.004, 0.009, 0.028], 1, [0.0012, 0.003, 0.014]]
+}
+sky light { samples 6 }
+// The glow of the streets, on the brick from below.
+point light { location [440, 95, 600]  color [1, 0.70, 0.42]  brightness 0.075 }
+point light { location [560, 90, 560]  color [1, 0.70, 0.42]  brightness 0.045 }
+
+// The haze that lies over the city, thickest where one looks through most of it.
+cube {
+    material {
+        transparency 1
+        interior { medium { absorption 0.000065  emission [0.0000032, 0.0000028, 0.0000034] } }
+    }
+    no shadow
+    scale [24000, 450, 24000]
+    translate Y 429
+}
+
+object ChryslerBuilding(0.35, 1.0) { translate ChryslerPlace }
+object ChryslerLights() { translate ChryslerPlace }
+object Manhattan(1, 1, 0, 0)
+object UpperManhattan(1, 1, 0)
+plane {
+    translate Y -15.24
+    material { pigment [0.02, 0.03, 0.04]  specular 0  fresnel reflective 0.02 }
+}

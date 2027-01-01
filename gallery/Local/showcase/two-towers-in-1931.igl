@@ -1,0 +1,54 @@
+// Two Towers in 1931
+//
+// The Chrysler Building was the tallest in the world for eleven months.  Here it is on a clear morning of the
+// year after, from the air to the northeast, with the one that passed it, the Empire State Building, new
+// beyond.
+import 'new-york' { ChryslerBuilding, ChryslerPlace, EmpireState }
+import 'manhattan' { Manhattan }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    white balance 5900
+    reflection samples 6
+    denoise
+    antialiasing depth 1
+    antialiasing threshold 0.5
+    trace depth 5
+    info {
+        title 'Two Towers in 1931'
+        author 'J. Stephen Kress'
+        description 'The Chrysler Building and the new Empire State Building in 1931.'
+        copyright true
+        software __software__
+    }
+}
+camera {
+    location [738, 283, 1015]
+    look at [530, 231, 640]
+    field of view 46
+    exposure 1.15
+}
+background physical sky { sun elevation 32  sun azimuth 125  turbidity 2.2  brightness 2.5 }
+sky light { samples 8 }
+
+// The haze that lies over the city, thickest where one looks through most of it.
+cube {
+    material {
+        transparency 1
+        interior { medium { absorption 0.00005  emission [0.0000190, 0.0000225, 0.0000280] } }
+    }
+    no shadow
+    scale [24000, 450, 24000]
+    translate Y 429
+}
+
+object ChryslerBuilding() { translate ChryslerPlace }
+object EmpireState()
+object Manhattan(0, 0, 1, 0)
+plane {
+    translate Y -15.24
+    material { pigment [0.03, 0.05, 0.06]  specular 0  fresnel reflective 0.02 }
+}

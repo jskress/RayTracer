@@ -1,26 +1,30 @@
 // New York: the Empire State Building, as it opened on May 1, 1931 and as it stands today, on one plan; its lobby;
 // its open deck; its steel going up in 1930; and Fifth Avenue before it, with the people and cars of 1931 and an
-// airship.
+// airship.  And the Chrysler Building of 1930: its lobby, its observatory on the 71st floor, its spire going up in
+// October 1929, and Lexington Avenue before it.
 //
-//     import 'new-york' { EmpireState }
+//     import 'new-york' { EmpireState, ChryslerBuilding, ChryslerPlace }
 //
 //     object EmpireState()
+//     object ChryslerBuilding() { translate ChryslerPlace }
 //
-// **It is written in meters, about the middle of the tower**: +Y up, +X toward Fifth Avenue, +Z uptown, and `y =
-// 0`
-// the avenue's sidewalk at the main door.  Manhattan's streets are turned 29 degrees from true north, so +Z lies
-// 29
-// degrees east of north and +X 29 degrees south of east.  Seen from above with uptown at the top, Fifth Avenue is
-// to
-// the right.  The `manhattan` library is the city round it, already in place.
+// **It is written in meters.**  The Empire State Building is about the middle of its tower: +Y up, +X toward Fifth
+// Avenue, +Z uptown, and `y = 0` the avenue's sidewalk at the main door.  Manhattan's streets are turned 29
+// degrees from true north, so +Z lies 29 degrees east of north and +X 29 degrees south of east.  Seen from above
+// with uptown at the top, Fifth Avenue is to the right.  The Chrysler Building is about the middle of its own
+// tower, turned the same way, and `ChryslerPlace` is where that lies in this frame.  The `manhattan` library is
+// the city round them both, already in place.
 //
-// **Its measures are its architects' and builders'**: the series Shreve, Lamb and Harmon and their engineers wrote
-// for The Architectural Forum, June 1930 to July 1931, and the plans in the Landmarks Preservation Commission's
-// reports on its outside (LP-2000) and its lobby (LP-2001), 1981.  None of these is reproduced here.
+// **The Empire State Building's measures are its architects' and builders'**: the series Shreve, Lamb and Harmon
+// and their engineers wrote for The Architectural Forum, June 1930 to July 1931, and the plans in the Landmarks
+// Preservation Commission's reports on its outside (LP-2000) and its lobby (LP-2001), 1981.  **The Chrysler
+// Building's** are the city's 3-D survey of 2014, The Architectural Forum, October 1930, The American Architect,
+// September 1930, and the Commission's reports on its outside (LP-0992) and its lobby (LP-0996), 1978.  None of
+// these is reproduced here.
 //
-// Names beginning `Esb`, `Ny` or `Los` are the pieces it is made of.
+// Names beginning `Esb`, `Chr`, `Ny` or `Los` are the pieces they are made of.
 //
-// The building is drawn in feet, as its makers drew it, and turned into meters at the end.
+// Both buildings are drawn in feet, as their makers drew them, and turned into meters at the end.
 
 import 'athens' { PthHead, PthHand, PthLimb, PthPlain, PthLivingSkin, PthBend, PthReach, AthensVisitor }
 
@@ -1238,28 +1242,28 @@ function EsbCloud(x, y, z) -> number {
 function EsbVein(x, y, z, thin) -> number {
     return 0.98 * clamp(1 - abs(EsbCloud(x, y, z) - 0.5) * thin, 0, 1) }
 // Polished marble of a color, `a` to `b`, with pale veins and red ones, in slabs with fine joints.
+// Every ramp is read from 0.05 up: at nought it would wrap, and draw a thin line round each vein.
 primitive EsbMarble(a, b, pale, red, wide, tall, shine) -> material {
     return material {
         pigment layer {
             linear X gradient {
-                warp { X { 0.98 * max(clamp(1 - abs(mod((x + z) / wide + 0.5, 1) - 0.5) * wide * 34, 0, 1),
+                warp { X { 0.05 + 0.92 * max(clamp(1 - abs(mod((x + z) / wide + 0.5, 1) - 0.5) * wide * 34, 0, 1),
                     clamp(1 - abs(mod(y / tall, 1) - 0.5) * tall * 34, 0, 1)) } Y { 0 } Z { 0 } }
                 [0, [0.03, 0.02, 0.02, 0], 0.5, [0.03, 0.02, 0.02, 0], 0.6, [0.03, 0.02, 0.02, 0.8],
                  1, [0.03, 0.02, 0.02, 0.8]]
             },
             linear X gradient {
-                warp { X { EsbVein(1.5 * x + 40 * floor((x + z) / wide + 0.5), 1.1 * y + 17 * floor(y / tall +
-                    0.5),
-                    1.5 * z, 55) } Y { 0 } Z { 0 } }
+                warp { X { 0.05 + 0.92 * EsbVein(1.5 * x + 40 * floor((x + z) / wide + 0.5),
+                    1.1 * y + 17 * floor(y / tall + 0.5), 1.5 * z, 55) } Y { 0 } Z { 0 } }
                 [0, [0.9, 0.82, 0.74, 0], 0.4, [0.9, 0.82, 0.74, 0], 1, [0.9, 0.82, 0.74, pale]]
             },
             linear X gradient {
-                warp { X { EsbVein(0.8 * x + 23 * floor((x + z) / wide + 0.5) + 9,
+                warp { X { 0.05 + 0.92 * EsbVein(0.8 * x + 23 * floor((x + z) / wide + 0.5) + 9,
                     0.7 * y + 11 * floor(y / tall + 0.5), 0.8 * z, 17) } Y { 0 } Z { 0 } }
                 [0, [0.30, 0.055, 0.03, 0], 0.5, [0.30, 0.055, 0.03, 0], 1, [0.30, 0.055, 0.03, red]]
             },
             linear X gradient {
-                warp { X { 0.98 * clamp(2.6 * EsbCloud(2.1 * x + 31 * floor((x + z) / wide + 0.5), 1.7 * y,
+                warp { X { 0.05 + 0.92 * clamp(2.6 * EsbCloud(2.1 * x + 31 * floor((x + z) / wide + 0.5), 1.7 * y,
                     2.1 * z) - 0.8, 0, 1) } Y { 0 } Z { 0 } }
                 [0, a, 1, b]
             }
@@ -2857,5 +2861,2169 @@ primitive EmpireStateGang(steel = 66) -> group {
                     180, 230, 90, 0), i),
                 i < 18 ? steel : steel - 1 + mod(i, 2), 0)
         }
+    }
+}
+
+// -- The Chrysler Building ---------------------------------------------------------------------------------------
+//
+// Drawn in feet about the middle of its tower, y = 0 the sidewalk of Lexington Avenue; every face is drawn looking
+// along -Z and turned into its place.
+
+ChrSteel = material { metal [0.60, 0.59, 0.57]  roughness 0.22 }
+ChrDark = material { pigment [0.018, 0.020, 0.024]  specular 0  fresnel reflective 0.05 }
+
+// Its crown: seven stages of steel arches, each four alike and standing in from the last, and stage 0 the arch
+// round a dormer.  Half their widths, how high they rise, the height they spring from, and how far out they stand:
+// the city's survey of 2014.
+function ChrWide(k) -> number { return item(list(26.3, 33.5, 31, 27, 21.2, 13.4, 9.5, 5.2), k) }
+function ChrRise(k) -> number { return item(list(26.3, 33.5, 31, 27, 24, 20, 26, 28), k) }
+function ChrSpring(k) -> number { return item(list(737, 750.1, 775.2, 808.5, 836.9, 865, 884.8, 914.6), k) }
+function ChrOut(k) -> number { return item(list(40, 34, 30.8, 27.1, 20.9, 13.5, 8.8, 4.7), k) }
+
+// How far a line `a` degrees from upright, from height `c` on the middle, goes before it leaves arch `k`: `s` and
+// `t` are the angle's sine and cosine, and `h` how far `c` stands over where the arch springs.
+function ChrToArch(k, s, t, h) -> number {
+    return (sqrt(max(0, (t * h / ChrRise(k)²)² - ((s / ChrWide(k))² + (t / ChrRise(k))²) *
+        ((h / ChrRise(k))² - 1))) - t * h / ChrRise(k)²) / ((s / ChrWide(k))² + (t / ChrRise(k))²)
+}
+function ChrAlong(k, s, t, h) -> number {
+    return h + ChrToArch(k, s, t, h) * t < 0 ? ChrWide(k) / max(0.001, abs(s)) : ChrToArch(k, s, t, h)
+}
+function ChrReach(k, a, c) -> number {
+    return ChrAlong(k, sin(a°), cos(a°), c - ChrSpring(k))
+}
+
+// An arch standing from `foot`, `w` either side of its middle, `d` before and behind.
+primitive ChrArch(w, rise, foot, spring, d0, d1) -> extrusion {
+    q = 0.5523
+    return extrusion {
+        path {
+            move to -w, foot  line to w, foot  line to w, spring
+            curve w, spring + q * rise, q * w, spring + rise to 0, spring + rise
+            curve -q * w, spring + rise, -w, spring + q * rise to -w, spring
+            close
+        }
+        min Y d0  max Y d1  rotate X -90
+    }
+}
+
+// The rounded rim along its edge.
+primitive ChrRim(w, rise, foot, spring, r) -> tube {
+    q = 0.5523
+    return tube {
+        spline {
+            move to -w, foot, 0
+            line to -w, spring, 0
+            curve -w, spring + q * rise, 0, -q * w, spring + rise, 0 to 0, spring + rise, 0
+            curve q * w, spring + rise, 0, w, spring + q * rise, 0 to w, spring, 0
+            line to w, foot, 0
+        }
+        radius r
+    }
+}
+
+// A triangular window `w` across its foot and `h` tall: glazed with bars in the three lower stages, bare above.
+primitive ChrVent(w, h, bars, glow, tone) -> group {
+    c = glow > 0 ? tone : [0.018, 0.020, 0.024]
+    d = glow > 0 ? 0.1 : 1
+    return group {
+        extrusion {
+            path { move to -w / 2 - 0.35, -0.35  line to w / 2 + 0.35, -0.35  line to 0, h + 1.2  close }
+            min Y 0  max Y 0.42  rotate X -90
+            material ChrSteel
+        }
+        extrusion {
+            path { move to -w / 2, 0  line to w / 2, 0  line to 0, h  close }
+            min Y 0  max Y 0.47  rotate X -90
+            material { pigment c  diffuse d  emission glow  specular 0  fresnel reflective 0.05 }
+        }
+        if (bars > 0) {
+            n = max(1, floor(h / 2.3))
+            group {
+                for i in [1, n] {
+                    y = i * 2.3
+                    s = max(0.12, w / 2 * (1 - y / h))
+                    object EsbBox(-s, s, y - 0.09, y + 0.09, -0.58, 0)
+                }
+                object EsbBox(-0.09, 0.09, 0, h * 0.8, -0.58, 0)
+                material ChrSteel
+            }
+        }
+    }
+}
+
+// One face of stage `k`: its rim, its battens and its windows.
+primitive ChrFace(k, glow, tone) -> group {
+    w = ChrWide(k)
+    c = ChrSpring(k - 1)
+    n = floor(1.45 * ChrReach(k, 0, c) / 2.1)
+    side = item(list(0, 41, 24, 22.5, 19, 21, 21, 90), k)
+    many = item(list(0, 1, 2, 2, 2, 1, 1, 0), k)
+    foot = item(list(0, 6.2, 7.6, 6.2, 5.4, 3.7, 2.1, 1.7), k)
+    return group {
+        object ChrRim(w - 0.5, ChrRise(k) - 0.5, k == 1 ? 669 : ChrSpring(k - 1), ChrSpring(k), 0.75)
+        group {
+            for i in [-n, n] {
+                a = 88 * i / n
+                r1 = ChrReach(k, a, c) - 0.8
+                r0 = ChrReach(k - 1, a, c) - 3
+                group {
+                    object EsbBox(-0.13, 0.13, r0, r1, -0.28, 0.2)
+                    rotate Z -a
+                    translate Y c
+                }
+            }
+            material ChrSteel
+        }
+        // Down the legs of the first, a window to a floor between ribs that lie level.
+        if (k == 1) {
+            for s in [0, 1] {
+                u = 2 * s - 1
+                for i in [0, 6] {
+                    y = 669.4 + 11.0 * i
+                    group {
+                        object EsbBox(-1.9, 1.9, 0, 5.4, -0.42, 0) { material ChrSteel }
+                        object EsbBox(-1.6, 1.6, 0.3, 5.1, -0.47, 0) { material ChrDark }
+                        object EsbBox(-1.6, 1.6, 2.6, 2.8, -0.56, 0) { material ChrSteel }
+                        for j in [0, 2] { object EsbBox(-3.2, 3.2, 6.3 + 1.6 * j, 6.6 + 1.6 * j, -0.28, 0) {
+                            material ChrSteel } }
+                        translate [29.8 * u, y, 0]
+                    }
+                }
+            }
+        }
+        for j in [-3, 3] {
+            a = k == 1 ? 27 * (abs(j) - 0.5) * (j < 0 ? -1 : 1) : side * j
+            if (k == 1 ? j != 0 : abs(j) <= many) {
+                r0 = ChrReach(k - 1, a, c)
+                r1 = ChrReach(k, a, c)
+                tall = (r1 - r0) * (k == 6 and j != 0 ? 0.36 : 0.60)
+                group {
+                    object ChrVent(foot * (j == 0 ? 1.2 : 1), tall, k < 4 ? 1 : 0, glow, tone)
+                    translate Y r0 + 0.17 * (r1 - r0)
+                    rotate Z -a
+                    translate Y c
+                }
+            }
+        }
+        translate Z -ChrOut(k)
+    }
+}
+
+// The seams of the sheets that lie over a stage's two vaults, running in from its faces to meet in the valleys.
+primitive ChrSeams(k) -> group {
+    n = floor(1.5 * ChrRise(k) / 4)
+    c = ChrSpring(k)
+    return group {
+        for i in [-n, n] {
+            a = 90 * i / (n + 0.5)
+            group {
+                object EsbBox(-0.07, 0.07, 0, ChrReach(k, a, c) + 0.14, -ChrOut(k) + 0.4, ChrOut(k) - 0.4)
+                rotate Z -a
+                translate Y c
+            }
+        }
+        material ChrSteel
+    }
+}
+
+// The needle, square, from the last arches to its tip 1,046 feet over the sidewalk.
+primitive ChrNeedle() -> group {
+    return group {
+        for part in [0, 4] {
+            y0 = item(list(925, 942, 989, 1031, 1036), part)
+            y1 = item(list(942, 989, 1031, 1036, 1046), part)
+            s0 = item(list(3.6, 2.7, 1.6, 0.6, 0.35), part)
+            s1 = item(list(2.7, 1.6, 0.6, 0.35, 0.05), part)
+            loft {
+                section { path { move to -s0, -s0  line to s0, -s0  line to s0, s0  line to -s0, s0  close } }
+                section { path { move to -s1, -s1  line to s1, -s1  line to s1, s1  line to -s1, s1  close }
+                          translate Z y1 - y0 }
+                straight
+                rotate X -90
+                translate Y y0
+            }
+        }
+        object EsbBox(-1.75, 1.75, 988.6, 989.4, -1.75, 1.75)
+        object EsbBox(-0.72, 0.72, 1030.7, 1031.3, -0.72, 0.72)
+        material ChrSteel
+    }
+}
+
+primitive ChrCrown(glow = 0, tone = [1, 0.96, 0.90]) -> group {
+    return group {
+        for k in [1, 7] {
+            foot = k == 1 ? 669 : ChrSpring(k - 1) - 6
+            for a in [0, 1] {
+                object ChrArch(ChrWide(k), ChrRise(k), foot, ChrSpring(k), -ChrOut(k), ChrOut(k)) {
+                    rotate Y 90 * a  material ChrSteel }
+                object ChrSeams(k) { rotate Y 90 * a }
+            }
+            for a in [0, 3] { object ChrFace(k, glow, tone) { rotate Y 90 * a } }
+        }
+        object ChrNeedle()
+    }
+}
+
+ChrWhite = material { pigment bozo { [0, [0.66, 0.645, 0.61], 1, [0.74, 0.725, 0.69]]  scale [9, 26, 9] }
+    specular 0 }
+ChrGray = material { pigment [0.27, 0.27, 0.275]  specular 0 }
+ChrBlack = material { pigment [0.035, 0.035, 0.038]  specular 0  fresnel reflective 0.03 }
+
+function ChrFloor(n) -> number { return n < 30.5 ? 186 + 10.9 * (n - 17) : 336.5 + (n - 31) * 330.5 / 30 }
+
+// Its glass, by number: how far the shade is down, and whether anyone is in.  Its sill is at y = 0.
+primitive ChrGlass(k, lit = 0) -> material {
+    on = random(k, 3) < lit
+    y = 6.4 - 4.6 * random(k, 5)²
+    warm = random(k, 7)
+    lamp = warm < 0.5 ? color [1, 0.80, 0.56] : (warm < 0.8 ? color [1, 0.90, 0.74] : color [0.86, 0.94, 1])
+    b = 0.35 + 1.1 * random(k, 9)²
+    if (on) {
+        return material { pigment lamp  ambient 0  diffuse 0  emission b  fresnel reflective 0.04 }
+    } else {
+        return material {
+            pigment linear Y gradient {
+                [0, [0.020, 0.023, 0.026], y / 12, [0.032, 0.036, 0.040], y / 12 + 0.0005, [0.42, 0.40, 0.34],
+                 1, [0.42, 0.40, 0.34]]
+                scale 12
+            }
+            diffuse 0.75  specular 0  fresnel reflective 0.05
+        }
+    }
+}
+
+// A window, `w` by `h`, its sill at `y`: two sashes, flush with the brick.
+primitive ChrPane(x, y, w, h, k, lit) -> group {
+    return group {
+        parallelogram { at [-w / 2, 0, -0.06]  sides [w, 0, 0], [0, h, 0]  material ChrGlass(k, lit) }
+        group {
+            object EsbBox(-w / 2, w / 2, h / 2 - 0.12, h / 2 + 0.12, -0.13, 0)
+            object EsbBox(-w / 2, w / 2, 0, 0.2, -0.13, 0)
+            object EsbBox(-w / 2, w / 2, h - 0.16, h, -0.13, 0)
+            object EsbBox(-w / 2, -w / 2 + 0.16, 0, h, -0.13, 0)
+            object EsbBox(w / 2 - 0.16, w / 2, 0, h, -0.13, 0)
+            material { pigment [0.10, 0.105, 0.11]  specular 0.2  shininess 30 }
+        }
+        translate [x, y, 0]
+    }
+}
+
+// A strip of windows in pairs about x = u, floors `f0` to `f1`, its spandrels striped gray and white.
+primitive ChrStrip(u, f0, f1, k, lit) -> group {
+    return group {
+        for f in [f0, f1] {
+            y = ChrFloor(f)
+            group {
+                for s in [0, 1] {
+                    x = (2 * s - 1) * 2.8
+                    object ChrPane(x, 2.4, 4.5, 6.4, k + 40 * f + s, lit)
+                    for i in [0, 2] { object EsbBox(x - 1.98 + 1.7 * i, x - 1.42 + 1.7 * i, -2.1, 2.4, -0.05, 0) {
+                        material ChrGray } }
+                }
+                translate [u, y, 0]
+            }
+        }
+        object EsbBox(u - 0.28, u + 0.28, ChrFloor(f0) - 2.2, ChrFloor(f1) + 8.8, -0.32, 0) { material ChrSteel }
+    }
+}
+
+// The bands round a corner, floors `f0` to `f1`, from the arm's edge at `a` to the corner at `b`.
+primitive ChrBands(a, b, block, first, step, n, f0, f1, k, lit) -> group {
+    return group {
+        for f in [f0, f1] {
+            group {
+                object EsbBox(a + 0.2, b + 0.05, 2.15, 9.05, -0.05, 0) { material ChrBlack }
+                object EsbBox(b - block, b + 0.09, 3.0, 8.2, -0.09, 0) { material ChrWhite }
+                for i in [0, n) { object ChrPane(first + step * i, 2.4, 4.45, 6.4, k + 40 * f + i, lit) }
+                translate Y ChrFloor(f)
+            }
+        }
+    }
+}
+
+// The tower from the 31st floor to the deck its eagles stand on: the long faces look along -Z here.
+primitive ChrTowerFace(arm, half, k, lit) -> group {
+    long = half > 50
+    return group {
+        object ChrStrip(0, 31, 60, k, lit)
+        for s in [0, 1] {
+            u = 17.85 * (2 * s - 1)
+            object ChrStrip(u, 31, 59, k + 2000 * (s + 1), lit)
+            extrusion {
+                path { move to u - 5.35, 0  line to u + 5.35, 0  line to u + 4.4, 5.4  line to u - 4.4, 5.4
+                    close }
+                min Y 0  max Y 0.05  rotate X -90  translate Y ChrFloor(59) + 8.8
+                material ChrGray
+            }
+            for i in [-2, 2] { object EsbBox(u + 1.7 * i - 0.4, u + 1.7 * i + 0.4, ChrFloor(59) + 9.1,
+                ChrFloor(59) + 13.9, -0.3, 0) { material ChrWhite } }
+            group {
+                object ChrBands(arm, half, long ? 6.4 : 3.5, long ? 30.95 : 31.95, long ? 6.95 : 6.05,
+                    long ? 3 : 2,
+                    31, 57, k + 2000 * (s + 3), lit)
+                scale [2 * s - 1, 1, 1]
+            }
+        }
+    }
+}
+
+// A dormer: brick, its top round, looking along -Z with its front at z = 0.
+primitive ChrDormer(from, k, lit, done = 1) -> group {
+    return group {
+        object ChrArch(20, 20, 640, 741, -11, 0) { material ChrWhite }
+        object ChrStrip(0, from, 66, k, lit)
+        for f in [61, 67] { for s in [0, 1] {
+            u = 2 * s - 1
+            y = ChrFloor(f)
+            object ChrPane(14.1 * u, y + 2.4, 4.3, 6.2, k + 300 + 2 * f + s, lit)
+            if (f < 67) {
+                object EsbBox(min(11.95 * u, 20 * u), max(11.95 * u, 20 * u), y + 2.15, y + 2.75, -0.05, 0) {
+                    material ChrGray }
+                object EsbBox(min(11.95 * u, 20 * u), max(11.95 * u, 20 * u), y + 8.2, y + 8.8, -0.05, 0) {
+                    material ChrGray }
+            }
+        } }
+        for s in [0, 1] { object ChrPane(6.8 * (2 * s - 1), 750.4, 3.8, 3.8, k + 700 + s, lit) }
+        // The round head of the middle strip.
+        object ChrArch(5.8, 5.8, ChrFloor(67) - 2.2, 739.4, 0, 0.09) { material ChrGlass(k + 900, lit) }
+        object EsbBox(-0.28, 0.28, ChrFloor(67) - 2.2, 743.8, -0.32, 0) { material ChrSteel }
+        // The steel arch round it, stepping back to the dome.
+        if (done > 0) { for i in [0, 3] {
+            r = 21.6 + 1.55 * i
+            z = 1.0 + 1.25 * i
+            object ChrArch(r, r, 669, 740.4 - 1.05 * i, -11, -z) { material ChrSteel }
+            object ChrRim(r - 0.35, r - 0.35, 669, 740.4 - 1.05 * i, 0.4) { translate Z z  material ChrSteel }
+        } }
+        else { object ChrArch(23.4, 23.4, 669, 740.4, -11, -2.6) {
+            material { pigment brick { [0.20, 0.17, 0.14], [0.26, 0.13, 0.085]  brick size [0.67, 0.22, 0.33]
+                mortar size 0.03 }
+                specular 0 } } }
+    }
+}
+
+primitive ChrTower(lit = 0, done = 1) -> group {
+    top = ChrFloor(58) + 4.1
+    return group {
+        group {
+            object EsbBox(-44.5, 44.5, 336, top, -53.5, 53.5)
+            object EsbBox(-44.5, 44.5, 600, 669.2, -28.6, 28.6)
+            object EsbBox(-29.5, 29.5, 600, 669.2, -53.5, 53.5)
+            object EsbBox(-34, 34, 600, 669, -34, 34)
+            material ChrWhite
+        }
+        for a in [0, 1] {
+            object ChrTowerFace(28.6, 53.5, 10000 * a, lit) { translate Z -44.5  rotate Y 90 + 180 * a }
+            object ChrTowerFace(29.5, 44.5, 10000 * a + 20000, lit) { translate Z -53.5  rotate Y 180 * a }
+            object ChrDormer(61, 40000 + 1000 * a, lit, done) { translate Z -44.5  rotate Y 90 + 180 * a }
+            object ChrDormer(61, 42000 + 1000 * a, lit, done) { translate Z -45.1  rotate Y 180 * a }
+        }
+    }
+}
+
+// -- Its eagles --------------------------------------------------------------------------------------------------
+//
+// One of the eight at the corners of the 61st floor: it looks along +X, the corner it grows from is the origin and
+// y = 0 the top of the coping it runs out of.  Its head is carved, rods softened into one another over `k`.
+function ChrHead(x, y, z) -> number {
+    return min(-0.16 * log(
+        EsbRod(x, y, abs(z), 4.6, -1.25, 0.35, 6.4, -1.35, 0.25, 1.15, 0.85, 0.16) +
+        EsbRod(x, y, z, 6.3, -0.95, 0, 7.35, -1.15, 0, 0.80, 0.56, 0.16) +
+        EsbRod(x, y, z, 7.35, -1.15, 0, 7.55, -2.15, 0, 0.52, 0.12, 0.16)),
+        -0.06 * log(
+        EsbRod(x, y, abs(z), 4.8, -0.22, 0.72, 7.05, -0.42, 0.52, 0.34, 0.30, 0.06) +
+        EsbRod(x, y, abs(z), 4.8, -2.05, 0.62, 6.75, -2.02, 0.32, 0.36, 0.26, 0.06))) }
+
+// A slab of its collar: `h` over the neck, `d` below it to a point, `w` either side.
+primitive ChrCollar(x, thick, w, h, d) -> extrusion {
+    return extrusion {
+        path {
+            move to -w * 0.55, h  line to w * 0.55, h  line to w, h - 0.75  line to w, -d * 0.52
+            line to w * 0.30, -d  line to -w * 0.30, -d  line to -w, -d * 0.52  line to -w, h - 0.75
+            close
+        }
+        min Y 0  max Y thick
+        rounded 0.12
+        rotate X -90
+        rotate Y -90
+        translate X x
+    }
+}
+
+primitive ChryslerEagle() -> group {
+    return group {
+        // The neck, and the coping that runs out along the top of it.
+        object EsbBox(-3, 3.9, -2.5, -0.55, -1.7, 1.7)
+        intersection {
+            cylinder { min Y -3  max Y 3.9  scale [1.7, 1, 1.7]  rotate Z -90  scale [1, 0.62, 1]
+                translate Y -0.75 }
+            object EsbBox(-3.5, 3.95, -0.8, 1, -2, 2)
+        }
+        for i in [0, 2] { object EsbBox(0.4 + 1.3 * i, 0.5 + 1.3 * i, -2.5, -0.6, -1.76, 1.76) }
+        // The bracket under it, dying into the corner.
+        extrusion {
+            path {
+                move to -2, -2.4  line to 3.7, -2.4  line to 3.5, -3.0
+                curve 1.7, -3.7, 0.75, -5.6 to 0.35, -10.5
+                line to -2, -10.5
+                close
+            }
+            min Y -1.25  max Y 1.25
+            rotate X -90
+        }
+        extrusion {
+            path {
+                move to -2, -2.4  line to 3.2, -2.4
+                curve 1.2, -4.0, 0.45, -6.4 to 0.2, -12.5
+                line to -2, -12.5
+                close
+            }
+            min Y -1.65  max Y 1.65
+            rotate X -90
+        }
+        object ChrCollar(3.55, 0.5, 2.35, 0.75, 5.2)
+        object ChrCollar(4.12, 0.42, 2.15, 0.55, 4.8)
+        object ChrCollar(4.60, 0.36, 1.92, 0.35, 4.3)
+        sdf {
+            function { 0.85 * ChrHead(x, y, z) }
+            accuracy 0.002  bounded by [3.8, -3.2, -2.1], [8.1, 0.4, 2.1]
+        }
+        for s in [0, 1] { sphere { scale [0.20, 0.15, 0.12]  translate [6.35, -0.88, 1.6 * s - 0.8]
+            material ChrDark } }
+        material ChrSteel
+    }
+}
+
+// The eight of them, each looking out from a corner of an arm, and the steel coping between.
+primitive ChrEagles() -> group {
+    return group {
+        for a in [0, 1] { for s in [0, 1] {
+            u = 2 * s - 1
+            object ChryslerEagle() { rotate Y 45 * u  translate [44.5, 670.4, -28.6 * u]  rotate Y 180 * a }
+            object ChryslerEagle() { rotate Y 90 - 45 * u  translate [29.5 * u, 670.4, -53.5]  rotate Y 180 * a }
+        } }
+        material ChrSteel
+    }
+}
+
+// -- The 31st floor ----------------------------------------------------------------------------------------------
+//
+// One corner's radiator cap: its dome's middle is the origin, y = 0 the top of the ring under it, and +X the way
+// it looks.  A wing is drawn flat, its shoulder at x = 0 and its feathers running back along -X, then set on its
+// side.
+primitive ChrWing() -> group {
+    return group {
+        for n in [0, 4] {
+            long = 8.6 - 0.85 * n
+            w = 3.45 - 0.80 * n
+            extrusion {
+                path {
+                    move to -2.0, w - 0.02  line to -long + 0.35, w - 0.02
+                    curve -long - 0.15, w + 0.25, -long - 0.10, w + 0.6 to -long - 0.05, w + 0.76
+                    line to -2.0, w + 0.80
+                    close
+                }
+                min Y -0.12 + 0.05 * n  max Y 0.12 + 0.05 * n
+            }
+        }
+        // The shoulder: a shell, whole in front and cut off square where the feathers come out from under it.
+        intersection {
+            sphere { scale [2.65, 0.62, 2.22]  translate [-2.3, 0.05, 2.08] }
+            object EsbBox(-3.1, 0.6, -2, 2, -1, 5)
+        }
+        for i in [0, 1] {
+            intersection {
+                sphere { scale [2.70, 0.67, 2.27]  translate [-2.3, 0.05, 2.08] }
+                object EsbBox(-3.12 + 0.75 * i, -3.0 + 0.75 * i, -2, 2, -1, 5)
+            }
+        }
+        rotate X -50
+        rotate Z -18
+        rotate Y 19
+        translate [2.9, 0.35, 1.75]
+    }
+}
+primitive ChryslerRadiatorCap() -> group {
+    return group {
+        lathe {
+            path {
+                move to 0, 2.4  curve 1.9, 2.38, 3.2, 1.7 to 3.45, 0.35
+                line to 3.2, 0.1  line to 3.2, -0.65  curve 3.85, -0.75, 3.85, -2.1 to 3.15, -2.2
+                line to 0, -2.2
+            }
+        }
+        // The rib over it, and the hood of the neck behind.
+        extrusion {
+            path {
+                move to 3.62, 0.1  curve 3.4, 2.0, 2.0, 2.72 to 0, 2.75  line to -3.4, 2.62  line to -3.4, 0  close
+            }
+            min Y -0.42  max Y 0.42  rotate X -90
+        }
+        for s in [0, 1] { extrusion {
+            path {
+                move to 3.55, 0.1  curve 3.33, 1.9, 1.95, 2.6 to 0, 2.62  line to -3.4, 2.5  line to -3.4, 0  close
+            }
+            min Y -0.12  max Y 0.12  rotate X -90  translate Z 1.3 * s - 0.65
+        } }
+        for s in [0, 1] { object ChrWing() { scale [1, 1, 2 * s - 1] } }
+        material ChrSteel
+    }
+}
+
+// The pier under a cap, blunt and faired into the two walls, leaning out as it climbs; and the steel over it.  The
+// walls' corner is the origin and +X the way the cap looks; `d` is how far out its nose stands.
+ChrDisc = path {
+    move to 1, 0  curve 1, 0.5523, 0.5523, 1 to 0, 1  curve -0.5523, 1, -1, 0.5523 to -1, 0
+    curve -1, -0.5523, -0.5523, -1 to 0, -1  curve 0.5523, -1, 1, -0.5523 to 1, 0  close
+}
+primitive ChrCorner() -> group {
+    y0 = ChrFloor(27)
+    y1 = ChrFloor(30)
+    return group {
+        loft {
+            section { path { move to 1.4, -1.15  line to 1.4, 1.15  line to 1.2, 1.15  curve -0.1, 1.15, -1.5, 1.5
+                             to -2.81, 2.81  line to -5, 2.81  line to -5, -2.81  line to -2.81, -2.81
+                             curve -1.5, -1.5, -0.1, -1.15 to 1.2, -1.15  close } }
+            section { path { move to 5, -1.15  line to 5, 1.15  line to 1.2, 1.15  curve -0.1, 1.15, -1.5, 1.5
+                             to -2.81, 2.81  line to -5, 2.81  line to -5, -2.81  line to -2.81, -2.81
+                             curve -1.5, -1.5, -0.1, -1.15 to 1.2, -1.15  close }  translate Z y1 - y0 }
+            straight
+            rotate X -90  translate Y y0
+            material ChrWhite
+        }
+        loft {
+            section { path ChrDisc  scale [2.45, 1.2, 1]  translate [2.6, 0, 0] }
+            section { path ChrDisc  scale [2.55, 1.35, 1]  translate [2.9, 0, 2.6] }
+            section { path ChrDisc  scale [2.7, 2.0, 1]  translate [4.1, 0, 5.0] }
+            section { path ChrDisc  scale [3.15, 3.15, 1]  translate [5.9, 0, 6.8] }
+            rotate X -90  translate Y y1
+            material ChrSteel
+        }
+        object ChryslerRadiatorCap() { translate [5.9, 336.5 + 1.9, 0] }
+    }
+}
+
+// -- The car frieze ----------------------------------------------------------------------------------------------
+//
+// Cars in brick along the 30th floor: `n` wheels 12.9 apart from x = u, the floor at y = 0.
+primitive ChrRing(r, z) -> cylinder { return cylinder { min Y 0  max Y z  scale [r, 1, r]  rotate X -90 } }
+primitive ChrCars(u, n) -> group {
+    return group {
+        for i in [0, n) {
+            group {
+                // The guard: over the wheel and down behind it to the running board.
+                extrusion {
+                    path {
+                        move to -4.1, 2.9  curve -4.1, 6.0, -2.4, 8.2 to 0.6, 8.2  curve 3.6, 8.1, 3.6,
+                            4.2 to 5.0, 2.4
+                        line to 4.0, 2.4  curve 3.0, 4.0, 3.0, 6.9 to 0.3, 6.9  curve -2.0, 6.9, -3.2,
+                            5.4 to -3.3, 2.9
+                        close
+                    }
+                    min Y 0  max Y 0.05  rotate X -90  material ChrWhite
+                }
+                group {
+                    object ChrRing(3.2, 0.06) { material ChrWhite }
+                    object ChrRing(2.75, 0.08) { material ChrGray }
+                    object ChrRing(2.2, 0.10) { material ChrWhite }
+                    object ChrRing(1.65, 0.12) { material ChrGray }
+                    object ChrRing(1.15, 0.14) { material ChrWhite }
+                    sphere { scale [0.75, 0.75, 0.5]  material ChrSteel }
+                    translate Y 3.7
+                }
+                translate X u + 12.9 * i
+            }
+            if (i < n - 1) {
+                object EsbBox(u + 12.9 * i + 4.6, u + 12.9 * i + 9.4, 2.2, 3.5, -0.05, 0) { material ChrWhite }
+                object EsbBox(u + 12.9 * i + 5.4, u + 12.9 * i + 8.0, 5.9, 7.2, -0.12, 0) { material ChrDark }
+            }
+        }
+    }
+}
+
+// One of the "conventionalized pineapples" at the corners of the 24th floor, nine feet of sheet steel, its foot at
+// the origin: from a photograph in The American Architect, September 1930.
+ChrOctagon = path { move to 1, 0.4142  line to 0.4142, 1  line to -0.4142, 1  line to -1, 0.4142  line to -1,
+    -0.4142
+    line to -0.4142, -1  line to 0.4142, -1  line to 1, -0.4142  close }
+primitive ChrPetalOf(w0, w1, tall, tip) -> extrusion {
+    return extrusion {
+        path { move to -w0, 0  line to w0, 0  line to w1, tall  curve 0.86 * w1, tall + 0.45 * tip, 0.35 * w1,
+            tall + 0.8 * tip to 0, tall + tip  curve -0.35 * w1, tall + 0.8 * tip, -0.86 * w1,
+                tall + 0.45 * tip to -w1,
+            tall  close }
+        min Y -0.07  max Y 0.07  rotate X -90
+    }
+}
+primitive ChryslerPineapple() -> group {
+    return group {
+        extrusion { path ChrOctagon  min Y 0  max Y 0.62  rounded 0.12  scale [2.05, 1, 2.05] }
+        extrusion { path ChrOctagon  min Y 0.6  max Y 1.15  rounded 0.12  scale [1.75, 1, 1.75] }
+        for i in [0, 7] {
+            group {
+                object ChrPetalOf(0.62, 0.62, 0.5, 0.62) { rotate X -10  translate [0, 1.1, -1.62] }
+                object ChrPetalOf(0.60, 0.98, 4.15, 0.5) { rotate X -12.5  translate [0, 1.1, -1.42] }
+                object ChrPetalOf(0.98, 0.98, 0.05, 1.0) { rotate X -52  translate [0, 5.15, -2.32] }
+                rotate Y 45 * i
+            }
+            group {
+                object ChrPetalOf(0.55, 0.80, 4.9, 0.4) { rotate X -7  translate [0, 1.1, -1.18] }
+                object ChrPetalOf(0.80, 0.80, 0.05, 1.0) { rotate X -36  translate [0, 5.95, -1.78] }
+                rotate Y 45 * i + 22.5
+            }
+        }
+        lathe {
+            path { move to 0, 5.0  line to 1.2, 5.0  curve 1.62, 5.7, 1.62, 6.6 to 1.2, 7.6
+                curve 0.85, 8.35, 0.35, 8.75 to 0, 9.0 }
+        }
+        for i in [0, 3] { torus { radii 1.0, 0.03  rotate X 90  scale [1.46, 2.75, 1]  translate Y 6.25
+            rotate Y 45 * i } }
+        material ChrSteel
+    }
+}
+
+// -- At the street -----------------------------------------------------------------------------------------------
+//
+// Shastone granite, polished.
+ChrGranite = material {
+    pigment granite { [0, [0.010, 0.010, 0.011], 0.72, [0.020, 0.020, 0.022], 0.9, [0.07, 0.07, 0.075],
+                       1, [0.22, 0.22, 0.23]] scale 0.35 }
+    specular 0  fresnel reflective 0.05
+}
+ChrBright = material { metal [0.62, 0.61, 0.59]  roughness 0.10 }
+
+// Black granite, with the shops' windows in it, then show windows two floors tall between marble piers; bay `door`
+// is left for a portal.
+primitive ChrStreet(u0, u1, n, door) -> group {
+    bay = (u1 - u0) / n
+    mid = u0 + bay * (door + 0.5)
+    return group {
+        object EsbBox(u0, mid - 10.4, 0, 17.6, -0.35, 0) { material ChrGranite }
+        object EsbBox(mid + 10.4, u1, 0, 17.6, -0.35, 0) { material ChrGranite }
+        for i in [0, n) { if (i != door) { group {
+            object EsbBox(-6.6, 6.6, 18.7, 41, -0.07, 0) { material ChrDark }
+            object EsbBox(-5.6, 5.6, 3, 12.7, -0.42, 0) { material ChrDark }
+            group {
+                for x in list(-6.6, -4.5, 4.5, 6.6) { object EsbBox(x - 0.14, x + 0.14, 18.7, 41, -0.30, 0) }
+                for y in list(18.8, 27.6, 30.9, 40.9) { object EsbBox(-6.6, 6.6, y - 0.14, y + 0.14, -0.30, 0) }
+                for y in list(3, 11.3, 12.7) { object EsbBox(-5.7, 5.7, y - 0.12, y + 0.12, -0.55, 0) }
+                for x in list(-5.6, 5.6) { object EsbBox(x - 0.12, x + 0.12, 3, 12.7, -0.55, 0) }
+                for s in [0, 1] { for j in [0, 3] {
+                    object EsbBox(4.65 + 0.45 * j, 5.1 + 0.45 * j, 18.9 + 0.36 * mod(j, 2), 19.5 + 0.36 * mod(j,
+                        2),
+                        -0.2, 0) { scale [2 * s - 1, 1, 1] }
+                } }
+                material ChrSteel
+            }
+            translate X u0 + bay * (i + 0.5)
+        } } }
+    }
+}
+
+// What a portal is cut with: its outline, `h` half its width at the foot, a foot outside its line, 17 feet deep.
+primitive ChrPortalHole(h) -> extrusion {
+    return extrusion {
+        path {
+            move to -h - 1, -1  line to h + 1, -1  line to h + 1, 23.1  line to h - 1.35, 35.8
+            line to -h + 1.35, 35.8  line to -h - 1, 23.1  close
+        }
+        min Y -17  max Y 1  rotate X -90
+    }
+}
+// What stands between that outline `a` out and `b` out.
+primitive ChrPortalRing(h, a, b, z0, z1) -> extrusion {
+    return extrusion {
+        path {
+            move to -h - b, 0  line to -h - b, 23.1  line to -h + 2.35 - b, 34.8 + b
+            line to h - 2.35 + b, 34.8 + b  line to h + b, 23.1  line to h + b, 0
+            line to h + a, 0  line to h + a, 23.1  line to h - 2.35 + a, 34.8 + a
+            line to -h + 2.35 - a, 34.8 + a  line to -h - a, 23.1  line to -h - a, 0
+            close
+        }
+        min Y -z1  max Y -z0  rotate X -90
+    }
+}
+// A bar of the screen from one place to another, `w` wide, standing `d` out from it.
+primitive ChrBar(ax, ay, bx, by, w, d) -> group {
+    long = sqrt((bx - ax)² + (by - ay)²)
+    return group {
+        object EsbBox(0, long, -w / 2, w / 2, -d, 0.05)
+        rotate Z atan2(by - ay, bx - ax) * 57.29578
+        translate [ax, ay, 0]
+    }
+}
+// Half the screen, from its middle out to +X, 8.5 feet, standing at z = 0.
+primitive ChrScreenHalf() -> group {
+    return group {
+        for y in list(30, 25.8) { object ChrBar(0, y, 7.8 - 0.2 * (y - 23.1), y, 0.16, 0.22) }
+        for y in list(21.9, 17.9, 13.95) { object ChrBar(0, y, 7.8, y, 0.16, 0.22) }
+        object ChrBar(1.3, 13.95, 1.3, 34, 0.12, 0.16)
+        for x in list(4.6, 5.95, 7.3) { object ChrBar(x, 13.95, x, 25.8, 0.12, 0.16) }
+        object ChrBar(4.6, 25.8, 3.4, 31.8, 0.12, 0.16)
+        object ChrBar(5.95, 25.8, 4.3, 34, 0.12, 0.16)
+        object ChrBar(7.2, 25.8, 5.55, 34, 0.12, 0.16)
+        // The fan below.
+        object ChrBar(1.15, 13.95, 2.35, 10.8, 0.12, 0.16)
+        object ChrBar(0, 13.95, 2.05, 8.3, 0.14, 0.20)
+        object ChrBar(0, 10.9, 0.95, 8.2, 0.24, 0.30)
+        object ChrBar(4.6, 13.95, 3.3, 11.0, 0.12, 0.16)
+        object ChrBar(5.95, 13.95, 3.65, 8.3, 0.14, 0.20)
+        object ChrBar(7.8, 15.0, 5.2, 8.3, 0.34, 0.34)
+        // The zigzags beside it.
+        for i in [0, 4] { for j in [0, 1] {
+            y = 8.6 + 1.0 * i
+            x = 7.6 - 0.62 * j
+            if (x - 0.62 > 5.35 + 0.39 * (y - 8.3)) {
+                object ChrBar(x, y, x - 0.31, y + 0.5, 0.11, 0.24)
+                object ChrBar(x - 0.31, y + 0.5, x - 0.62, y, 0.11, 0.24) }
+        } }
+        // The mullion, reeded, and the frame.
+        for i in [0, 2] { object EsbBox(2.55 + 0.28 * i, 2.80 + 0.28 * i, 7.6, 34.4, i == 1 ? -0.62 : -0.48,
+            0.05) }
+        object ChrBar(8.1, 0, 8.1, 23.1, 0.7, 0.45)
+        object ChrBar(8.1, 22.95, 5.85, 34.5, 0.7, 0.45)
+        object EsbBox(0, 6.1, 34.0, 34.8, -0.45, 0.05)
+        material ChrBright
+    }
+}
+// The band over the doors, its blocks and points; `u` from the middle out.
+primitive ChrPoint(x, y0, y1, w, d) -> extrusion {
+    return extrusion {
+        path { move to x - w, y0 + 0.5  line to x, y0  line to x + w, y0 + 0.5  line to x, y1  close }
+        min Y 0  max Y d  rotate X -90
+    }
+}
+primitive ChrBandHalf() -> group {
+    return group {
+        object EsbBox(0, 8.1, 7.0, 7.35, -0.85, 0)
+        object EsbBox(0, 8.1, 7.35, 8.2, -0.45, 0) { material ChrGranite }
+        for i in [0, 9] {
+            x = 0.62 + 0.76 * i
+            object EsbBox(x - 0.24, x + 0.24, 7.35, 8.3, -0.72, 0)
+            object EsbBox(x - 0.13, x + 0.13, 7.5, 8.15, -0.76, 0) { material ChrGranite }
+        }
+        object ChrPoint(0, 6.75, 9.3, 0.62, 1.05)
+        object ChrPoint(2.93, 6.55, 8.7, 0.42, 1.0)
+        object ChrPoint(5.7, 6.75, 9.3, 0.55, 1.05)
+        material ChrBright
+    }
+}
+// A door's leaf, `w` wide, its light coming to a point below, with two bars across it.
+primitive ChrLeaf(w) -> group {
+    return group {
+        difference {
+            object EsbBox(0, w, 0.05, 6.95, -0.08, 0.08)
+            extrusion {
+                path { move to 0.38, 2.0  line to w / 2, 1.05  line to w - 0.38, 2.0  line to w - 0.38, 6.45
+                       line to 0.38, 6.45  close }
+                min Y -1  max Y 1  rotate X -90
+            }
+            material ChrBright
+        }
+        object EsbBox(0.3, w - 0.3, 1.0, 6.5, -0.015, 0.015) { material ChrDark }
+        for y in list(3.05, 3.4) { object EsbBox(0.2, w - 0.2, y - 0.05, y + 0.05, -0.28, -0.20) {
+            material ChrBright } }
+    }
+}
+
+primitive ChrPortal(h, lit = 0) -> group {
+    // The lobby has no windows, so its lamps burn by day too, and show through the screen.
+    b = 0.17 + 0.5 * lit
+    return group {
+        // The frame: flat, then splayed in to the reveal.
+        object ChrPortalRing(h, 1.3, 2.5, -0.75, 0.1) { material ChrGranite }
+        loft {
+            section { path { move to -h - 1.3, 0  line to -h - 1.3, 23.1  line to -h + 1.05, 36.1
+                             line to h - 1.05, 36.1  line to h + 1.3, 23.1  line to h + 1.3, 0 } }
+            section { path { move to -h, 0  line to -h, 23.1  line to -h + 2.35, 34.8
+                             line to h - 2.35, 34.8  line to h, 23.1  line to h, 0 }  translate Z 1.6 }
+            straight  open
+            translate Z -0.75
+            material ChrGranite
+        }
+        object ChrPortalRing(h, 0, 0.95, 0.8, 8.4) { material ChrGranite }
+        for s in [0, 1] { extrusion {
+            path { move to h + 2.4, 17.5  line to h + 4.1, 17.5  line to h + 2.5, 22.4  line to h + 2.4, 22.4
+                close }
+            min Y -0.05  max Y 0.55  rotate X -90  scale [2 * s - 1, 1, 1]  material ChrGranite
+        } }
+        // The block over the lintel.
+        object EsbBox(-h + 0.1, h - 0.1, 37.4, 40.2, -1.1, 0.1) { material ChrGranite }
+        for i in [-4, 4] { for j in [0, 1] {
+            object EsbBox(i * (h - 0.6) / 4.6 - 0.62 + 0.68 * j, i * (h - 0.6) / 4.6 - 0.06 + 0.68 * j, 37.8,
+                39.7 + 0.25 * j, -1.35 - 0.12 * j, 0) { material ChrGranite }
+        } }
+        object EsbBox(-h, h, -0.3, 0.02, -0.2, 9) { material { pigment [0.32, 0.31, 0.30]  specular 0.1 } }
+        // The screen, its glass ground so that nobody sees through it.
+        group {
+            for s in [0, 1] { group { object ChrScreenHalf()  object ChrBandHalf()  scale [2 * s - 1, 1, 1] } }
+            extrusion {
+                path { move to -8, 7.2  line to 8, 7.2  line to 8, 23.1  line to 5.8, 34.6  line to -5.8, 34.6
+                       line to -8, 23.1  close }
+                min Y -0.1  max Y 0  rotate X -90
+                material { pigment [0.20, 0.215, 0.21]  specular 0  fresnel reflective 0.06
+                    emission [b, 0.78 * b, 0.50 * b] }
+            }
+            // The doors: one leaf between two that turn.
+            object ChrLeaf(2.9) { translate X -1.45 }
+            for s in [0, 1] { group {
+                for i in [0, 2] { object EsbBox(1.5 + 0.38 * i, 1.82 + 0.38 * i, 0, 7, -0.15 * i - 0.1, 0.2) }
+                object EsbBox(2.6, 3.3, 1.7, 7, -0.5, 0.3)
+                object EsbBox(2.6, 3.3, 0, 1.7, -0.52, 0.3) { material ChrGranite }
+                for a in [0, 3] { object ChrLeaf(3.2) { rotate Y 28 + 90 * a  translate [5.6, 0, 3.6] } }
+                material ChrBright
+                scale [2 * s - 1, 1, 1]
+            } }
+            object EsbBox(-8, 8, 0, 7.2, 7.6, 7.8) { material { pigment [0.10, 0.045, 0.03]  specular 0
+                emission 0.6 * b } }
+            scale [h / 8.5, 1, 1]
+            translate Z 8
+        }
+    }
+}
+
+// -- Its lower floors --------------------------------------------------------------------------------------------
+//
+// Paired windows, `n` bays of them from `u0` to `u1`, floors `f0` to `f1`.
+primitive ChrOffices(u0, u1, n, f0, f1, k, lit) -> group {
+    bay = (u1 - u0) / n
+    return group {
+        for f in [f0, f1] { for i in [0, n) { for s in [0, 1] {
+            object ChrPane(u0 + bay * (i + 0.5) + 3.7 * (2 * s - 1), ChrFloor(f) + 2.3, 5.5, 6.6,
+                k + 100 * f + 2 * i + s,
+                lit)
+        } } }
+        object EsbBox(u0, u1, ChrFloor(f1 + 1) - 0.9, ChrFloor(f1 + 1) + 0.5, -0.25, 0) { material ChrWhite }
+    }
+}
+
+// Floors 17 to 23: windows one by one, the 19th to the 22nd run together into tall strips.
+ChrCast = material { pigment [0.33, 0.335, 0.34]  metallic 0.5  specular 0.3  shininess 30 }
+primitive ChrTall(u0, u1, n, k, lit) -> group {
+    bay = (u1 - u0) / n
+    return group {
+        for i in [0, n) {
+            u = u0 + bay * (i + 0.5)
+            for f in [17, 23] { object ChrPane(u, ChrFloor(f) + 2.4, 4.7, 6.4, k + 100 * f + i, lit) }
+            for f in [20, 22] { group {
+                object EsbBox(u - 2.35, u + 2.35, -2.1, 2.4, -0.05, 0)
+                for j in [-1, 1] { object EsbBox(u + 1.3 * j - 0.3, u + 1.3 * j + 0.3, -1.7 + 0.5 * abs(j),
+                    2.0 - 0.5 * abs(j), -0.16, 0) }
+                translate Y ChrFloor(f)
+                material ChrCast
+            } }
+        }
+        object EsbBox(u0, u1, 261.4, 262.9, -0.4, 0) { material ChrWhite }
+    }
+}
+
+// Floors 24 and 25, banded in black, and the 26th with its chevrons under the coping.
+primitive ChrZigzag(u0, u1, n, k, lit) -> group {
+    bay = (u1 - u0) / n
+    head = ChrFloor(26) + 8.8
+    top = 297.7
+    return group {
+        for f in [24, 25] { group {
+            object EsbBox(u0, u1, 2.0, 9.2, -0.05, 0) { material ChrBlack }
+            for i in [0, n] { object EsbBox(max(u0, u0 + bay * i - 2.15), min(u1, u0 + bay * i + 2.15), 3.3, 7.9,
+                -0.09, 0) { material ChrWhite } }
+            translate Y ChrFloor(f)
+        } }
+        object EsbBox(u0, u1, head, top - 0.4, -0.04, 0) { material ChrGray }
+        object EsbBox(u0, u1, head + 1.5, head + 3.3, -0.06, 0) { material ChrBlack }
+        object EsbBox(u0, u1, top - 0.4, top, -0.3, 0) { material ChrSteel }
+        for i in [0, n) { for f in [24, 26] {
+            object ChrPane(u0 + bay * (i + 0.5), ChrFloor(f) + 2.4, 4.6, 6.4, k + 100 * f + i, lit)
+        } }
+        for i in [1, n) {
+            group {
+                extrusion {
+                    path { move to 0, top + 0.7  line to 2.2, head - 0.4  line to 2.2, head - 6.4
+                           line to -2.2, head - 6.4  line to -2.2, head - 0.4  close }
+                    min Y 0  max Y 0.10  rotate X -90  material ChrWhite
+                }
+                for j in [0, 1] {
+                    y = head + 3.0 - 3.6 * j
+                    extrusion {
+                        path { move to 0, y  line to 2.2, y - 5.0  line to 2.2, y - 6.4  line to 0, y - 1.4
+                               line to -2.2, y - 6.4  line to -2.2, y - 5.0  close }
+                        min Y 0  max Y 0.13  rotate X -90  material ChrGray
+                    }
+                }
+                translate X u0 + bay * i
+            }
+        }
+    }
+}
+
+// The front on 42nd or 43rd Street of floors 27 to 30, between its two caps.
+primitive ChrShoulder(k, lit) -> group {
+    return group {
+        for f in [27, 29] { group {
+            object EsbBox(-41.8, 41.8, 2.0, 9.2, -0.05, 0) { material ChrBlack }
+            for i in [-2, 3] { object EsbBox(max(-41.8, 17.5 * i - 11.2), min(41.8, 17.5 * i - 6.3), 3.3, 7.9,
+                -0.09, 0) {
+                material ChrWhite } }
+            for i in [-2, 2] { for s in [0, 1] {
+                object ChrPane(17.5 * i + 3.4 * (2 * s - 1), 2.4, 4.6, 6.4, k + 100 * f + 2 * i + s, lit) } }
+            translate Y ChrFloor(f)
+        } }
+        group {
+            object EsbBox(-42, 42, 0.4, 8.6, -0.03, 0) { material ChrGray }
+            object EsbBox(-42, 42, 0.9, 1.5, -0.05, 0) { material ChrWhite }
+            object ChrCars(-38.7, 7)
+            translate Y ChrFloor(30)
+        }
+    }
+}
+// Its side on Lexington Avenue, one end: `u` runs out from 28.6 to the corner at 62.2.
+primitive ChrShoulderEnd(k, lit) -> group {
+    return group {
+        for f in [27, 29] { group {
+            object EsbBox(28.6, 59.5, 2.0, 9.2, -0.05, 0) { material ChrBlack }
+            object EsbBox(47.2, 53.6, 3.3, 7.9, -0.09, 0) { material ChrWhite }
+            object EsbBox(58.4, 59.6, 3.3, 7.9, -0.09, 0) { material ChrWhite }
+            for i in [0, 2] { object ChrPane(30.95 + 6.95 * i, 2.4, 4.45, 6.4, k + 100 * f + i, lit) }
+            object ChrPane(56, 2.4, 4.45, 6.4, k + 100 * f + 9, lit)
+            translate Y ChrFloor(f)
+        } }
+        group {
+            object EsbBox(28.6, 59.7, 0.4, 8.6, -0.03, 0) { material ChrGray }
+            object EsbBox(28.6, 59.7, 0.9, 1.5, -0.05, 0) { material ChrWhite }
+            object ChrCars(32.6, 3)
+            translate Y ChrFloor(30)
+        }
+    }
+}
+// The bottom of a light court: the tower's own strips and bands coming down to its roof.
+primitive ChrCourt(f1, k, lit) -> group {
+    return group {
+        for i in [-1, 1] { object ChrStrip(17.85 * i, 5, f1, k + 3 * i, lit) }
+        for s in [0, 1] { object ChrBands(28.6, 40.9, 0.1, 30.95, 6.95, 2, 5, min(f1, 26), k + 50 + 20 * s, lit) {
+            scale [2 * s - 1, 1, 1] } }
+    }
+}
+
+primitive ChrLowerStone() -> group {
+    return group {
+        // The street's floors, whole to the lot's lines; the wings; and what stands on them.
+        difference {
+            extrusion { path { move to -100.6, -99.7  line to 65.4, -99.7  line to 73.6, -41  line to 93.9, 40.7
+                               line to 102.6, 72.4  line to 102.6, 99.5  line to -100.6, 99.5  close }
+                        min Y -3  max Y 57.9 }
+            object ChrPortalHole(8.5) { translate [-0.1, 0, -100.6]  rotate Y 90 }
+            object ChrPortalHole(7.1) { translate [-17.6, 0, -99.7] }
+            object ChrPortalHole(7.1) { translate [17.24, 0, -99.5]  rotate Y 180 }
+        }
+        extrusion { path { move to -100.6, -99.7  line to 65.4, -99.7  line to 73.6, -41  line to -100.6, -41
+            close }
+                    min Y 50  max Y 186.8 }
+        extrusion { path { move to -100.6, 40.9  line to 93.9, 40.9  line to 102.6, 72.4  line to 102.6, 99.5
+                           line to -100.6, 99.5  close }
+                    min Y 50  max Y 186.8 }
+        object EsbBox(-44.5, 56.7, 50, 275.1, -42, 42)
+        extrusion { path { move to -81.5, -79.8  line to 68.1, -79.8  line to 73.6, -41  line to -81.5, -41
+            close }
+                    min Y 180  max Y 262.9 }
+        object EsbBox(-81.5, 83.4, 180, 262.9, 40.9, 80.4)
+        extrusion { path { move to -73.5, -70.8  line to 69.4, -70.8  line to 73.6, -41  line to -73.5, -41
+            close }
+                    min Y 250  max Y 297.7 }
+        object EsbBox(-73.5, 73.7, 250, 297.7, 40.9, 71.6)
+        object EsbBox(-44.5, 49.8, 250, 297.7, -42, 42)
+        object EsbBox(-44.5, 44.5, 290, 336.6, -62.2, 62.2)
+        material ChrWhite
+    }
+}
+
+// `done` 0 leaves off the steel at its corners.
+primitive ChrLower(lit = 0, done = 1) -> group {
+    return group {
+        object ChrLowerStone()
+        object ChrPortal(8.5, lit) { translate [-0.1, 0, -100.6]  rotate Y 90 }
+        object ChrPortal(7.1, lit) { translate [-17.6, 0, -99.7] }
+        object ChrPortal(7.1, lit) { translate [17.24, 0, -99.5]  rotate Y 180 }
+        // 42nd Street, and 43rd.
+        group {
+            group { object ChrStreet(-100.6, 65.4, 9, 4)  object ChrOffices(-100.6, 65.4, 9, 4, 16, 50000, lit)
+                    translate Z -99.7 }
+            object ChrTall(-81.5, 68.1, 17, 52000, lit) { translate Z -79.8 }
+            object ChrZigzag(-73.5, 69.4, 16, 54000, lit) { translate Z -70.8 }
+            object ChrShoulder(56000, lit) { translate Z -62.2 }
+        }
+        group {
+            group { object ChrStreet(-102.6, 100.6, 11, 6)  object ChrOffices(-102.6, 100.6, 11, 4, 16, 60000, lit)
+                    translate Z -99.5 }
+            object ChrTall(-83.4, 81.5, 19, 62000, lit) { translate Z -80.4 }
+            object ChrZigzag(-73.7, 73.5, 16, 64000, lit) { translate Z -71.6 }
+            object ChrShoulder(66000, lit) { translate Z -62.2 }
+            rotate Y 180
+        }
+        // Lexington Avenue: two wings and the court between them.
+        group {
+            for s in [0, 1] {
+                a = s == 0 ? -99.5 : 40.9
+                b = s == 0 ? -40.9 : 99.7
+                object ChrOffices(a, b, 3, 4, 16, 70000 + 3000 * s, lit) { translate Z -100.6 }
+                object ChrTall(s == 0 ? -80.4 : 40.9, s == 0 ? -40.9 : 79.8, 4, 71000 + 3000 * s, lit) {
+                    translate Z -81.5 }
+                object ChrZigzag(s == 0 ? -71.6 : 40.9, s == 0 ? -40.9 : 70.8, 3, 72000 + 3000 * s, lit) {
+                    translate Z -73.5 }
+                object ChrShoulderEnd(76000 + 500 * s, lit) { scale [2 * s - 1, 1, 1]  translate Z -44.5 }
+            }
+            object ChrStreet(-99.5, 99.7, 11, 5) { translate Z -100.6 }
+            object ChrOffices(-40.9, 40.9, 5, 4, 4, 77000, lit) { translate Z -100.6 }
+            object ChrCourt(30, 78000, lit) { translate Z -44.5 }
+            rotate Y 90
+        }
+        // The east: the wings follow the slant of the lot.
+        object ChrOffices(0, 59.2, 3, 5, 16, 80000, lit) { rotate Y -82.05  translate [65.4, 0, -99.7] }
+        object ChrOffices(0, 32.8, 2, 5, 16, 81000, lit) { rotate Y -74.65  translate [93.9, 0, 40.7] }
+        object ChrOffices(72.4, 99.5, 1, 5, 16, 82000, lit) { translate Z -102.6  rotate Y -90 }
+        object ChrTall(0, 39.2, 4, 83000, lit) { rotate Y -82.05  translate [68.1, 0, -79.8] }
+        object ChrTall(40.9, 80.4, 4, 84000, lit) { translate Z -83.4  rotate Y -90 }
+        object ChrZigzag(0, 30, 3, 85000, lit) { rotate Y -82.05  translate [69.4, 0, -70.8] }
+        object ChrZigzag(40.9, 71.6, 3, 86000, lit) { translate Z -73.7  rotate Y -90 }
+        group {
+            object ChrCourt(23, 87000, lit) { translate Z -56.7 }
+            for i in [-1, 1] { object ChrStrip(17.85 * i, 27, 30, 88000 + i, lit) { translate Z -44.5 } }
+            for s in [0, 1] { object ChrShoulderEnd(88500 + 500 * s, lit) { scale [2 * s - 1, 1, 1]
+                translate Z -44.5 } }
+            rotate Y -90
+        }
+        // The sides of the courts.
+        for s in [0, 1] { group {
+            object ChrOffices(-100.6, -44.5, 3, 5, 16, 90000 + 3000 * s, lit)
+            object ChrOffices(-81.5, -44.5, 2, 17, 22, 91000 + 3000 * s, lit)
+            object ChrOffices(56.7, 73.6, 1, 5, 22, 92000 + 3000 * s, lit)
+            translate Z 40.9
+            scale [1, 1, 2 * s - 1]
+        } }
+        // The pineapples at the four corners of the 24th, on the steel coping round it.
+        if (done > 0) {
+            object ChryslerPineapple() { rotate Y 22.5  translate [-79.8, 263.9, -78.1] }
+            object ChryslerPineapple() { rotate Y 22.5  translate [-79.8, 263.9, 78.7] }
+            object ChryslerPineapple() { rotate Y 22.5  translate [66.3, 263.9, -78.1] }
+            object ChryslerPineapple() { rotate Y 22.5  translate [81.7, 263.9, 78.7] }
+            tube { discontinuous  radius 1.05 at [-80.7, 262.9, -41]  radius 1.05 at [-80.7, 262.9, -79]
+                radius 1.05 at [67.4, 262.9, -79]  radius 1.05 at [72.7, 262.9, -41]  material ChrSteel }
+            tube { discontinuous  radius 1.05 at [-80.7, 262.9, 40.9]  radius 1.05 at [-80.7, 262.9, 79.6]
+                radius 1.05 at [82.6, 262.9, 79.6]  radius 1.05 at [82.6, 262.9, 40.9]  material ChrSteel }
+        }
+        // The caps at the four corners of the 31st floor, and the steel coping between them.
+        for a in [0, 1] { for s in [0, 1] { if (done > 0) {
+            object ChrCorner() { rotate Y 45 * (2 * s - 1)  translate [44.5, 0, -62.2 * (2 * s - 1)]
+                rotate Y 180 * a }
+        } } }
+        for s in [0, 1] {
+            z = 61.0 * (2 * s - 1)
+            object EsbBox(-44.5, 44.5, 336.5, 338.7, z - 1.2, z + 1.2) { material ChrSteel }
+            for t in [0, 1] {
+                x = 43.3 * (2 * t - 1)
+                object EsbBox(x - 1.2, x + 1.2, 336.5, 338.7, min(53.5 * (2 * s - 1), z), max(53.5 * (2 * s - 1),
+                    z)) {
+                    material ChrSteel }
+            }
+        }
+    }
+}
+
+// The Chrysler Building: `lit` is the share of its windows with someone in, and `glow` how brightly the triangles
+// of its crown are lit, in `tone`, as they have been only since 1981.  Lexington Avenue is along -X, 42nd Street
+// along -Z, and y = 0 is the avenue's sidewalk; meters, the tower's middle over the origin. `ChryslerPlace` is
+// where that lies in the city.
+ChryslerPlace = vector [592.05, -2.7432, 732.35]
+primitive ChryslerBuilding(lit = 0, glow = 0, tone = [1, 0.96, 0.90]) -> group {
+    return group {
+        object ChrCrown(glow, tone)
+        object ChrTower(lit)
+        object ChrEagles()
+        object ChrLower(lit)
+        scale 0.3048
+    }
+}
+
+// What the crown's lit triangles throw on the steel about them after dark, `share` as strong: a lamp before each,
+// placed as the building is.
+primitive ChryslerLights(tone = [1, 0.96, 0.90], share = 1) -> group {
+    return group {
+        for a in [0, 3] { group {
+            for k in [1, 7] {
+                many = item(list(0, 2, 2, 2, 2, 1, 1, 0), k)
+                c = ChrSpring(k - 1)
+                for j in [-many, many] { if (k > 1 || j != 0) {
+                    t = k == 1 ? 27 * (abs(j) - 0.5) * (j < 0 ? -1 : 1) : item(list(0, 41, 24, 22.5, 19, 21, 21,
+                        90), k) * j
+                    r = 0.62 * ChrReach(k - 1, t, c) + 0.38 * ChrReach(k, t, c)
+                    point light { location [r * sin(t°), c + r * cos(t°), -ChrOut(k) - 2.6]  color tone
+                        brightness 0.5 * share  fade distance item(list(0, 4.5, 4.5, 4.5, 3.8, 3, 2.4, 1.8), k) }
+                } }
+            }
+            rotate Y 90 * a
+        } }
+        scale 0.3048
+    }
+}
+
+// -- Its lobby ---------------------------------------------------------------------------------------------------
+//
+// Three-cornered, its point at the Lexington Avenue doors: red Moroccan marble, a floor of yellow Siena
+// travertine, Mexican onyx lit from hidden lamps, steel, and Edward Trumbull's ceiling.  Laid out from the
+// first-floor plan (American Architect, September 1930) and drawn from the plates of The Architectural Forum,
+// October 1930.  The ceiling is a sketch of his, not a copy.  In feet, where it stands in the building.
+//
+// The marble's slabs are opened like a book about every other seam, so each vein has its twin, and each pair is
+// another cut of the block.
+function ChrMatch(x) -> number { return abs(mod(x + 1407, 14) - 7) }
+function ChrCut(x) -> number { return 7.3 * floor((x + 1407) / 14) }
+function ChrSaw(t) -> number { return 4 * abs(mod(t, 1) - 0.5) - 1 }
+function ChrStrata(m, y, k) -> number {
+    return m + 2.6 * noise(k, 0.5, 4) + 0.17 * ChrSaw(y / 3.4 + k) + 0.12 * ChrSaw(y / 1.27 + 0.3 + 2 * k) +
+        1.5 * noise(0.42 * m, 0.17 * y + k, 2) + 0.42 * noise(1.9 * m, 1.1 * y + k, 0) +
+        0.12 * noise(11 * m, 7 * y, 3 + k) }
+// Its flecks, short and slanting.
+function ChrFlecks(m, y, k) -> number {
+    return clamp(6 * noise(13 * (0.45 * m + 0.89 * y), 3.4 * (0.89 * m - 0.45 * y) + k, 5) - 3.7, 0, 1) *
+        clamp(3.4 * noise(0.6 * m, 0.35 * y + k, 9) - 1.1, 0, 1) }
+// The stone, then its flecks, then its veins, each picked over what lies under it.
+ChrRougeGround = pigment linear X gradient {
+    warp { X { 0.5 + 0.49 * sin(4.1 * ChrStrata(ChrMatch(x), y, ChrCut(x)) + 3.0 * noise(5 * ChrMatch(x),
+        3 * y, 8)) } Y { 0 } Z { 0 } }
+    [0, [0.090, 0.012, 0.009], 0.5, [0.135, 0.022, 0.014], 0.85, [0.18, 0.036, 0.021],
+     1, [0.225, 0.054, 0.032]]
+}
+ChrRougeFlecked = pigment linear X gradient {
+    warp { X { 0.07 + 0.9 * ChrFlecks(ChrMatch(x), y, ChrCut(x)) } Y { 0 } Z { 0 } }
+    [0, ChrRougeGround, 0.1, ChrRougeGround, 1, [0.47, 0.26, 0.18]]
+}
+ChrRouge = material {
+    pigment linear X gradient {
+        warp { X { 0.07 + 0.9 * max(clamp(1.25 - abs(ChrStrata(ChrMatch(x), y, ChrCut(x)) - 5.1) * 7, 0, 1) *
+            (0.55 + 0.45 * clamp(abs(ChrStrata(ChrMatch(x), y, ChrCut(x)) - 5.07) * 40, 0, 1)),
+            0.42 * clamp(1 - abs(ChrStrata(ChrMatch(x), y, ChrCut(x)) - 1.2) * 11, 0, 1)) } Y { 0 } Z { 0 } }
+        [0, ChrRougeFlecked, 0.25, ChrRougeFlecked, 0.55, [0.55, 0.36, 0.25], 1, [0.73, 0.57, 0.43]]
+    }
+    specular 0  fresnel reflective 0.05
+}
+ChrIronDark = material { pigment [0.05, 0.045, 0.04]  specular 0.3  shininess 30 }
+// Onyx in honey bands, and gray.
+primitive ChrOnyx(glow, a = [1, 0.50, 0.15], b = [1, 0.70, 0.33]) -> material {
+    return material {
+        pigment linear X gradient {
+            warp { X { 0.5 + 0.49 * sin(3 * x + 1.3 * y + 9 * noise(0.9 * x, 0.35 * y, 1)) } Y { 0 } Z { 0 } }
+            [0, a, 1, b]
+        }
+        diffuse glow > 0 ? 0.02 : 0.7  ambient glow > 0 ? 0 : 0.1  specular 0  fresnel reflective 0.04
+            emission glow
+    }
+}
+ChrOnyxGray = material ChrOnyx(0, [0.34, 0.27, 0.19], [0.58, 0.50, 0.38])
+ChrLeafSteel = material { metal [0.62, 0.60, 0.57]  roughness 0.24 }
+// The floor's slabs, laid on the slant to the point of the room: which one, and how far from its nearest joint.
+function ChrSlabRow(x, z) -> number { return floor((x + abs(z)) / 3.4) }
+function ChrSlabAlong(x, z) -> number { return (x - abs(z)) / 4.2 + 0.5 * mod(ChrSlabRow(x, z), 2) }
+function ChrSlabJoint(x, z) -> number {
+    return min(3.4 * (0.5 - abs(mod((x + abs(z)) / 3.4, 1) - 0.5)), 4.2 * (0.5 - abs(mod(ChrSlabAlong(x, z),
+        1) - 0.5)))
+}
+ChrSienaSlabs = pigment linear X gradient {
+    warp { X { 0.05 + 0.9 * clamp(0.55 * noise(7.7 * ChrSlabRow(x, z) + 0.5, 3.1 * floor(ChrSlabAlong(x,
+        z)) + 0.5, 2) +
+        0.45 * noise(1.1 * x + 5 * ChrSlabRow(x, z), 7 + 3 * noise(2.3 * x, 4, 2.3 * z), 1.1 * z), 0,
+            1) } Y { 0 } Z { 0 } }
+    [0, [0.41, 0.26, 0.11], 0.5, [0.53, 0.37, 0.18], 1, [0.62, 0.46, 0.25]]
+}
+ChrSiena = material {
+    pigment linear X gradient {
+        warp { X { 0.02 + 0.96 * clamp(1.2 - 34 * ChrSlabJoint(x, z), 0, 1) } Y { 0 } Z { 0 } }
+        [0, ChrSienaSlabs, 0.1, ChrSienaSlabs, 1, [0.33, 0.23, 0.11]]
+    }
+    specular 0  fresnel reflective 0.06  roughness 0.1
+}
+
+// Red marble from u0 to u1.
+primitive ChrWallOf(u0, u1, y0, y1) -> extrusion {
+    return extrusion {
+        path { move to u0, 0  line to u1, 0  line to u1, 0.8  line to u0, 0.8  close }
+        min Y y0  max Y y1
+        material ChrRouge
+    }
+}
+// One onyx trough `w` wide, its foot pointed, a lamp behind the dark bar up its middle.
+primitive ChrTrough(w, y0, y1, glow) -> group {
+    return group {
+        extrusion {
+            path { move to -w / 2, y0 + 0.45  line to 0, y0  line to w / 2, y0 + 0.45  line to w / 2, y1
+                   line to -w / 2, y1  close }
+            min Y 0  max Y 0.1  rotate X -90
+            material ChrOnyx(glow)
+        }
+        for s in [0, 1] { object EsbBox(w / 2 - 0.10, w / 2, y0 + 0.5, y1, -0.42, 0) { scale [2 * s - 1, 1, 1]
+            material ChrOnyx(0.6 * glow) } }
+        cylinder { min Y y0 + 0.7  max Y y1  scale [0.13, 1, 0.13]  translate Z -0.42  material ChrIronDark }
+    }
+}
+
+primitive ChrWord(t, x, y, h) -> text {
+    return text { text t  font 'Arimo' bold  layout { horizontal position center }
+                  scale [h, 0.06, h]  rotate X -90  translate [x, y, 0] }
+}
+
+// A steel door in its frame, `w` wide and `h` high, a pentagon drawn on it, blocks along its head.
+primitive ChrSteelDoor(w, h) -> group {
+    n = floor(w / 0.85)
+    return group {
+        object EsbBox(-w / 2, w / 2, 0, h, -0.10, 0)
+        for s in [0, 1] {
+            object EsbBox(w / 2, w / 2 + 0.32, 0, h, -0.32, 0) { scale [2 * s - 1, 1, 1] }
+            object EsbBox(w / 2 - 0.52, w / 2 - 0.46, 2.2, h - 0.6, -0.14, 0) { scale [2 * s - 1, 1, 1] }
+            object ChrBar(0, 1.0, (w / 2 - 0.49) * (2 * s - 1), 2.2, 0.06, 0.14)
+        }
+        object EsbBox(-w / 2 + 0.5, w / 2 - 0.5, h - 0.7, h - 0.62, -0.14, 0)
+        object EsbBox(-w / 2 - 0.4, w / 2 + 0.4, h, h + 0.22, -0.5, 0)
+        for i in [0, n] { object EsbBox(-w / 2 - 0.1 + (w + 0.2) * i / n - 0.17, -w / 2 - 0.1 + (w + 0.2) * i / n +
+            0.17, h + 0.22, h + 0.5, -0.42, 0) }
+        material ChrLeafSteel
+    }
+}
+
+// The desk opposite the doors, under its clock.
+primitive ChrInformation(hour = '12', minute = '05', glow = 1) -> group {
+    return group {
+        difference {
+            cylinder { min Y 0  max Y 3.75  scale [2.4, 1, 2.0] }
+            object EsbBox(-3, 3, -1, 5, 0, 3)
+            material ChrRouge
+        }
+        difference {
+            cylinder { min Y 3.75  max Y 3.95  scale [2.6, 1, 2.2] }
+            object EsbBox(-3, 3, 3, 5, 0, 3)
+            material ChrIronDark
+        }
+        for i in [-8, 8] { cylinder { min Y 3.95  max Y 11.1  scale [0.11, 1, 0.11]
+            translate [0.21 * i, 0, -0.55 + 0.4 * (i / 8)²]  material ChrLeafSteel } }
+        object EsbBox(-0.5, 0.5, 3.95, 9.9, -0.60, 0) { material ChrIronDark }
+        for i in [0, 4] { object EsbBox(-0.62 - 0.24 * i, 0.62 + 0.24 * i, 9.9 + 0.24 * i, 10.08 + 0.24 * i,
+            -0.7 - 0.13 * i, 0) { material ChrLeafSteel } }
+        object EsbBox(-1.75, 1.75, 11.1, 13.0, -1.35, 0) { material ChrLeafSteel }
+        object EsbBox(-1.35, 1.35, 11.55, 12.65, -1.38, 0) { material ChrIronDark }
+        for s in [0, 1] {
+            object EsbBox(1.2 * s - 1.08, 1.2 * s - 0.12, 11.78, 12.42, -1.40, 0) {
+                material { pigment [0.01, 0.01, 0.01]  specular 0.2 } }
+            object ChrWord(s == 0 ? hour : minute, 1.2 * s - 0.6, 11.90, 0.55) { translate Z -1.41
+                material { pigment [1, 0.92, 0.78]  emission 1.2 * glow } }
+        }
+        // TIME, zigzags at its shoulders, and the onyx.
+        extrusion {
+            path { move to -1.6, 13.0  line to 1.6, 13.0  line to 1.15, 13.8  line to -1.15, 13.8  close }
+            min Y 0  max Y 1.2  rotate X -90  material ChrOnyx(0.7 * glow)
+        }
+        object ChrWord('TIME', 0, 13.17, 0.62) { translate Z -1.21  material ChrIronDark }
+        extrusion {
+            path { move to -1.6, 13.0  line to 1.6, 13.0  line to 1.6, 17.3  line to 1.15, 18.6  line to -1.15,
+                18.6
+                   line to -1.6, 17.3  close }
+            min Y 0  max Y 0.9  rotate X -90  material ChrOnyx(1.3 * glow)
+        }
+        for s in [0, 1] { group {
+            for j in [0, 1] {
+                object ChrBar(0, 14.75 - 0.28 * j, (0.95 - 0.2 * j) * (2 * s - 1), 13.95, 0.10, 0.98)
+                object ChrBar(1.6 * (2 * s - 1), 14.3 - 0.3 * j, 1.2 * (2 * s - 1), 13.85, 0.08, 0.98)
+            }
+            object EsbBox(0.82, 0.96, 14.7, 16.6, -1.0, 0) { scale [2 * s - 1, 1, 1] }
+            material ChrIronDark
+        } }
+        for s in [0, 1] { object ChrSteelDoor(3.0, 7.7) { translate X 4.3 * (2 * s - 1) } }
+    }
+}
+
+// An elevator's doors: a lotus in ash, walnut and steel, on veneers.  Facing -Z, its foot at the origin.
+ChrWalnut = material { pigment wood { [0, [0.085, 0.040, 0.018], 1, [0.16, 0.085, 0.040]]  scale [0.25, 3, 0.25] }
+                       specular 0  fresnel reflective 0.04 }
+ChrAsh = material { pigment wood { [0, [0.38, 0.25, 0.12], 1, [0.55, 0.39, 0.21]]  scale [0.2, 3, 0.2] }
+                    specular 0  fresnel reflective 0.04 }
+ChrPadauk = material { pigment wood { [0, [0.20, 0.060, 0.025], 1, [0.31, 0.115, 0.050]]  scale [0.22, 3, 0.22] }
+                       specular 0  fresnel reflective 0.04 }
+primitive ChrPetal(a, r0, r1, w0, w1) -> extrusion {
+    return extrusion {
+        path { move to -w0, r0  curve -0.9 * w0, r0 + 0.4 * (r1 - r0), -w1, r0 + 0.6 * (r1 - r0) to -w1, r1
+               curve -0.5 * w1, r1 - 0.12, 0.5 * w1, r1 - 0.12 to w1, r1
+               curve w1, r0 + 0.6 * (r1 - r0), 0.9 * w0, r0 + 0.4 * (r1 - r0) to w0, r0  close }
+        min Y 0  max Y 0.05  rotate X -90  rotate Z a
+    }
+}
+primitive ChrLiftDoor() -> group {
+    return group {
+        object EsbBox(-2.05, 2.05, 0, 7.9, -0.06, 0) { material ChrLeafSteel }
+        object EsbBox(-1.8, 1.8, 0.35, 7.6, -0.08, 0) { material ChrWalnut }
+        for s in [0, 1] { group {
+            for i in [0, 2] {
+                object ChrPetal(-24 - 15 * i, 0.3, 2.3 - 0.35 * i, 0.10, 0.34) {
+                    translate [0.35, 0.5 + 1.75 * i, -0.08]  material ChrAsh }
+                object ChrPetal(-10 - 22 * i, 0.2, 2.5, 0.08, 0.36) {
+                    translate [0.25, 0.4 + 1.5 * i, -0.085]  material ChrPadauk }
+            }
+            for i in [0, 3] { object ChrPetal(-9 - 20 * i, 0.55, 2.35, 0.07, 0.26) {
+                translate [0, 4.95, -0.10]  material ChrAsh } }
+            scale [2 * s - 1, 1, 1]
+        } }
+        object EsbBox(-0.05, 0.05, 0.2, 7.7, -0.17, 0) { material ChrLeafSteel }
+        extrusion { path { move to -0.32, 4.1  line to 0.32, 4.1  line to 0.42, 5.5  line to -0.42, 5.5  close }
+                    min Y 0  max Y 0.14  rotate X -90  material ChrIronDark }
+        extrusion { path { move to -0.5, 8.3  line to 0.5, 8.3  line to 0, 9.2  close }
+                    min Y 0  max Y 0.2  rotate X -90  material ChrOnyx(1.2) }
+    }
+}
+
+// The way in to four elevators a side, `half` its half width and `deep`: onyx over it, and round it.
+primitive ChrLiftHall(half, deep, glow) -> group {
+    n = 6
+    w = 2 * half / n
+    return group {
+        for i in [0, n - 1] { object ChrTrough(w, 10.7 + 0.45 * (2.5 - abs(i - 2.5)), 21.3, 1.4 * glow) {
+            translate [-half + w * (i + 0.5), 0, 0.9] } }
+        // The wall behind them, lit by their backs: it shows under their pointed feet.
+        object EsbBox(-half, half, 10.3, 21.5, 1.3, 1.6) { material { pigment [0.55, 0.45, 0.33]  specular 0 } }
+        // The soffit, lit, and the dark steel grille in the ceiling before it.
+        object EsbBox(-half, half, 10.1, 10.6, 0, 1.2) { material ChrOnyx(0.9 * glow) }
+        object EsbBox(-half, half, 9.9, 10.1, -0.15, 1.3) { material ChrLeafSteel }
+        for i in [0, 11] { object EsbBox(-half, half, 21.36, 21.46, -0.35 * i - 0.2, -0.35 * i) {
+            material ChrIronDark } }
+        for s in [0, 1] { group {
+            object EsbBox(half - 0.7, half, 0, 9.9, -0.08, 1.4) { material ChrOnyxGray }
+            object ChrWallOf(-deep, 0, 0, 10) { rotate Y 90  scale [1, 1, 1]  translate [half, 0, 1.4]  }
+            for i in [0, 3] { object ChrLiftDoor() { rotate Y 90  translate [half - 0.05, 0, 4.4 + 6.4 * i] } }
+            scale [2 * s - 1, 1, 1]
+        } }
+        object ChrWallOf(-half, half, 0, 10) { translate Z deep }
+        object ChrTrough(1.6, 4.2, 9.2, 1.2 * glow) { translate Z deep }
+        object EsbBox(-half, half, 10, 10.3, 1.3, deep + 0.5) { material { pigment [0.55, 0.45, 0.33]
+            specular 0 } }
+        for i in [0, 2] { object EsbBox(-0.6, 0.6, 9.9, 10.02, 4 + 7.5 * i, 7.6 + 7.5 * i) { material
+            ChrOnyx(1.3 * glow) } }
+    }
+}
+
+// The wall of the Lexington Avenue doors, from inside.
+primitive ChrLexington(glow = 1) -> group {
+    return group {
+        object ChrWallOf(-9.95, -5.75, 0, 21.5)
+        object ChrWallOf(5.75, 9.95, 0, 21.5)
+        object ChrWallOf(-5.75, 5.75, 19.2, 21.5)
+        for s in [0, 1] { group {
+            object EsbBox(1.5, 2.8, 0, 21.5, -0.8, 0.8) { material ChrOnyxGray }
+            for i in [0, 3] {
+                object ChrTrough(1.2, 7.9, item(list(17, 14.5, 12, 9.8), i), 1.3 * glow) {
+                    translate X 3.42 + 1.22 * i }
+            }
+            object ChrWallOf(2.8, 7.8, 9, 21.5) { translate Z 0.12 }
+            object EsbBox(2.8, 7.8, 7.1, 7.9, -0.35, 0.3) { material ChrOnyx(0.7 * glow) }
+            object EsbBox(2.8, 7.8, 6.9, 7.1, -0.45, 0.3) { material ChrLeafSteel }
+            for a in [0, 3] { object ChrLeaf(2.2) { rotate Y 35 + 90 * a  translate [5.3, 0, 2.2] } }
+            for u in list(2.9, 7.7) { object EsbBox(u - 0.12, u + 0.12, 0, 6.9, -0.3, 0.3) {
+                material ChrLeafSteel } }
+            scale [2 * s - 1, 1, 1]
+        } }
+        object ChrLeaf(2.9) { translate X -1.45 }
+        object EsbBox(-1.5, 1.5, 7.1, 19.2, 0, 0.2) { material ChrOnyx(1.3 * glow) }
+        for i in [0, 3] { object EsbBox(-0.98 + 0.56 * i, -0.72 + 0.56 * i, 7.9, 19, -0.45, -0.2) { material
+            ChrIronDark } }
+        for i in [0, 4] { object ChrWord(item(list('L', 'E', 'X', 'AVE', ''), i), 0, item(list(10.6, 9.8, 9.0,
+            8.2, 0), i),
+            i < 3 ? 0.95 : 0.5) { translate Z -0.5  material ChrIronDark } }
+    }
+}
+
+// The ceiling: plates of paint laid one over another, `k` how many deep.
+primitive ChrPaint(c) -> material { return material { pigment c  specular 0.05  shininess 12 } }
+primitive ChrPlate(x0, x1, z0, z1, k) -> cube {
+    return cube { scale [(x1 - x0) / 2, 0.05 + 0.006 * k, (z1 - z0) / 2]
+                  translate [(x0 + x1) / 2, 21.55 - 0.006 * k, (z0 + z1) / 2] }
+}
+// A stripe of the ceiling from one place to another.
+primitive ChrStripe(ax, az, bx, bz, w, k) -> group {
+    return group {
+        object ChrPlate(0, sqrt((bx - ax)² + (bz - az)²), -w / 2, w / 2, k)
+        rotate Y -atan2(bz - az, bx - ax) * 57.29578  translate [ax, 0, az]
+    }
+}
+primitive ChrFlier(k) -> group {
+    return group {
+        object ChrPlate(-1.6, 1.3, -0.17, 0.17, k)
+        object ChrPlate(-0.1, 0.5, -2.1, 2.1, k)
+        object ChrPlate(-1.6, -1.25, -0.7, 0.7, k)
+    }
+}
+ChrPale = material ChrPaint([0.80, 0.66, 0.42])
+ChrUmber = material ChrPaint([0.17, 0.085, 0.035])
+ChrRust = material ChrPaint([0.44, 0.15, 0.055])
+ChrSlate = material ChrPaint([0.25, 0.30, 0.31])
+primitive ChrMural() -> group {
+    return group {
+        parallelogram { at [-84, 21.5, -100]  sides [76, 0, 0], [0, 0, 200]
+            material { pigment bozo { turbulence { octaves 5  amplitude 0.7 }
+                [0, [0.26, 0.12, 0.045], 0.35, [0.40, 0.22, 0.085], 0.55, [0.56, 0.36, 0.16], 0.7, [0.50, 0.42,
+                    0.28],
+                 1, [0.74, 0.62, 0.42]]  scale [7, 7, 4.5] }  specular 0.05 }
+        }
+        // The building, its needle toward the doors it stands over.
+        for s in [0, 1] { group {
+            object ChrPlate(-50.5, -46.5, 0, 6.2, 3) { material ChrPale }
+            object ChrPlate(-53, -50.5, 0, 4.6, 3) { material ChrPale }
+            object ChrPlate(-68, -53, 0, 2.9, 3) { material ChrPale }
+            for i in [0, 18] {
+                object ChrPlate(-53.7 - 0.78 * i, -53.35 - 0.78 * i, 1.9, 2.9, 4) { material ChrUmber }
+                for j in [0, 1] { object ChrPlate(-53.7 - 0.78 * i, -53.35 - 0.78 * i, 0.3 + 0.8 * j,
+                    0.75 + 0.8 * j, 4) {
+                    material ChrUmber } }
+            }
+            for i in [0, 5] { for j in [0, 5] { if (0.9 * j < 5.4 - 1.4 * floor(i / 4)) {
+                object ChrPlate(-47.4 - 0.95 * i,
+                -46.9 - 0.95 * i, 0.3 + 0.9 * j, 0.8 + 0.9 * j, 4) { material ChrUmber } } } }
+            for i in [0, 6] {
+                r = item(list(2.6, 2.3, 1.95, 1.6, 1.25, 0.9, 0.55), i)
+                cylinder { min Y 21.5 - 0.012 * (5 + i)  max Y 21.6  scale [1.35 * r, 1, r]
+                    translate X -67.6 - 1.05 * i
+                    material ChrPaint(mod(i, 2) == 0 ? [0.86, 0.78, 0.60] : [0.46, 0.34, 0.20]) }
+            }
+            scale [1, 1, 2 * s - 1]
+        } }
+        object ChrPlate(-82, -74, -0.10, 0.10, 12) { material ChrPale }
+        // Rays and bands about it.
+        for s in [0, 1] { group {
+            object ChrStripe(-47, 9.9, -61, 0, 0.55, 2) { material ChrUmber }
+            object ChrStripe(-47, 9.9, -61, 0, 0.25, 13) { material ChrPale }
+            for i in [0, 4] { object ChrStripe(-78, 0, -58 + 3.4 * i, 9.9, 0.12, 1) { material ChrPale } }
+            // The chain of links down either side of the triangle over the desk.
+            object ChrStripe(-41, 1.8, -11.4, 14, 1.3, 2) { material ChrUmber }
+            for i in [0, 20] { group {
+                object ChrPlate(0, 0.8, -0.5, 0.05 + 0.4 * mod(i, 2), 3)
+                rotate Y -22.4  translate [-40.8 + 1.4 * i, 0, 1.88 + 0.577 * i]
+                material ChrPaint(mod(i, 3) == 0 ? [0.44, 0.15, 0.055] : [0.80, 0.66, 0.42])
+            } }
+            // Fields, streets and water from the air.
+            for i in [0, 34] {
+                a = random(i, 41 + s)
+                b = random(i, 43 + s)
+                x = -40 + 28 * a
+                z = (0.15 + 0.7 * b) * (1.6 + 0.41 * (x + 41))
+                group { object ChrPlate(-0.9 - a, 0.9 + a, -0.5 - 0.6 * b, 0.5 + 0.6 * b, 1 + mod(i, 3) / 3)
+                    rotate Y 22 + 90 * mod(i, 2)  translate [x, 0, z]
+                    material ChrPaint(item(list([0.68, 0.52, 0.30], [0.36, 0.33, 0.24], [0.52, 0.25, 0.11],
+                        [0.25, 0.30, 0.31], [0.78, 0.66, 0.44]), mod(i, 5))) }
+            }
+            // Beyond them, girders, stacks and a flight of airplanes.
+            for i in [0, 7] { object ChrStripe(-38 + 3.2 * i, 9 + 3.2 * i, -33 + 3.0 * i, 17 + 3.0 * i, 0.30, 1) {
+                material ChrUmber } }
+            for i in [0, 6] { object ChrStripe(-24, 26 + 9 * i, -13, 31 + 9 * i, 0.5, 1) { material ChrPale } }
+            for i in [0, 4] { object ChrPlate(-25.5, -20 + 1.1 * i, 40 + 2.2 * i, 41.2 + 2.2 * i, 2) {
+                material ChrRust } }
+            for i in [0, 2] { object ChrFlier(3) { rotate Y 118 + 8 * i  translate [-31 + 5 * i, 0, 14 + 4 * i]
+                material ChrPale } }
+            // Teeth along the walls.
+            for i in [0, 40] { group {
+                extrusion { path { move to 0, 0  line to 1.0, 0  line to 0.5, 0.9  close }  min Y 21.44
+                    max Y 21.6 }
+                rotate Y 0  translate [i, 0, 0]
+                rotate Y 136.5  translate [-26.8, 0, 38.4]
+                material ChrPaint(mod(i, 2) == 0 ? [0.17, 0.085, 0.035] : [0.80, 0.66, 0.42])
+            } }
+            for i in [0, 25] { extrusion { path { move to 0, 0  line to 1.0, 0  line to 0.5, -0.9  close }
+                min Y 21.44  max Y 21.6  translate [-83 + i, 0, 9.9]
+                material ChrPaint(mod(i, 2) == 0 ? [0.17, 0.085, 0.035] : [0.80, 0.66, 0.42]) } }
+            scale [1, 1, 2 * s - 1]
+        } }
+        // The rose of the winds between the piers.
+        for i in [0, 2] { cylinder { min Y 21.5 - 0.012 * (14 + i)  max Y 21.6  scale [2.9 - 0.45 * i, 1,
+            2.9 - 0.45 * i]
+            translate X -44  material ChrPaint(i == 1 ? [0.44, 0.15, 0.055] : [0.80, 0.66, 0.42]) } }
+        for i in [0, 15] { extrusion {
+            path { move to 0, -0.28  line to mod(i, 2) == 0 ? 2.6 : 1.7, 0  line to 0, 0.28  close }
+            min Y 21.5 - 0.012 * (18 + mod(i, 2))  max Y 21.6  rotate Y 22.5 * i  translate X -44
+            material ChrPaint(mod(i, 2) == 0 ? [0.17, 0.085, 0.035] : [0.25, 0.30, 0.31]) } }
+    }
+}
+
+// An octagonal pier: four broad faces of red marble, and at its corners onyx let in above the 9-foot line.
+primitive ChrPier(glow = 1) -> group {
+    return group {
+        for a in [0, 3] { group {
+            object ChrWallOf(-0.80, 0.80, 0, 21.5) { translate Z -1.925  rotate Y 45 }
+            object ChrWallOf(-0.80, 0.80, 0, 9.25) { translate Z -1.925 }
+            object EsbBox(-0.80, 0.80, 9.25, 21.5, -1.45, 0) { material ChrOnyx(1.5 * glow) }
+            cylinder { min Y 9.9  max Y 21.4  scale [0.19, 1, 0.19]  translate Z -1.85  material ChrIronDark }
+            rotate Y 90 * a
+        } }
+    }
+}
+
+// The whole of it, in meters, its floor at the sidewalk's height: `glow` is how bright its onyx is, which is all
+// its light, so it wants a scene with bounced light.  `hour` and `minute` are what the clock says.
+primitive ChryslerLobby(glow = 1, hour = '12', minute = '05') -> group {
+    return group {
+        parallelogram { at [-84, 0, -100]  sides [116, 0, 0], [0, 0, 200]  material ChrSiena }
+        object ChrMural()
+        for s in [0, 1] {
+            object ChrPier(glow) { translate [-43, 0, 8.9 * (2 * s - 1)] }
+        }
+        // The wall of the elevators.
+        group {
+            object ChrWallOf(-13.8, 13.8, 0, 21.5)
+            object ChrInformation(hour, minute, glow)
+            for s in [0, 1] {
+                object ChrWallOf(s == 0 ? -41.3 : 25.6, s == 0 ? -25.6 : 41.3, 0, 21.5)
+                object ChrWallOf(s == 0 ? -100 : 51.5, s == 0 ? -51.5 : 100, 0, 21.5)
+                object ChrLiftHall(5.9, 26, glow) { translate X 19.7 * (2 * s - 1) }
+                object ChrLiftHall(5.1, 36, glow) { translate X 46.4 * (2 * s - 1) }
+            }
+            rotate Y 90  translate X -11.4
+        }
+        // The slanting walls, the walls beyond them, and the hall in from Lexington Avenue.
+        for s in [0, 1] { group {
+            object ChrWallOf(0, 41.8, 0, 21.5) { rotate Y -43.5  translate [-56.9, 0, 9.95] }
+            object ChrWallOf(38.7, 100, 0, 21.5) { rotate Y -90  translate X -26.6 }
+            object ChrWallOf(-83.1, -56.9, 0, 21.5) { translate Z 9.95 }
+            for i in [0, 2] {
+                if (i != 1) { object ChrSteelDoor(3.2, 7.7) { translate [-77 + 7 * i, 0, 9.95] } }
+                else {
+                    object EsbBox(-73.6, -66.4, 2.2, 7.7, 9.85, 10) { material { pigment [1, 0.86, 0.66]
+                        emission 0.5 * glow } }
+                    object EsbBox(-73.9, -66.1, 7.7, 8.0, 9.5, 10) { material ChrLeafSteel }
+                }
+            }
+            object EsbBox(-27, -11, 0, 21.5, 84, 85) { material ChrOnyx(0.5 * glow) }
+            scale [1, 1, 2 * s - 1]
+        } }
+        object ChrLexington(glow) { rotate Y -90  translate X -83.1 }
+        translate Z -0.6
+        scale 0.3048
+    }
+}
+// The light its onyx throws into the room, from beside each of its hidden lamps, `share` as bright as it was.
+primitive ChryslerLobbyLights(share = 1) -> group {
+    return group {
+        for s in [0, 1] {
+            for h in [0, 1] { for j in [0, 1] {
+                z = (h == 0 ? 19.7 : 46.4) + 5.2 * j - 2.6
+                point light { location [-13.6, 14.5, z * (2 * s - 1)]  color [1, 0.74, 0.44]
+                    brightness 0.42 * share  fade distance 9 }
+                spot light { location [-12.2, 9.8, z * (2 * s - 1)]  point at [-17, 0, z * (2 * s - 1)]  radius 40
+                    falloff 75  color [1, 0.76, 0.48]  brightness 0.30 * share  fade distance 8 }
+            } }
+            for a in [0, 1] {
+                point light { location [-43 + 3.4 * (2 * a - 1), 15.5, 8.9 * (2 * s - 1)]  color [1, 0.74, 0.44]
+                    brightness 0.34 * share  fade distance 8 }
+            }
+            point light { location [-79.5, 13, 4.2 * (2 * s - 1)]  color [1, 0.76, 0.48]  brightness 0.45 * share
+                fade distance 9 }
+        }
+        point light { location [-14.4, 15.6, 0]  color [1, 0.76, 0.48]  brightness 0.30 * share  fade distance 8 }
+        translate Z -0.6
+        scale 0.3048
+    }
+}
+
+// -- The 71st floor ----------------------------------------------------------------------------------------------
+//
+// The observatory that was open from 1930 to 1945: a gallery round the elevators, eight-sided, its piers leaning
+// in as they climb, painted with gold rays and stars.  Its plan is the architect's (American Architect, September
+// 1930); everything else is from one photograph of 1930, so its colors, but for the gold, are a guess.  In feet,
+// its floor at y = 0 and its middle over the origin; along each side the outer wall is 28.5 out and the core 9.5.
+ChrNight = [0.012, 0.028, 0.095]
+// The paint, `lying` 1 on what is drawn lying down, whose height is its own Z.
+primitive ChrHeavens(lying) -> material {
+    return material {
+        pigment layer {
+            linear X gradient {
+                warp { X { 0.07 + 0.9 * clamp((noise(4.2 * x, 4.2 * y, 4.2 * z) - 0.81) * 16, 0, 1) *
+                    clamp(((lying * z + (1 - lying) * y) - 5.5) / 4, 0, 1) }
+                    Y { 0 } Z { 0 } }
+                [0, [0.95, 0.80, 0.42, 0], 0.44, [0.95, 0.80, 0.42, 0], 0.62, [0.95, 0.80, 0.42, 1],
+                 1, [1, 0.9, 0.6, 1]]
+            },
+            linear X gradient {
+                warp { X { 0.01 + 0.97 * clamp((lying * z + (1 - lying) * y) / 17 + 0.10 * (noise(0.5 * x, 0.5 * y,
+                    0.5 * z) - 0.5), 0, 1) } Y { 0 } Z { 0 } }
+                [0, [0.60, 0.60, 0.52], 0.24, [0.50, 0.55, 0.53], 0.45, [0.20, 0.32, 0.44], 0.68, [0.05, 0.105,
+                    0.23],
+                 0.9, ChrNight, 1, ChrNight]
+            }
+        }
+        specular 0.05  shininess 10
+    }
+}
+ChrSky71 = material ChrHeavens(0)
+ChrSkyLying = material ChrHeavens(1)
+ChrGilt = material { metal 'gold'  roughness 0.38 }
+primitive ChrVeined(lying) -> material {
+    return material {
+        pigment linear X gradient {
+            warp { X { 0.5 + 0.49 * sin(4.4 * (x + (lying * y + (1 - lying) * z)) + 5 * noise(0.8 * (x +
+                (lying * y + (1 - lying) * z)),
+                0.30 * (lying * z + (1 - lying) * y), 1) + 1.5 * noise(4 * (x + (lying * y + (1 - lying) * z)),
+                    1.4 * (lying * z + (1 - lying) * y), 3)) }
+                Y { 0 } Z { 0 } }
+            [0, [0.24, 0.17, 0.11], 0.35, [0.38, 0.29, 0.20], 0.7, [0.52, 0.43, 0.32], 0.93, [0.30, 0.21, 0.14],
+             1, [0.18, 0.12, 0.08]]
+        }
+        specular 0  fresnel reflective 0.05
+    }
+}
+ChrDado = material ChrVeined(0)
+ChrDadoLying = material ChrVeined(1)
+ChrTerrazzoGround = pigment granite {
+    [0, [0.16, 0.13, 0.10], 0.4, [0.36, 0.31, 0.25], 0.7, [0.52, 0.46, 0.38], 1, [0.70, 0.65, 0.56]]
+    scale 0.32
+}
+ChrTerrazzo = material {
+    pigment linear X gradient {
+        warp { X { 0.02 + 0.96 * clamp((0.62 - abs(mod((x + z) / 6 + 0.5, 1) - 0.5) * 6) * 60, 0, 1) *
+            clamp((0.62 - abs(mod((x - z) / 6 + 0.5, 1) - 0.5) * 6) * 60, 0, 1) } Y { 0 } Z { 0 } }
+        [0, ChrTerrazzoGround, 0.49, ChrTerrazzoGround, 0.5, [0.02, 0.02, 0.022], 1, [0.02, 0.02, 0.022]]
+    }
+    specular 0  fresnel reflective 0.045  roughness 0.12
+}
+
+// A spire of gold on a wall: `w` wide at its foot, `h` high, flat against z = 0.
+primitive ChrSpire(x, y, w, h) -> extrusion {
+    return extrusion {
+        path { move to x - w / 2, y  line to x, y + h  line to x + w / 2, y  close }
+        min Y 0  max Y 0.03  rotate X -90  material ChrGilt
+    }
+}
+// A pier's section, `a` deep at the floor and `b` at the ceiling, its wall behind it at z = 0, `t` thick.
+primitive ChrLeaning(a, b, t) -> group {
+    k = (b - a) / 17
+    tilt = atan2(b - a, 17) * 57.29578
+    return group {
+        extrusion {
+            path { move to 0.3, 0  line to -a, 0  line to -b, 17.2  line to 0.3, 17.2  close }
+            min Y -t / 2  max Y t / 2
+            // The path's own X runs out from the wall, and its thickness along the gallery.
+            rotate X -90  rotate Y -90
+            material ChrSkyLying
+        }
+        extrusion {
+            path { move to 0.3, 0  line to -a - 0.07, 0  line to -a - 0.07 - 4.3 * k, 4.3
+                   curve -a - 5.2 * k, 5.2, -a - 5.2 * k + 0.7, 5.0 to -0.62 * a, 4.1  line to 0.3, 3.4  close }
+            min Y -t / 2 - 0.07  max Y t / 2 + 0.07
+            rotate X -90  rotate Y -90
+            material ChrDadoLying
+        }
+        group {
+            for i in [0, 2] { object ChrSpire(0.66 * (i - 1) * t / 2, 5.2 + 0.3 * abs(i - 1), 0.24 * t / 2,
+                6.4 - 1.2 * abs(i - 1)) }
+            rotate X -tilt  translate Z -a - 0.02
+        }
+        for s in [0, 1] { group {
+            for i in [0, 2] { object ChrSpire(1.0 + (a - 1.4) / 2.4 * i, 4.4 + 0.35 * i, 0.38, 4.6 + 1.6 * i) }
+            rotate Y 90  translate X -t / 2 - 0.01
+            scale [2 * s - 1, 1, 1]
+        } }
+        object EsbBox(-t / 2 - 0.1, t / 2 + 0.1, 0, 0.75, -a - 0.1, 0) { material ChrGranite }
+    }
+}
+// A window: three-cornered, `w` wide and `h` high from a sill at `y`, its frame steel and its bars level.
+primitive ChrPeak(x, w, h, y) -> extrusion {
+    return extrusion {
+        path { move to x - w / 2, y  line to x + w / 2, y  line to x, y + h  close }
+        min Y -1.2  max Y 0.6  rotate X -90
+    }
+}
+primitive ChrPeakFrame(x, w, h, y) -> group {
+    return group {
+        for s in [0, 1] { object ChrBar((w / 2) * (2 * s - 1), y, 0, y + h, 0.28, 0.12) { translate X x } }
+        object EsbBox(x - w / 2, x + w / 2, y - 0.12, y + 0.16, -0.3, 0.1)
+        for i in [1, 2] { object EsbBox(x - (w / 2) * (1 - 0.3 * i), x + (w / 2) * (1 - 0.3 * i),
+            y + 0.3 * h * i - 0.06,
+            y + 0.3 * h * i + 0.06, -0.08, 0.05) }
+        material ChrLeafSteel
+    }
+}
+// Scales, gold lines on the paint, `n` across from x = u.
+primitive ChrScales(u, n, y, rows) -> group {
+    return group {
+        for j in [0, rows - 1] { for i in [0, n - 1] {
+            tube { spline { move to -0.5, 0, 0  curve -0.5, 0.9, 0, 0.5, 0.9, 0 to 0.5, 0, 0 }  radius 0.022
+                   translate [u + i + 0.5 * mod(j, 2) + 0.5, y + 0.55 * j, -0.01] }
+        } }
+        material ChrGilt
+    }
+}
+
+// The lamps: a globe with a ring about it, on a rod.
+primitive ChrSaturn(drop, glow) -> group {
+    return group {
+        if (glow > 0) { point light { color [1, 0.82, 0.58]  brightness 0.24 * glow  fade distance 6 } }
+        cylinder { min Y 0.6  max Y drop  scale [0.045, 1, 0.045]  material ChrLeafSteel }
+        cylinder { min Y drop - 0.15  max Y drop  scale [0.3, 1, 0.3]  material ChrLeafSteel }
+        sphere { scale 0.62  material { pigment [1, 0.90, 0.72]  emission glow  specular 0.2 } }
+        torus { radii 0.64, 0.035  rotate X 90  material ChrLeafSteel  no shadow }
+        group {
+            difference {
+                cylinder { min Y -0.03  max Y 0.03  scale [1.0, 1, 1.0] }
+                cylinder { min Y -1  max Y 1  scale [0.82, 1, 0.82] }
+            }
+            rotate Z 9  rotate X 6
+            material ChrLeafSteel
+        }
+    }
+}
+// Walter Chrysler's box of tools, in its case.
+primitive ChrToolChest() -> group {
+    return group {
+        for i in [0, 1] { for j in [0, 1] { object EsbBox(1.55 * (2 * i - 1) - 0.1, 1.55 * (2 * i - 1) + 0.1, 0,
+            1.5,
+            0.75 * (2 * j - 1) - 0.1, 0.75 * (2 * j - 1) + 0.1) { material ChrWalnut } } }
+        object EsbBox(-1.8, 1.8, 1.4, 2.0, -1, 1) { material ChrWalnut }
+        object EsbBox(-1.1, 1.1, 2.02, 2.72, -0.35, 0.55) { material { pigment [0.07, 0.055, 0.045]
+            specular 0.3 } }
+        object EsbBox(-1.1, 1.1, 0, 0.7, -0.04, 0.04) { rotate X 20  translate [0, 2.72, 0.55]
+            material ChrWalnut }
+        for i in [0, 6] { object EsbBox(-0.05, 0.05, 0, 0.75, -0.03, 0.03) { rotate Z 78 + 9 * random(i, 5)
+            translate [-0.35 + 0.17 * i, 2.76, -0.2 + 0.1 * i]  material ChrLeafSteel } }
+        extrusion {
+            path { move to -1, 2.0  line to 1, 2.0  line to 1, 4.0  line to 0.5, 4.0  line to -1, 2.9  close }
+            min Y -1.75  max Y 1.75  rotate X -90  rotate Y 90
+            material { transparency 0.95  diffuse 0.01  specular 0  fresnel reflective 0.05 }  no shadow
+        }
+        for i in [0, 1] { group {
+            object ChrBar(-1, 2.0, -1, 2.9, 0.09, 0.05)  object ChrBar(-1, 2.9, 0.5, 4.0, 0.09, 0.05)
+            object ChrBar(0.5, 4.0, 1, 4.0, 0.09, 0.05)  object ChrBar(1, 4.0, 1, 2.0, 0.09, 0.05)
+            rotate Y 90  translate X 1.75 * (2 * i - 1)  material ChrLeafSteel
+        } }
+        for i in [0, 1] { object EsbBox(-1.75, 1.75, item(list(2.86, 3.96), i), item(list(2.95, 4.05), i),
+            item(list(0.95, -0.55), i), item(list(1.04, -0.45), i)) { material ChrLeafSteel } }
+    }
+}
+// An armchair of the time, square and striped.
+primitive ChrArmchair() -> group {
+    return group {
+        object EsbBox(-1.15, 1.15, 0.35, 1.45, -1.35, 1.0)
+        object EsbBox(-1.55, -0.95, 0.25, 2.1, -1.4, 1.15)
+        object EsbBox(0.95, 1.55, 0.25, 2.1, -1.4, 1.15)
+        object EsbBox(-1.5, 1.5, 0.35, 2.75, 0.75, 1.4)
+        material { pigment [0.20, 0.085, 0.045]  specular 0  sheen { color [0.25, 0.14, 0.09]  roughness 0.5 } }
+    }
+}
+
+// A sun drawn in gold: `r` across its disc, with a ring of short rays.
+primitive ChrSun(r, n) -> group {
+    return group {
+        torus { radii r, 0.03 }
+        torus { radii 0.62 * r, 0.02 }
+        for i in [0, n - 1] { cylinder { min Y 1.12 * r  max Y (mod(i, 2) == 0 ? 1.55 : 1.35) * r  scale [0.02,
+            1, 0.02]
+            rotate X 90  rotate Y 360 * i / n } }
+        material ChrGilt
+    }
+}
+
+// A stretch of wall facing -Z, its face at z = 0, without a material of its own.
+primitive ChrSlab(u0, u1, y0, y1, deep) -> extrusion {
+    return extrusion {
+        path { move to u0, 0  line to u1, 0  line to u1, deep  line to u0, deep  close }
+        min Y y0  max Y y1
+    }
+}
+primitive ChrPeaks() -> group {
+    return group {
+        object ChrPeak(0, 9.4, 10.8, 2.7) { portal }
+        for s in [0, 1] { object ChrPeak(14.2 * (2 * s - 1), 5.2, 8.6, 2.7) { portal } }
+    }
+}
+
+// One side of the gallery, its outer wall at z = 28.5, from corner to corner; the four are alike.
+primitive ChrGallery(glow) -> group {
+    return group {
+        // The outer wall with its windows.
+        group {
+            difference { object ChrSlab(-19.6, 19.6, 0, 17.2, 0.8)  object ChrPeaks()  material ChrSky71 }
+            difference { object ChrSlab(-19.6, 19.6, 0, 3.4, 0.86)  object ChrPeaks()  translate Z -0.06
+                material ChrDado }
+            object EsbBox(-19.6, 19.6, 0, 0.75, -0.12, 0) { material ChrGranite }
+            object ChrPeakFrame(0, 9.4, 10.8, 2.7)
+            for s in [0, 1] { group {
+                object ChrPeakFrame(14.2, 5.2, 8.6, 2.7)
+                object ChrScales(9.4, 2, 3.45, 5)
+                object ChrScales(17, 2, 3.45, 5)
+                scale [2 * s - 1, 1, 1]
+            } }
+            translate Z 28.5
+        }
+        // The slanting wall at one end, its rays in a row over an arched dado.
+        group {
+            object ChrSlab(-6.5, 6.5, 0, 17.2, 0.8) { material ChrSky71 }
+            extrusion {
+                path { move to -6.5, 0  line to -6.5, 3.4  curve -3, 4.6, 3, 4.6 to 6.5, 3.4  line to 6.5, 0
+                    close }
+                min Y -0.5  max Y 0.06  rotate X -90  material ChrDado
+            }
+            object EsbBox(-6.5, 6.5, 0, 0.75, -0.12, 0) { material ChrGranite }
+            for i in [0, 17] { object ChrSpire(-5.7 + 11.4 * i / 17, 4.35 - 0.9 * ((i - 8.5) / 8.5)², 0.42,
+                4.6 + 0.9 * (1 - ((i - 8.5) / 8.5)²)) }
+            rotate Y 45  translate [24, 0, 24]
+        }
+        // The core's wall, with an elevator in it.
+        group {
+            object ChrSlab(-9.5, 9.5, 0, 17.2, 0.8) { material ChrSky71 }
+            object ChrSlab(-9.5, -2.1, 0, 3.4, 0.5) { translate Z -0.06  material ChrDado }
+            object ChrSlab(2.1, 9.5, 0, 3.4, 0.5) { translate Z -0.06  material ChrDado }
+            object EsbBox(-9.5, -2.1, 0, 0.75, -0.12, 0) { material ChrGranite }
+            object EsbBox(2.1, 9.5, 0, 0.75, -0.12, 0) { material ChrGranite }
+            object ChrLiftDoor()
+            object ChrScales(2.3, 4, 3.45, 7)
+            object ChrScales(-6.3, 4, 3.45, 7)
+            rotate Y 180  translate Z 9.5
+        }
+        // The leaning piers, in pairs.
+        for s in [0, 1] { group {
+            object ChrLeaning(5, 8, 2.4) { translate Z 28.5 }
+            object ChrLeaning(2.4, 5, 2.4) { rotate Y 180  translate Z 9.5 }
+            object ChrSlab(-1.2, 1.2, 16.1, 17.2, 7) { translate Z 14  material ChrSky71 }
+            translate X 7.9 * (2 * s - 1)
+        } }
+        // Its lamps, and suns in the painted sky.
+        object ChrSaturn(6.4, glow) { translate [0, 10.6, 19] }
+        object ChrSaturn(6.4, glow) { translate [19, 10.6, 19] }
+        for i in [0, 9] {
+            object ChrSun(0.35 + 0.5 * random(i, 3), 14 + 2 * floor(5 * random(i, 4))) {
+                translate [-17 + 3.6 * i + 1.2 * random(i, 5), 16.97, 15 + 9 * random(i, 6)] }
+        }
+        // The sun in the floor.
+        group {
+            cylinder { min Y -0.1  max Y 0.006  scale [2.3, 1, 2.3]  material { pigment granite { [0, [0.25,
+                0.07, 0.035],
+                1, [0.48, 0.20, 0.11]]  scale 0.3 }  specular 0  fresnel reflective 0.045 } }
+            cylinder { min Y -0.1  max Y 0.010  scale [1.5, 1, 1.5]  material { pigment granite { [0, [0.40,
+                0.26, 0.07],
+                1, [0.70, 0.52, 0.22]]  scale 0.3 }  specular 0  fresnel reflective 0.045 } }
+            for i in [0, 11] { extrusion {
+                path { move to 2.45, -0.5  line to 3.7, 0  line to 2.45, 0.5  close }  min Y -0.1  max Y 0.008
+                rotate Y 30 * i  material { pigment [0.03, 0.03, 0.032]  specular 0  fresnel reflective 0.045 } } }
+            translate Z 18.6
+        }
+    }
+}
+
+// The whole gallery, in meters, its floor at y = 0 and its middle over the origin: `glow` lights its lamps.  Its
+// windows are holes the sky comes in by.
+primitive ChryslerObservatory(glow = 1.2) -> group {
+    return group {
+        for a in [0, 3] { object ChrGallery(glow) { rotate Y 90 * a } }
+        parallelogram { at [-29, 0, -29]  sides [58, 0, 0], [0, 0, 58]  material ChrTerrazzo }
+        object ChrSlab(-29.5, 29.5, 17, 17.6, 59) { translate Z -29.5  material ChrSky71 }
+        object ChrToolChest() { rotate Y 180  translate [-4.6, 0, 11.2] }
+        for i in [0, 1] { object ChrArmchair() { rotate Y 40 + 12 * i  translate [-23.2 + 3.0 * i, 0,
+            20.4 + 2.0 * i] } }
+        scale 0.3048
+    }
+}
+
+// -- October 1929 ------------------------------------------------------------------------------------------------
+//
+// The day its spire came up: the brick done to the heads of the dormers, the arches over them bare steel in a
+// tangle of pipe, a derrick on a platform at the top, and the needle, put together in secret down a well inside,
+// being drawn up through it.  From photographs of October 14 and 23, 1929, the drawing in Popular Science Monthly,
+// August 1930, and Engineering News-Record's in The Architectural Forum, October 1930.
+ChrIron = material { pigment bozo { [0, [0.050, 0.030, 0.024], 1, [0.12, 0.060, 0.042]]  scale 1.5 }
+                     specular 0.15  shininess 15 }
+ChrPipe = material { pigment [0.085, 0.080, 0.075]  specular 0.25  shininess 25 }
+primitive ChrStrut(a, b, r) -> tube { return tube { radius r at a  radius r at b } }
+
+// Where arch `k` is at `t` degrees round from its right-hand foot.
+function ChrArchX(k, t) -> number { return ChrWide(k) * cos(t°) }
+function ChrArchY(k, t) -> number { return ChrSpring(k) + ChrRise(k) * sin(t°) }
+// One face of a stage's steel: two ribs, and the bracing down to the stage below.
+primitive ChrBareArch(k) -> group {
+    foot = k == 1 ? 738 : ChrSpring(k - 1) + 0.2 * ChrRise(k - 1)
+    n = k < 5 ? 12 : 8
+    return group {
+        object ChrRim(ChrWide(k), ChrRise(k), foot, ChrSpring(k), 0.42) { translate Z -ChrOut(k) }
+        object ChrRim(0.84 * ChrWide(k), 0.84 * ChrRise(k), foot, ChrSpring(k), 0.30) {
+            translate Z -ChrOut(k) + 0.6 }
+        for i in [0, n - 1] {
+            t = 16 + 148 * i / n
+            object ChrStrut(vector [ChrArchX(k, t), ChrArchY(k, t), -ChrOut(k)],
+                vector [0.84 * ChrArchX(k, t + 74 / n), ChrSpring(k) + 0.84 * ChrRise(k) * sin((t + 74 / n)°),
+                    0.6 - ChrOut(k)], 0.17)
+            object ChrStrut(vector [ChrArchX(k, t + 148 / n), ChrArchY(k, t + 148 / n), -ChrOut(k)],
+                vector [0.84 * ChrArchX(k, t + 74 / n), ChrSpring(k) + 0.84 * ChrRise(k) * sin((t + 74 / n)°),
+                    0.6 - ChrOut(k)], 0.17)
+            object ChrStrut(vector [0.84 * ChrArchX(k, t), ChrSpring(k) + 0.84 * ChrRise(k) * sin(t°),
+                0.6 - ChrOut(k)],
+                vector [ChrArchX(k - 1, t), ChrArchY(k - 1, t), -ChrOut(k - 1)], 0.24)
+        }
+        material ChrIron
+    }
+}
+
+// The spire as it was lifted, its foot at y = 0: four angles latticed together, its top 57 feet already covered.
+primitive ChrSpireLattice() -> group {
+    n = 20
+    return group {
+        for s in [0, 1] { for t in [0, 1] {
+            object ChrStrut(vector [4 * (2 * s - 1), 0, 4 * (2 * t - 1)], vector [1.6 * (2 * s - 1), 116,
+                1.6 * (2 * t - 1)], 0.20) { material ChrIron }
+        } }
+        for i in [0, n - 1] { for a in [0, 3] { group {
+            w0 = 4 - 2.4 * i / n
+            w1 = 4 - 2.4 * (i + 1) / n
+            y0 = 116 * i / n
+            y1 = 116 * (i + 1) / n
+            object ChrStrut(vector [-w0, y0, -w0], vector [w1, y1, -w1], 0.10)
+            object ChrStrut(vector [w0, y0, -w0], vector [-w1, y1, -w1], 0.10)
+            object ChrStrut(vector [-w1, y1, -w1], vector [w1, y1, -w1], 0.11)
+            rotate Y 90 * a
+            material ChrIron
+        } } }
+        intersection {
+            object ChrNeedle()
+            object EsbBox(-5, 5, 988.5, 1050, -5, 5)
+            translate Y -873
+        }
+    }
+}
+
+// How far out the pipe stands at a height.
+function ChrStage(y) -> number { return 40 - 27 * pow((y - 737) / 149, 1.25) }
+primitive ChrPipes(first) -> group {
+    return group {
+        for j in [0, 21] { for a in [0, 3] { group {
+            y = 737 + 6.5 * j
+            w = ChrStage(y)
+            v = ChrStage(min(886, y + 6.5))
+            m = 9
+            object ChrStrut(vector [-w - 1.5 * random(j, a, 1), y, -w], vector [w + 1.5 * random(j, a, 2), y,
+                -w], 0.11)
+            object ChrStrut(vector [-w, y - 0.4, 3 - w], vector [w, y - 0.4, 3 - w], 0.09)
+            for i in [0, m] {
+                u = -1 + 2 * i / m
+                if (random(i + 20 * a, j, 3) < 0.86) {
+                    object ChrStrut(vector [u * w, y - 0.5, -w], vector [u * v, y + 6.9 + random(i, j, 4), -v],
+                        0.10) }
+                if (random(i + 20 * a, j, 5) < 0.22) {
+                    object ChrStrut(vector [u * w, y, -w], vector [(u + 0.24) * v, y + 6.5, -v], 0.09) }
+                if (random(i + 20 * a, j, 6) < 0.30) { object EsbBox(u * w - 2.5, u * w + 2.9, y + 0.1, y + 0.3,
+                    -w,
+                    1.6 - w) { material EsbPlank } }
+            }
+            rotate Y 90 * a
+            material ChrPipe
+        } } }
+    }
+}
+// The hoists' tower of pipe against the middle of the east side, eight feet of it.
+primitive ChrHoist() -> group {
+    return group {
+        for x in list(-6.5, -2.2, 2.2, 6.5) { for z in list(-0.6, -7) {
+            object ChrStrut(vector [x, 0, z], vector [x, 8, z], 0.14) } }
+        for z in list(-0.6, -7) {
+            object ChrStrut(vector [-6.8, 0, z], vector [6.8, 0, z], 0.12)
+            object ChrStrut(vector [-6.5, 0, z], vector [-2.2, 8, z], 0.10)
+            object ChrStrut(vector [6.5, 0, z], vector [2.2, 8, z], 0.10)
+        }
+        for x in list(-6.5, 6.5) { object ChrStrut(vector [x, 0, -7.3], vector [x, 0, 0], 0.12)
+            object ChrStrut(vector [x, 0, -7], vector [x, 8, -0.6], 0.10) }
+        material ChrPipe
+    }
+}
+// A hung walk round a block `w` by `d` (half its sides), planked and railed.
+primitive ChrWalk(w, d) -> group {
+    return group {
+        for s in [0, 1] {
+            object EsbBox(-w - 5, w + 5, 0, 0.25, min(d, d + 5), d + 5) { scale [1, 1, 2 * s - 1]
+                material EsbPlank }
+            object EsbBox(w, w + 5, 0, 0.25, -d, d) { scale [2 * s - 1, 1, 1]  material EsbPlank }
+            for h in list(1.8, 3.6) {
+                object ChrStrut(vector [-w - 5, h, (d + 5) * (2 * s - 1)], vector [w + 5, h,
+                    (d + 5) * (2 * s - 1)], 0.09) {
+                    material ChrPipe }
+                object ChrStrut(vector [(w + 5) * (2 * s - 1), h, -d - 5], vector [(w + 5) * (2 * s - 1), h,
+                    d + 5], 0.09) {
+                    material ChrPipe }
+            }
+            for i in [0, 12] {
+                object ChrStrut(vector [(w + 5) * (i / 6 - 1), 3.8, (d + 5) * (2 * s - 1)],
+                    vector [(w + 5) * (i / 6 - 1),
+                    -6, d * (2 * s - 1)], 0.10) { material ChrPipe }
+                object ChrStrut(vector [(w + 5) * (2 * s - 1), 3.8, (d + 5) * (i / 6 - 1)],
+                    vector [w * (2 * s - 1), -6,
+                    (d + 5) * (i / 6 - 1)], 0.10) { material ChrPipe }
+            }
+        }
+    }
+}
+
+// The derrick beside the spire: a mast of 86 feet, its boom all but upright, its guys down to outriggers 25 feet
+// out, and the falls it lifts by, whose hook is at `hook`, in feet over the sidewalk.
+primitive ChrDerrick(hook) -> group {
+    y = hook - 886.3
+    return group {
+        group {
+            object EsbLatticePole(86, 1.6) { translate [6.2, 0, 0] }
+            object EsbLatticePole(80, 1.4) { rotate Z 3.2  translate [6.2, 2.5, 2.2] }
+            for a in [0, 3] { group { for s in [0, 1] {
+                object EsbBox(-0.35, 0.35, -1.3, -0.4, -25.5, -12) { translate X 11 * (2 * s - 1) } }
+                object EsbBox(-13, 13, -0.4, -0.1, -25.2, -24.2)
+                rotate Y 90 * a } }
+            material ChrIron
+        }
+        for a in [0, 3] { for s in [0, 1] {
+            strand { width 0.11 at [6.2, 85.6, 0]
+                width 0.11 at [25 * cos(90 * a°) - 11 * (2 * s - 1) * sin(90 * a°), -0.2,
+                25 * sin(90 * a°) + 11 * (2 * s - 1) * cos(90 * a°)]  material EsbWire }
+        } }
+        for i in [0, 3] { strand { width 0.10 at [1.9 + 0.12 * i, 82, 2.0]  width 0.10 at [0.2 * i - 0.3, max(4,
+            y), 0]
+            material EsbWire } }
+        for i in [0, 3] { strand { width 0.10 at [6.2, 85, 0.1 * i]  width 0.10 at [1.9, 82 - 0.3 * i, 2.1]
+            material EsbWire } }
+    }
+}
+
+// The building that October, in meters: `spire` is how far its needle has come, 0 with its foot on the 65th floor
+// and only its point out of the dome, 1 in its place.
+primitive ChryslerRising(spire = 0.7) -> group {
+    foot = 711 + 162 * spire
+    deck = 886
+    return group {
+        object ChrTower(0, 0)
+        object ChrLower(0, 0)
+        for k in [1, 5] { for a in [0, 3] { object ChrBareArch(k) { rotate Y 90 * a } } }
+        // Floors and columns within.
+        for i in [0, 9] {
+            y = 738 + 11 * i
+            w = 0.80 * ChrStage(y + 6)
+            difference { object EsbBox(-w, w, y - 0.9, y, -w, w)  object EsbBox(-4.4, 4.4, y - 2, y + 2, -4.4, 4.4)
+                material { pigment [0.24, 0.22, 0.20]  specular 0 } }
+        }
+        for s in [0, 1] { for t in [0, 1] {
+            object ChrStrut(vector [10 * (2 * s - 1), 737, 10 * (2 * t - 1)], vector [6 * (2 * s - 1), deck,
+                6 * (2 * t - 1)],
+                0.55) { material ChrIron }
+            object ChrStrut(vector [9 * (2 * s - 1), 852, 9 * (2 * t - 1)], vector [13 * (2 * s - 1), deck - 0.6,
+                13 * (2 * t - 1)], 0.40) { material ChrIron }
+        } }
+        object ChrPipes(0)
+        // The platform, open round the spire, and its derrick.
+        for i in [0, 25] { if (abs(i - 12.5) > 4.6) {
+            object EsbBox(-15 - 1.4 * random(i, 7), 15 + 1.8 * random(i, 8), deck, deck + 0.3, i - 13, i - 12.06) {
+                material EsbPlank } }
+            else { for s in [0, 1] { object EsbBox(4.6, 15 + 1.8 * random(i, 9 + s), deck, deck + 0.3, i - 13,
+                i - 12.06) {
+                scale [2 * s - 1, 1, 1]  material EsbPlank } } } }
+        for a in [0, 3] { group {
+            object EsbBox(-15, 15, deck - 1.2, deck, -13, -12.3)
+            object EsbBox(-13, 13, deck - 1.2, deck, -5.4, -4.7)
+            rotate Y 90 * a  material ChrIron
+        } }
+        object ChrDerrick(foot + 116) { translate Y deck + 0.3 }
+        object ChrSpireLattice() { translate Y foot }
+        // Hung walks about the 61st floor and below the 58th, and the cradles where eagles are to go.
+        object ChrWalk(44.5, 53.5) { translate Y 612 }
+        object ChrWalk(47, 56) { translate Y 662 }
+        for i in [0, 87] { object ChrHoist() { translate [0, 58 + 8 * i, -44.5]  rotate Y -90 } }
+        scale 0.3048
+    }
+}
+
+// A photographer of 1931, down on one knee behind a big reflex camera held to the eye; meters, facing +Z.
+primitive PhotographerOf1931(v = 3) -> group {
+    P = vector [0, 0.47, 0]
+    hipR = P + vector [0.080, 0, 0]
+    hipL = P - vector [0.080, 0, 0]
+    ankR = vector [0.10, 0.10, -0.33]
+    ankL = vector [-0.12, 0.085, 0.36]
+    kr = PthBend(hipR, ankR, 0.415, 0.40, vector [0.1, -1, 1])
+    kl = PthBend(hipL, ankL, 0.415, 0.40, vector [-0.2, 0.6, 1])
+    N = P + vector [0, 0.475, 0.13]
+    sr = N + vector [0.170, -0.085, -0.02]
+    sl = N + vector [-0.170, -0.085, -0.02]
+    wr = N + vector [0.118, 0.065, 0.125]
+    wl = N + vector [-0.075, 0.005, 0.165]
+    er = PthBend(sr, wr, 0.265, 0.235, vector [0.6, -1, -0.1])
+    el = PthBend(sl, wl, 0.265, 0.235, vector [-0.6, -1, -0.1])
+    return group {
+        group {
+            object PthLimb(P + vector [0, 0.02, -0.01], P + vector [0, 0.16, 0.03], P + vector [0, 0.31, 0.08],
+                P + vector [0, 0.40, 0.11], 0.135, 0.118, 0.150, 0.120)
+            object PthLimb(sr, (sr + er) / 2, er, er * 0.1 + wr * 0.9, 0.066, 0.055, 0.050, 0.038)
+            object PthLimb(sl, (sl + el) / 2, el, el * 0.1 + wl * 0.9, 0.066, 0.055, 0.050, 0.038)
+            material PthPlain(color [0.17, 0.10, 0.055])
+        }
+        group {
+            object PthLimb(hipR, (hipR + kr) / 2, kr, kr * 0.9 + ankR * 0.1, 0.105, 0.095, 0.070, 0.066)
+            object PthLimb(kr, (kr + ankR) / 2, kr * 0.25 + ankR * 0.75, ankR, 0.070, 0.064, 0.054, 0.052)
+            object PthLimb(hipL, (hipL + kl) / 2, kl, kl * 0.9 + ankL * 0.1, 0.105, 0.095, 0.070, 0.066)
+            object PthLimb(kl, (kl + ankL) / 2, kl * 0.25 + ankL * 0.75, ankL, 0.070, 0.064, 0.054, 0.052)
+            material PthPlain(color [0.30, 0.25, 0.18])
+        }
+        group {
+            object PthHand(wr, vector [-0.08, 0.45, 1], vector [1, 0.1, 0.1], 1, 0.35, 1)
+            object PthHand(wl, vector [0.35, 0.12, 1], vector [0, 1, 0], -1, 0.25, 1)
+            object PthLimb(N - vector [0, 0.05, 0.02], N, N + vector [0, 0.04, 0.012], N + vector [0, 0.08, 0.022],
+                0.046, 0.044, 0.042, 0.041)
+            material PthLivingSkin(5)
+        }
+        for k in [0, 1] {
+            foot = k == 0 ? ankR : ankL
+            object PthLimb(foot + vector [0, k == 0 ? 0.02 : -0.045, -0.05], foot + vector [0, -0.035, 0],
+                foot + vector [0, -0.055, k == 0 ? 0.05 : 0.09], foot + vector [0, -0.06, k == 0 ? 0.09 : 0.155],
+                    0.038,
+                0.042, 0.037, 0.026) {
+                material { pigment [0.07, 0.035, 0.02]  specular 0.3  shininess 40 } }
+        }
+        group {
+            object PthHead([0, 0, 0], [0, 0, 1], [0, 1, 0], 2, 0, 5, v)
+            object NyHat(3, color [0.10, 0.085, 0.075]) { rotate X -4  translate [0, 0.182, 0.004] }
+            rotate X 8  translate N + vector [0, 0.055, 0.025]
+        }
+        // The camera: a box in black leather, its lens and its hood.
+        group {
+            object EsbBox(-0.085, 0.085, -0.09, 0.09, -0.07, 0.10) { material NyLeather }
+            object EsbBox(-0.060, 0.060, -0.065, 0.065, 0.10, 0.155) { material NyLeather }
+            cylinder { min Y 0  max Y 0.055  scale [0.036, 1, 0.036]  rotate X 90  translate Z 0.155
+                material NyChrome }
+            cylinder { min Y 0  max Y 0.058  scale [0.029, 1, 0.029]  rotate X 90  translate Z 0.155
+                material ChrDark }
+            for s in [0, 1] { object EsbBox(-0.088, 0.088, -0.004, 0.004, -0.072, 0.102) {
+                translate Y 0.176 * s - 0.088
+                material NyChrome } }
+            rotate X 8
+            translate N + vector [0, 0.135, 0.215]
+        }
+    }
+}
+
+// The riggers at the top of `ChryslerRising(spire)`: some on the platform, some down in the steel, and one riding
+// up on the spire itself.
+primitive ChrRigger(v, does, x, y, z, turn) -> group {
+    return group { object Ironworker(v, does) { rotate Y turn }  translate [0.3048 * x, 0.3048 * y, 0.3048 * z] }
+}
+primitive ChryslerGang(spire = 0.7) -> group {
+    return group {
+        for i in [0, 8] {
+            object ChrRigger(140 + i, item(list(4, 3, 3, 0, 3, 0, 1, 0, 2), i),
+                item(list(10.5, 8.5, 10.5, -9, -8, -11.5, 2, 12, -2), i), i == 8 ? 886.3 : 886.35,
+                item(list(-10.5, 8, 10, -7, 6.5, 9.5, -11, 1, -13.2), i),
+                item(list(-60, 215, 205, 60, 120, 100, 80, -90, 180), i))
+        }
+        object ChrRigger(151, 0, 3.0, 711 + 162 * spire + 96, -2.2, 130)
+    }
+}
+
+// Lexington Avenue and 42nd Street before the building, in meters: 75 feet and 100 from wall to wall.
+primitive LexingtonAvenue() -> group {
+    return group {
+        object EsbBox(-35.1, 40, -0.6, 0, -36.4, 60) { material NyPaving }
+        object EsbBox(-66, -48.9, -0.6, 0, -36.4, 60) { material NyPaving }
+        for z in [0, 1] { object EsbBox(-66, -48.9, -0.6, 0, -160, -55) { material NyPaving } }
+        object EsbBox(-35.1, 40, -0.6, 0, -160, -55) { material NyPaving }
+        for x in list(-35.28, -48.9) { object EsbBox(x, x + 0.18, -0.6, 0.012, -36.4, 60) {
+            material { pigment [0.33, 0.33, 0.33]  specular 0.05 } } }
+        object EsbBox(-35.1, 40, -0.6, 0.012, -36.58, -36.4) { material { pigment [0.33, 0.33, 0.33]
+            specular 0.05 } }
+        object EsbBox(-90, 90, -0.7, -0.16, -160, 60) { material NyAsphalt }
     }
 }

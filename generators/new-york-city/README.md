@@ -75,8 +75,8 @@ correcting its records, so newer ones will give a slightly different city.
 | `model` | The roofs of the 3-D model, by building number |
 | `lots`, `uptown-lots` | Every building: its outline from the records, its setbacks and slopes from the model where it has them, its year put right where the record's is known to be wrong |
 | `styles` | The materials: eight tenements, eight prewar lofts and so on |
-| `ground`, `over-the-river` | The land, in tiles at the height of what stands on it; the taller buildings across the East River |
-| `buildings`, `uptown-buildings` | The lots written out, what stood in 1931 apart from what came since |
+| `ground`, `over-the-river` | The land, in tiles at the height of what stands on it, Roosevelt Island and Mill Rock apart, since the streets glow at night and they do not; the taller buildings across the East River |
+| `buildings`, `uptown-buildings` | The lots written out, what stood in 1931 apart from what came since, and the Chrysler Building by itself, so that a scene may stand the `new-york` library's on its lot |
 | `infill`, `uptown-infill` | What stood in 1931 where something later stands: made up by rule, seeded |
 | `piers-and-tanks`, `rims-and-units` | The piers of 1931, the water tanks, the parapets and machinery near the aerial views |
 | `shores`, `uptown-shores` | New Jersey, Brooklyn, Queens and the Bronx as fields of low blocks; the Palisades |

@@ -157,8 +157,8 @@ primitive NyChryslerCrown(lit = 0) -> group {
                     group {
                         object NyChryslerWindow(0.09 * w + 0.5, 0.17 * w + 1.6)
                         rotate Z -0.8 * j * 62 / n
-                        translate [0.74 * w * sin(j * 62 / n), spring +
-                            (0.62 * (top - spring)) * cos(j * 62 / n), w]
+                        translate [0.74 * w * sin((j * 62 / n)°), spring +
+                            (0.62 * (top - spring)) * cos((j * 62 / n)°), w + 0.2]
                     }
                 }
                 rotate Y 90 * a
@@ -192,5 +192,5 @@ primitive NySpiresOfToday() -> group {
 primitive NyCrownsOf1931(lit = 0) -> group {
     return group {
         object NyMetLifeCrown(lit) object NyNewYorkLifeCrown(lit) object NyEdisonCrown(lit)
-        object NyChryslerCrown(lit) object NySpiresOf1931() }
+        object NySpiresOf1931() }
 }

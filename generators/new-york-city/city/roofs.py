@@ -3,7 +3,7 @@
 import numpy as np
 from scipy.spatial import cKDTree
 
-from .buildings import BASES
+from .buildings import BASES, CHRYSLER
 from .frame import kept, made
 from .infill import LOWER, WEST_STREET, Picture
 from .lots import is_old
@@ -57,7 +57,7 @@ def make_piers_and_tanks():
         f.write("primitive NyRoofs() -> group {\n    return group {\n")
         for l in picture.old:
             x, z = l['mid']
-            if z > 1100 or np.hypot(x, z) > 2600 or l['foot'] < 170:
+            if z > 1100 or np.hypot(x, z) > 2600 or l['foot'] < 170 or l['bin'] == CHRYSLER:
                 continue
             u = chance(l['bin'], 9)
             if u > (0.75 if l['top'] - l['g'] > 24 else 0.33):
@@ -88,7 +88,7 @@ def make_rims_and_units():
     rims, units = {'Old': [], 'New': []}, {'Old': [], 'New': []}
     for l in lots:
         d, b, turn = l['mid'] - CAMERA, l['bin'], l['turn']
-        if np.hypot(*d) > 1300 or abs(d[0]) > -d[1] * 0.47 + 70 or l['mid'][1] > 1130:
+        if b == CHRYSLER or np.hypot(*d) > 1300 or abs(d[0]) > -d[1] * 0.47 + 70 or l['mid'][1] > 1130:
             continue
         era = 'Old' if is_old(l) and b not in BASES else 'New'
         c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn))

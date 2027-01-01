@@ -14,8 +14,8 @@ SHARED = ('styles.igl', '+ny-kinds.igl')
 # In order; those with a plus are the other steps'.
 MANHATTAN = (
     'manhattan-head.igl', *SHARED, '+ny-old.igl', '+ny-new.igl', '+ny-land.igl', 'suspension-bridge.igl', 'harbor.igl',
-    'far-blocks.igl', '+ny-far.igl', 'streets.igl', 'lost.igl', 'crowns.igl', '+ny-then.igl', 'squares.igl',
-    '+ny-tops.igl', '+ny-infill.igl', 'ground-materials.igl', 'manhattan-tail.igl',
+    'far-blocks.igl', '+ny-far.igl', 'streets.igl', 'lost.igl', 'crowns.igl', '+ny-chrysler.igl',
+    '+ny-then.igl', 'squares.igl', '+ny-tops.igl', '+ny-infill.igl', 'ground-materials.igl', 'manhattan-tail.igl',
 )  # fmt: skip
 UPPER_MANHATTAN = (
     'upper-manhattan-head.igl', *SHARED, 'ground-materials.igl', 'far-blocks.igl', 'suspension-bridge.igl',

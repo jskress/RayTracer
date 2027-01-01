@@ -96,9 +96,19 @@ def write(name, primitive, places):
         f.write(''.join(f"        object {primitive}{i}(lit)\n" for i in range(len(places))) + "    }\n}\n")
 
 
+def make_chrysler(l):
+    """The Chrysler Building by itself, so that a scene may leave it out and stand the detailed one in its place."""
+    calls = ''.join('        ' + lot(svg(rings), h, l['g'], l['turn']) + '\n' for h, rings in l['pieces'])
+    with open(made('ny-chrysler.igl'), 'w') as f:
+        f.write(f"primitive NyChryslerWalls(lit = 0) -> group {{\n    return group {{\n{calls}")
+        f.write(f"        material NyS{style(l, KNOWN)}(lit)\n    }}\n}}\n")
+
+
 def make_lower():
     lots, bases = kept('lower-lots.pkl'), dict(BASES)
     put_right(lots, bases)
+    make_chrysler(next(l for l in lots if l['bin'] == CHRYSLER))
+    lots = [l for l in lots if l['bin'] != CHRYSLER]
     walls = collections.defaultdict(list)  # (Old or New, material): [(where, call)]
     roofs = collections.defaultdict(list)
     for l in lots:

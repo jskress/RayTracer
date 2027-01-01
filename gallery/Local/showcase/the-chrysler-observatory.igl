@@ -1,0 +1,62 @@
+// The Chrysler Observatory
+//
+// The gallery on the 71st floor in 1931, when it cost fifty cents: walls painted into a night sky with golden
+// rays and stars, glass Saturns for lamps, triangular windows, and in a case Walter Chrysler's own box of
+// tools.  It closed in 1945. The forms are a photograph's of 1930; it is in black and white, and the colors
+// here are a guess.
+import 'new-york' { ChryslerObservatory, ChryslerPlace, EmpireState, NewYorker }
+import 'manhattan' { Manhattan }
+
+context {
+    parallel pixel scanner
+    width 1200
+    height 1500
+    angles are degrees
+    white balance 5000
+    diffuse bounces 1  diffuse samples 3
+    reflection samples 2
+    emission samples 2
+    denoise
+    antialiasing depth 0
+    trace depth 5
+    info {
+        title 'The Chrysler Observatory'
+        author 'J. Stephen Kress'
+        description 'The painted gallery at the top of the Chrysler Building in 1931.'
+        copyright true
+        software __software__
+    }
+}
+camera {
+    location [598.05, 237.5, 738.05]
+    look at [589.05, 238.25, 738.10]
+    field of view 66
+    exposure 1.75
+}
+background physical sky { sun elevation 24  sun azimuth -58  turbidity 2.4  brightness 2.5 }
+sky light { samples 6 }
+
+// The haze that lies over the city, thickest where one looks through most of it.
+cube {
+    material {
+        transparency 1
+        interior { medium { absorption 0.00005  emission [0.0000190, 0.0000225, 0.0000280] } }
+    }
+    no shadow
+    scale [24000, 450, 24000]
+    translate Y 429
+}
+
+group {
+    object ChryslerObservatory(1.2)
+    object NewYorker(318, 0) { rotate Y -80  translate [-7.3, 0, 5.3] }
+    object NewYorker(303, 0) { rotate Y -95  translate [-7.2, 0, 6.3] }
+    object NewYorker(341, 1) { rotate Y -100  translate [-1.6, 0, 6.6] }
+    translate ChryslerPlace + vector [0, 238.66, 0]
+}
+object EmpireState()
+object Manhattan(0, 0, 1, 0)
+plane {
+    translate Y -15.24
+    material { pigment [0.03, 0.05, 0.06]  specular 0  fresnel reflective 0.02 }
+}

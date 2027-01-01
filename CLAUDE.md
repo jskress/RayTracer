@@ -523,7 +523,7 @@ shuttle bowed and filling 60% of the frame 8x straight (its lofted hull is dear 
 ray); a checkered column 2x.  `gallery/Local/showcase/the-tower-that-turns.igl` deforms an in-scene grammar tower
 (`GlassTower`, glazed on every face -- the library's towers glaze only their fronts) along an eight-cubic sway with a
 120-degree twist, over ~240 library buildings in a 45 m-deep haze box (700 m deep it turned the sky white): the
-user's call, 2026-11-08, "more complex and realistic ... showy" (8 min 40 s at 1920x1080).
+user's call, 2026-11-08, "more complex and realistic ... showy" (9 min at 1920x1080).
 
 Shading carries light in an `ISpectrum<TSelf>` struct (`Graphics/ISpectrum.cs`), not in `Color`:
 every shading method (`Scene`, `Light.ApplyPhong`, `Medium`, `Interior`/`Material` tints,
@@ -1071,7 +1071,7 @@ degrees; ALSJ photogrammetry), the mare a height field whose material is read in
 field scaled 240 m ran 10 m across: scale patterns by [s / 240, s, s / 220]); `liftoff-from-pad-39a.igl` (13 min at
 1920x1080) needs `trace depth 12` (haze slabs, cloud and flame boxes in a row each spend a level; at 4 it went dark)
 and its medium boxes must not nest; `staging-over-the-atlantic.igl` (1 min) is T+162.5 s, 67 km up, retros and
-ullage burning, under the-enterprise-in-orbit's planet at the Earth's size; `eagle-meets-columbia.igl` (2.5 min) is
+ullage burning, under the-enterprise-in-orbit's planet at the Earth's size; `eagle-meets-columbia.igl` (4.5 min) is
 AS11-44-6642 from Columbia, the camera fit by the horizon and the rendezvous radar dish's size, the Moon a field
 function in km; `the-saturn-v-laid-apart.igl` (28 min) is the Apollo/Saturn V Center's hall (`SaturnV(0, 4, 1, 0, 0,
 0, 0)`; open 45 hid Eagle behind its petals, so `panels` 0, and the boost cover off to show Columbia); and
@@ -1153,7 +1153,7 @@ function (`PthLand`), since one set by eye was buried; a joint in the rock is da
 in the field's unit square (`PthInCleft`); two cutters that overlap in one CSG group undo each other (a lone arch
 stood over the music hall's broken wall): cut in turn, one `difference` inside another; a material that says only
 `pigment` keeps the default glossy highlight, which streaked a far hill's slopes: say `specular 0`.  Four showcase
-scenes: `the-parthenon-today.igl` (5 min) and `the-parthenon-at-the-festival.igl` (6.5 min) from one camera, and
+scenes: `the-parthenon-today.igl` (5 min) and `the-parthenon-at-the-festival.igl` (7 min) from one camera, and
 `the-acropolis-at-dusk.igl` (7.5 min), at 1920x1080; `athena-in-the-parthenon.igl` (17 min) at 1200x1500.
 
 The `new-york` library (2026-12-25) is the Empire State Building twice on one plan, `EmpireState(today, lit, glow,
@@ -1179,7 +1179,9 @@ height: a lot's ground is ALL of them (filled by its largest alone, 1931 had bar
 two equal towers stood at the Battery like the Trade Center.  Lots below 14th Street are turned to their streets
 (`turn`): a place read off a lot's own outline must be turned back before anything is drawn there by hand (40 Wall
 Street's spire hung over Brooklyn).  A shore tile whose wall has no thickness is a black sliver in the water: cut the
-tiles so none stands past the shore.  The survey has no thin spires and knows the Chrysler's crown as blocks:
+tiles so none stands past the shore.  All the island's ground glows as its streets do after dark, so Roosevelt Island
+and Mill Rock are ground of their own (`NyRiverIslands`, `NyUptownIslands`): laid with the streets, a whole green
+island glowed tan behind the towers.  The survey has no thin spires and knows the Chrysler's crown as blocks:
 `NyChryslerCrown` and the `NySpire`s are drawn by hand.  Windows are finer than a pixel everywhere, so antialiasing's
 depth is the cost.  A plain sky light looks the same few ways from everywhere, so the deck's fence laid as many faint
 shadows over one another on whatever stood there as the light had samples, which no denoiser clears: a clear `portal`
@@ -1196,7 +1198,26 @@ hand: `NyQueensboro`, `NyHellGate`, `NyWashingtonBridge` (which opened in Octobe
 ones.
 Seven showcase scenes: `midtown-in-1931.igl` (12 min) and `midtown-at-blue-hour.igl` (14 min) from one camera, `an-airship-at-the-mast.igl` (12 min) and
 `the-steel-going-up.igl` (7 min) looking uptown, at 1920x1080; `looking-up-from-fifth-avenue.igl` (9 min),
-`the-empire-state-lobby.igl` (22 min) and `the-86th-floor-at-sunset.igl` (36 min) at 1200x1500.
+`the-empire-state-lobby.igl` (50 min) and `the-86th-floor-at-sunset.igl` (39 min) at 1200x1500.
+
+The same library's Chrysler Building (2026-12-28) is ONE building for both years, `ChryslerBuilding(lit, glow,
+tone)`: 1931 and today differ in the crown's lamps (`glow`, the full scheme carried out only in 1981) and in the
+city round it. Drawn in FEET about its tower's middle, y = 0 Lexington's walk, Lexington Avenue along -X, 42nd
+Street -Z and 43rd +Z; a scene stands it by `translate ChryslerPlace`, and tells the city to leave its lot out by
+`Manhattan`'s FOURTH number (`Manhattan(today, lit, leaf, 0)`; left at 1 the survey's own stands there, with
+`NyChryslerCrown`).  From *The Architectural Forum* (October 1930) and *American Architect* (September 1930) for
+plans, heights and street level, the survey's outlines for the lower building, and the Landmarks reports LP-0992 and
+LP-0996.  `ChryslerRising` is the morning the spire went up (October 1929); `ChryslerLobby`/`ChryslerLobbyLights`
+and `ChryslerObservatory` are rooms by themselves; `ChryslerEagle`, `ChryslerRadiatorCap`, `ChryslerPineapple`,
+`PhotographerOf1931` stand alone.  The observatory's colors, which no source gives, are guesses, said so in the
+docs.  Its lobby is lit by onyx that glows, so it wants bounces.  Traps: a ring round a lamp throws its shadow right
+round the room: `no shadow`; the survey city's cars and ground are for the air, so a street scene takes `NyOld` (the
+buildings alone) and lays `LexingtonAvenue`.
+Eight showcase scenes: `two-towers-in-1931.igl` (15 min), `out-on-a-steel-eagle.igl` (15 min),
+`the-chrysler-crown-at-sunrise.igl` (29 min) and `the-chrysler-crown-by-night.igl` (48 min) at 1920x1080;
+`the-spire-goes-up.igl` (10 min; at 6 reflection samples its bare steel came out speckled, so 16),
+`the-lexington-avenue-entrance.igl` (31 min), `the-chrysler-lobby.igl` (56 min) and `the-chrysler-observatory.igl`
+(1 h 2 min) at 1200x1500.
 
 A material's `subsurface { radius r  [thickness t] }` (`Core/Subsurface.cs`, `Core/Scene.Subsurface.cs`) is light
 that goes in, wanders and comes out elsewhere: wax, marble, skin, leaves.  `GetHitColor` shades such a hit with

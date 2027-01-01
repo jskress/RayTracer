@@ -1,0 +1,61 @@
+// The Spire Goes Up
+//
+// October 23, 1929.  The Chrysler Building's spire was put together in secret inside its unfinished dome;
+// this is the hour and a half in which it was drawn up through the top and made the building the tallest in
+// the world.
+//
+// The city round it is that of 1931.
+import 'new-york' { ChryslerRising, ChryslerGang, ChryslerPlace }
+import 'manhattan' { Manhattan }
+import 'upper-manhattan' { UpperManhattan }
+
+context {
+    parallel pixel scanner
+    width 1200
+    height 1500
+    angles are degrees
+    white balance 5800
+    reflection samples 16
+    denoise
+    antialiasing depth 1
+    antialiasing threshold 0.4
+    trace depth 4
+    info {
+        title 'The Spire Goes Up'
+        author 'J. Stephen Kress'
+        description 'The spire of the Chrysler Building being raised through its dome in 1929.'
+        copyright true
+        software __software__
+    }
+}
+camera {
+    location [615, 287, 706]
+    look at [591.2, 277.1, 733]
+    field of view 79
+    exposure 1.2
+}
+background physical sky { sun elevation 37  sun azimuth 24  turbidity 2.6  brightness 2.5 }
+sky light { samples 6 }
+
+// The haze that lies over the city, thickest where one looks through most of it.
+cube {
+    material {
+        transparency 1
+        interior { medium { absorption 0.00008  emission [0.0000330, 0.0000385, 0.0000460] } }
+    }
+    no shadow
+    scale [24000, 450, 24000]
+    translate Y 429
+}
+
+group {
+    object ChryslerRising(0.7)
+    object ChryslerGang(0.7)
+    translate ChryslerPlace
+}
+object Manhattan(0, 0, 1, 0)
+object UpperManhattan(0)
+plane {
+    translate Y -15.24
+    material { pigment [0.03, 0.05, 0.06]  specular 0  fresnel reflective 0.02 }
+}
