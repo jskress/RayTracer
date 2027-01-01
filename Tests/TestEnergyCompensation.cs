@@ -196,13 +196,14 @@ public class TestEnergyCompensation
                     1, (scene.GetReflectionColor(goingIn, 8) + scene.GetRefractedColor(goingIn, 8)).Red, 0.015,
                     $"going in, roughness {roughness}, at a cosine of {cos}");
 
-                // From beneath, the face met where the glass is left, past a crossing into it behind the eye.
+                // From beneath, the face met where the glass is left.  A plane is crossed only the once.
                 Ray up = new (new Point(0, -cos, -sin), new Vector(0, cos, sin));
                 Intersection comingOut = new (face, 1);
 
-                comingOut.PrepareUsing(up, [new Intersection(face, -1), comingOut]);
+                comingOut.PrepareUsing(up, [comingOut]);
 
                 Assert.AreEqual(1.5, comingOut.N1, 1e-12, "the eye was not inside the glass");
+                Assert.AreEqual(1, comingOut.N2, 1e-12, "the glass was not left");
                 Assert.AreEqual(
                     1, (scene.GetReflectionColor(comingOut, 8) + scene.GetRefractedColor(comingOut, 8)).Red, 0.015,
                     $"coming out, roughness {roughness}, at a cosine of {cos}");

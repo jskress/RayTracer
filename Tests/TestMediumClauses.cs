@@ -1118,6 +1118,51 @@ public class TestMediumClauses
     }
 
     [TestMethod]
+    public void TestASheetBehindTheEyeOrPassedOnTheWayTakesNoneOfTheMediumAway()
+    {
+        // A glowing ball up and along from an eye in a box of haze, looked at with a sheet behind the eye, or with a
+        // clear one in the way.  A sheet has no insides to be in, so the ball is seen through the haze between either
+        // way.  Until 2026-12-28 a ray was taken to have gone into each and never come out: looking up from over a
+        // plane, or with a window pane at one's back, whatever was met came through the haze undimmed.
+        const string scene = """
+            camera { location [0, 1, 0]  look at [0, 4, 12]  field of view 6 }
+            background Black
+            cube {
+                material { transparency 1  interior { ior 1.0  medium { absorption [0.1, 0.1, 0.1] } } }
+                no shadow
+                scale 30
+            }
+            sphere { material { pigment White  emission 1  ambient 0  diffuse 0  specular 0 }  translate [0, 4, 12] }
+            """;
+        const string clear = "material { pigment White  ambient 0  diffuse 0  specular 0  transparency 1 }";
+
+        double Seen(string sheet)
+        {
+            (Canvas image, string error) = Render(scene + "\n" + sheet);
+
+            Assert.IsNull(error, error);
+
+            return image.GetPixel(20, 20).Red;
+        }
+
+        double alone = Seen("");
+
+        Assert.AreEqual(Math.Exp(-0.1 * (Math.Sqrt(3 * 3 + 12 * 12) - 1)), alone, 0.01, "the ball alone");
+        Assert.AreEqual(alone, Seen("plane { }"), 1e-6, "over a plane");
+        Assert.AreEqual(alone, Seen("plane { material { transparency 1  interior { ior 1.33 } } }"), 1e-6,
+            "over the top of a sea");
+        Assert.AreEqual(alone, Seen("swells { wave { steepness 0.1  wavelength 4  direction [1, 0, 0] } }"), 1e-6,
+            "over a sea without end");
+        Assert.AreEqual(alone, Seen("disc { center [0, 0, -4]  normal [0, 0, 1]  radius 2 }"), 1e-6, "with a disc behind");
+        Assert.AreEqual(alone, Seen("parallelogram { at [-2, -2, -4]  sides [4, 0, 0], [0, 4, 0] }"), 1e-6,
+            "with a pane behind");
+        Assert.AreEqual(alone, Seen("triangle { points [-3, -3, -4], [3, -3, -4], [0, 4, -4] }"), 1e-6,
+            "with a triangle behind");
+        Assert.AreEqual(alone, Seen($"parallelogram {{ at [-3, 0, 6]  sides [6, 0, 0], [0, 6, 0]  {clear} }}"), 1e-4,
+            "through a clear pane");
+    }
+
+    [TestMethod]
     public void TestAnOpenTubeIsSeenFromWithinThroughTheMediumItStandsIn()
     {
         // A glowing tube of radius six, open at its ends, round an eye on its axis in a box of haze, looked at

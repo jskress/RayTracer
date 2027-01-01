@@ -133,6 +133,41 @@ public static class IntersectionExtensions
             }
 
             Surface whole = WholeOf(surface);
+
+            // **Nor is a sheet gone into, unless it is glass, nor a plane that is being come out of.**  Each is crossed
+            // once, so a ray whose line had one behind where it set off -- a window pane at one's back, or the ground
+            // under an eye looking up, which the ray rose out of -- was taken to have gone into it and never left,
+            // and everything it met came through a haze undimmed: until 2026-12-28 a tower stood out crisp above the
+            // horizon and hazed below it, with sharp rectangles of clear air in the city wherever a pane behind the
+            // camera lay in line.  A sheet filled with something light can cross is still gone into, since a glass
+            // model is made of them, and so is a plane from above it, as the top of a sea.
+            if (ReferenceEquals(whole, surface) && (surface.IsASheet || surface is Plane))
+            {
+                bool nothing = surface.IsASheet && IsNothing(InteriorOf(surface, intersection.Portals));
+                bool opaque = IsOpaque(surface, intersection.Portals);
+                bool comesOut = ComesOutOf(surface, intersection, hit);
+
+                if (intersection != hit && (nothing || opaque || comesOut))
+                    continue;
+
+                // A plane of glass or water met from beneath is being left, though nothing behind the eye says it was
+                // ever gone into: the half of space it fills has no other side to go in by.
+                if (intersection == hit && comesOut && !opaque)
+                {
+                    (after, afterThrough) = (before, beforeThrough);
+                    (before, beforeThrough) = (surface, intersection.Portals);
+
+                    break;
+                }
+
+                if (intersection == hit && nothing)
+                {
+                    (after, afterThrough) = (before, beforeThrough);
+
+                    break;
+                }
+            }
+
             int at = containers.FindIndex(entry =>
                 ReferenceEquals(entry.Whole, whole) && entry.Portals.Equals(intersection.Portals));
 
@@ -151,6 +186,42 @@ public static class IntersectionExtensions
         }
 
         return (before, after, beforeThrough, afterThrough);
+    }
+
+    /// <summary>
+    /// This method reports whether an interior is no different from nothing at all: it neither bends light, nor fades
+    /// it, nor holds a medium.
+    /// </summary>
+    /// <param name="interior">The interior to look at.</param>
+    private static bool IsNothing(Interior interior)
+    {
+        return interior.IndexOfRefraction.Near(IndicesOfRefraction.Vacuum) && interior.Medium is null &&
+               double.IsPositiveInfinity(interior.Clarity);
+    }
+
+    /// <summary>
+    /// This method reports whether a ray crossing a plane, on its way to what it hit, comes out of the half of space
+    /// the plane fills rather than going into it: it is headed the way the plane faces.
+    /// </summary>
+    /// <param name="surface">The surface crossed.</param>
+    /// <param name="crossing">Where it was crossed.</param>
+    /// <param name="hit">What the ray hit, which knows which way the ray came.</param>
+    private static bool ComesOutOf(Surface surface, Intersection crossing, Intersection hit)
+    {
+        return surface is Plane && hit.Eye is not null &&
+               surface.NormalToWorld(Directions.Up, hit.TimeIndex, crossing.Portals).Dot(hit.Eye) < 0;
+    }
+
+    /// <summary>
+    /// This method reports whether no light passes a surface where it stands, so that nothing can be inside it.
+    /// </summary>
+    /// <param name="surface">The surface to look at.</param>
+    /// <param name="portals">The instances the surface was met through.</param>
+    private static bool IsOpaque(Surface surface, Portals portals)
+    {
+        Material material = surface.MaterialThrough(portals) ?? Material.Default;
+
+        return material.Transparency <= 0 && !material.PigmentMayTransmit;
     }
 
     /// <summary>

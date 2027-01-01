@@ -615,8 +615,13 @@ branch hands the medium too: read in a part's space, the Ringworld's air came ou
 surface left `open` at an end it has (`ExtrudedSurface.IsOpen`) is, like a strand, never gone into, nor left
 (`LeavesItsInsides`) -- the Ringworld's floor met from within skipped the far air, and the inside of an open cup in
 a hazy room skipped the haze -- but it is NOT a sheet: lit as one, from either side, a cup's inside was lit through
-its own wall; other sheets still toggle alone.  A sheet met from behind is not a ray LEAVING it (`Scene.LeavesItsInsides`: Inside and not a sheet),
-or half a wood's leaves came through fog or haze undimmed.  Every medium helper finds its container's edges and density where it stands, the ray carried into
+its own wall; other sheets toggle alone only when filled with something light can cross (a glass model is made of
+them): an empty or opaque one is never gone into, and a `Plane` crossed behind the hit counts only if gone INTO (it
+is a half-space, crossed once), while one light can cross, met from beneath, is being LEFT: until 2026-12-28 the
+ground behind an eye looking up, or a window pane at its back, took the haze off all it met
+(`TestASheetBehindTheEyeOrPassedOnTheWayTakesNoneOfTheMediumAway`).  A sheet met from behind is not a ray LEAVING it
+(`Scene.LeavesItsInsides`: Inside and not a sheet), or half a wood's leaves came through fog or haze undimmed.  Every
+medium helper finds its container's edges and density where it stands, the ray carried into
 its parent's space (`IntoTheSpaceOf`) through its portals (`Intersection.Portals` leaving it,
 `Intersection.ContainerPortals` inside it); until 2026-10-19 a medium in a moved group found its edge where the
 shape would be unmoved.  No scene's instance holds a medium even so: `Instance.MayBeShared` refuses one, and a glow
