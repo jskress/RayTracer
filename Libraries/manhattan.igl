@@ -5,20 +5,17 @@
 //     object Manhattan()
 //
 // **It is written in meters, about the middle of the Empire State Building's tower**, which it leaves out: +Y up,
-// +X
-// toward the East River, +Z uptown (29 degrees east of true north), `y = 0` the sidewalk of Fifth Avenue at 34th
-// Street, and the water at `y = -15.24`.  The `new-york` library's building stands in the gap.
+// +X toward the East River, +Z uptown (29 degrees east of true north), `y = 0` the sidewalk of Fifth Avenue at
+// 34th Street, and the water at `y = -15.24`.  The `new-york` library's building stands in the gap.
 //
 // **It is generated from the city's own records**: every building's outline, roof height, ground height and year
-// from
-// New York City's Building Footprints; below about 60th Street, the setbacks and sloped roofs of the city's 3-D
-// Building Model of 2014; the shore from its Borough Boundaries.  Outlines are in decimeters.  New Jersey's shore
-// and the places of the East River bridges' towers are from OpenStreetMap, (c) OpenStreetMap contributors, and are
-// available under the Open Database License (openstreetmap.org/copyright).
+// from New York City's Building Footprints; below about 60th Street, the setbacks and sloped roofs of the city's
+// 3-D Building Model of 2014; the shore from its Borough Boundaries.  Outlines are in decimeters.  New Jersey's
+// shore and the places of the East River bridges' towers are from OpenStreetMap, (c) OpenStreetMap contributors,
+// and are available under the Open Database License (openstreetmap.org/copyright).
 //
 // What the records do not say is made up by rule: the colors, windows and lights of all but the best known, the
-// lots
-// of 1931 whose buildings have since gone, and the blocks beyond Manhattan.
+// lots of 1931 whose buildings have since gone, and the blocks beyond Manhattan.
 //
 // Names beginning `Ny` are the pieces it is made of.
 
@@ -36059,28 +36056,6 @@ material NyST7(lit)
 }
 primitive NyOld111(lit) -> group {
 return group {
-group {
-object NyA('M5791 7134h264v27h-264z', 100.5, -8.7)
-object NyA('M5794 7487h259v25h-259z', 100.5, -8.7)
-object NyA('M6012 7161h44v70h-22l-22-30z', 191.6, -8.7)
-object NyA('M5831 7161v44l-26 26h-21v-70z', 191.6, -8.7)
-object NyA('M5785 7417h19l27 21 1 49h-47z', 191.6, -8.7)
-object NyA('M5697 7448v94h448v-95h29l1 122h-502v-121z', 77.4, -8.7)
-object NyA('M5696 7199h-24v-119h456l4 28h-436z', 77.4, -8.7)
-object NyA('M6012 7487l-1-46 20-18h25v64z', 191.6, -8.7)
-object NyA('M6072 7199h21v248h-21z', 81.1, -8.7)
-object NyA('M6145 7447h-52v-248h52l62 248z', 14.9, -8.7)
-object NyA('M5785 7383h13l19 20v22h21l19 21v15h123v-15l21-21h24v-23l18-17h13v38h-25l-20 18 1 46h-180' +
-'l-1-49-27-21h-19z', 201.2, -8.7)
-object NyA('M5697 7448h88v39h9v25h259l2-378h-264v27h-7v38h-88v-91h436l13 91h-73v248h73v95h-448z', 88, -8.7)
-object NyA('M5857 7201l-20 20h-21v21l-18 20h-14v-31h21l26-26v-44h181v40l22 30h22v33h-13l-18-18v-25h-' +
-'25l-20-20v-15h-123z', 201.2, -8.7)
-object NyA('M5672 7199h-58l-1-179h507l8 60h-456z', 54.2, -8.7)
-object NyA('M5614 7199h171v249h-171z', 14.9, -8.7)
-object NyA('M5673 7448v121h502l-1-122h33l26 97v83h-618l-1-179z', 54.2, -8.7)
-object NyA('M5798 7186h245v275h-245z', 222.9, -8.7)
-material NySChr(lit)
-}
 group {
 object NyA('M4932 7173h53v58h-53z', 28.1, -6.9)
 object NyA('M5137 7371h-26v-63h43v39h-17z', 93.9, -6.9)
@@ -80519,92 +80494,6 @@ object NyA('M16643-53390l-899-66-59 1055 958 77z', -11, -40)
 object NyA('M16643-52324l872 70 82-1023 4-44-958-69z', -11, -40)
 object NyA('M17454-49397l-6-627-6-699-154 59-650-58-242 31-10-55-357 55 219 1294z', -11, -40)
 object NyA('M16248-49397l222 1309 997 41-13-1350z', -11, -40)
-object NyA('M17718 12090l-128-612-64-110-111-26-29-232-222 32 28 216-105 100 18 122-83 510z', -11, -40)
-object NyA('M17022 12090l-13 80-9 759 25 142h1028l-11-56-316-884-8-41z', -11, -40)
-object NyA('M18118 14051v-645l-65-335h-1028l135 746-41 234z', -11, -40)
-object NyA('M17119 14051l-172 980h1171v-980z', -11, -40)
-object NyA('M18253 14051l-129-265 51-85-57-295v645z', -11, -40)
-object NyA('M18118 14051v980h462l-18-84-246-766-63-130z', -11, -40)
-object NyA('M18118 16012v-981h-1171l-15 88 15 819 83 5 17 69z', -11, -40)
-object NyA('M17047 16012l122 499 43 481h906v-980z', -11, -40)
-object NyA('M18799 16012l-219-981h-462v981z', -11, -40)
-object NyA('M18118 16012v980h818l-100-812-37-168z', -11, -40)
-object NyA('M18118 17973v-981h-906l89 981z', -5.8, -40)
-object NyA('M17301 17973l89 980h728v-980z', -7.8, -40)
-object NyA('M19056 17973l-120-981h-818v981z', -7.8, -40)
-object NyA('M18118 17973v980h1147l-48-229-77-73-84-678z', -9.6, -40)
-object NyA('M18118 19933v-980h-728l89 980z', -9.6, -40)
-object NyA('M17479 19933l71 783-12 198h580v-981z', -9.6, -40)
-object NyA('M19304 19933v-796l-39-184h-1147v980z', -9.6, -40)
-object NyA('M18118 19933v981h1186v-981z', -9.6, -40)
-object NyA('M18118 21894v-980h-580l-5 95 65 885z', -9.6, -40)
-object NyA('M17598 21894l71 981h449v-981z', -8.7, -40)
-object NyA('M19304 21894v-980h-1186v980z', -9.6, -40)
-object NyA('M18118 21894v981h1186v-981z', -8.7, -40)
-object NyA('M19472 19933l-168-796v796z', -9.6, -40)
-object NyA('M19304 19933v981h376l-208-981z', -9.6, -40)
-object NyA('M19839 21894l-127-828-32-152h-376v980z', -9.6, -40)
-object NyA('M19304 21894v981h422l2-17 107-255 19-609-15-100z', -8.7, -40)
-object NyA('M18118 23855v-980h-449l72 975 1 5z', -8.7, -40)
-object NyA('M17742 23855l106 392-77 22 59 358 158-28 33 236h97v-980z', -8.7, -40)
-object NyA('M19304 23855v-980h-1186v980z', -8.7, -40)
-object NyA('M18118 23855v980h1186v-980z', -8.7, -40)
-object NyA('M18118 26288l-51 508h51z', -9.4, -40)
-object NyA('M18118 24835h-97l97 686z', -9, -40)
-object NyA('M19304 25816v-981h-1186v686l42 295z', -9.1, -40)
-object NyA('M18160 25816l3 23-45 449v508h1186v-980z', -9.4, -40)
-object NyA('M19790 23855l-75-279-12-526 23-175h-422v980z', -8.7, -40)
-object NyA('M19304 23855v980h632l-57-650-89-330z', -8.7, -40)
-object NyA('M20068 25816l-67-235-65-746h-632v981z', -9.1, -40)
-object NyA('M19304 25816v980h1004l-12-173-228-807z', -9.4, -40)
-object NyA('M18118 27777v-981h-51l-2 25 24 956z', -9.4, -40)
-object NyA('M18089 27777l4 192 25 260v-452z', -9.4, -40)
-object NyA('M19304 27777v-981h-1186v981z', -9.4, -40)
-object NyA('M18118 27777v452l50 528h1136v-980z', -9.4, -40)
-object NyA('M19304 29738v-981h-1136l61 653 83 328z', -9.8, -40)
-object NyA('M18312 29738l150 593 90 43 11 344h741v-980z', -10.8, -40)
-object NyA('M20374 27777l-66-981h-1004v981z', -9.4, -40)
-object NyA('M19304 27777v980h1137l-67-980z', -9.6, -40)
-object NyA('M20490 29738v-249l-49-732h-1137v981z', -9.8, -40)
-object NyA('M19304 29738v980h1186v-980z', -10.8, -40)
-object NyA('M20490 29738v980h83l-66-980z', -10.8, -40)
-object NyA('M19304 31698v-980h-741l34 980z', -11, -40)
-object NyA('M18597 31698l33 952 2 29h672v-981z', -10.8, -40)
-object NyA('M19304 33659v-980h-672l69 980z', -11.1, -40)
-object NyA('M18701 33659l54 769 9 212h540v-981z', -11.1, -40)
-object NyA('M20490 31698v-980h-1186v980z', -11, -40)
-object NyA('M19304 31698v981h1186v-981z', -11, -40)
-object NyA('M20662 31698l-70-703-19-277h-83v980z', -11, -40)
-object NyA('M20490 31698v981h270l-98-981z', -11, -40)
-object NyA('M20490 33659v-980h-1186v980z', -10.8, -40)
-object NyA('M19304 33659v981h1186v-981z', -11.1, -40)
-object NyA('M20854 33659v-29l-94-951h-270v980z', -10.8, -40)
-object NyA('M20490 33659v981h368l-4-981z', -10.8, -40)
-object NyA('M19304 35620v-980h-540l37 930-23 50z', -11.1, -40)
-object NyA('M18778 35620l-12 24 101 64 5 380-145 6-11 132 155-3 96 106-88 271h425v-980z', -11, -40)
-object NyA('M19304 37581v-981h-425l-33 100-40 826 18 55z', -11, -40)
-object NyA('M18824 37581l242 734 53 246h185v-980z', -10.5, -40)
-object NyA('M20490 35620v-980h-1186v980z', -11.1, -40)
-object NyA('M19304 35620v980h1186v-980z', -11.1, -40)
-object NyA('M20880 35620l-19-212-3-768h-368v980z', -11.1, -40)
-object NyA('M20490 35620v980h476l-86-980z', -11.1, -40)
-object NyA('M20490 37581v-981h-1186v981z', -11, -40)
-object NyA('M19304 37581v980h1186v-980z', -11, -40)
-object NyA('M21228 37581l-240-728-22-253h-476v981z', -11.1, -40)
-object NyA('M20490 37581v980h1146l-267-553-141-427z', -11.1, -40)
-object NyA('M19304 39542v-981h-185l163 761 19 220z', -10.5, -40)
-object NyA('M20490 39542v-981h-1186v981z', -11, -40)
-object NyA('M19304 39542v30l60 695 77 255h1049v-980z', -11, -40)
-object NyA('M21637 39542l-13-294 52-603-40-84h-1146v981z', -11, -40)
-object NyA('M20490 39542v980h1007l123-313 38-200-21-467z', -11, -40)
-object NyA('M20490 41502v-980h-1049l78 254 412 577 186 149z', -11, -40)
-object NyA('M20117 41502l137 111 105 365 39 444 64 51 28 3v-974z', -11, -40)
-object NyA('M20903 41502l157-280 372-536 65-164h-1007v980z', -11, -40)
-object NyA('M20490 41502v974l66 7 93-55 91-636 163-290z', -11, -40)
-object NyA('M17559 49726l-47-287-51-48-55-272-66 25-15 291-78 35 31 150 67 2 31 97 1 7z', -11, -40)
-object NyA('M17377 49726l84 608h459l-70-36-201-15-90-557z', -11, -40)
-object NyA('M18253 50942l76-118-84-186-276-279-49-25h-459l10 69-130 40-169 471 9 28z', -11, -40)
-object NyA('M17181 50942l147 463 132 144 154-78 65-261 124-218 151-18 62 74-138 241 129 34 246-381z', -11, -40)
 object NyA('M16950 56571l-31 90 31 406z', -11, -40)
 object NyA('M17793 54776l-138 86-213 231-146 293-59 342-27 81h583z', -11, -40)
 object NyA('M17793 55809h843v-1359l-259 116-471 140-113 70z', -11, -40)
@@ -89492,6 +89381,96 @@ object NyA('M-9706 147579l12-33-82-87-9-62 70-122 28-324 44-137-11-57h-373v822z'
 object NyA('M-10027 147579v311l172-9 23-32 77 13 27-128-12-53 34-102z', -11, -40)
     }
 }
+primitive NyRiverIslands() -> group {
+    return group {
+object NyA('M17718 12090l-128-612-64-110-111-26-29-232-222 32 28 216-105 100 18 122-83 510z', -11, -40)
+object NyA('M17022 12090l-13 80-9 759 25 142h1028l-11-56-316-884-8-41z', -11, -40)
+object NyA('M18118 14051v-645l-65-335h-1028l135 746-41 234z', -11, -40)
+object NyA('M17119 14051l-172 980h1171v-980z', -11, -40)
+object NyA('M18253 14051l-129-265 51-85-57-295v645z', -11, -40)
+object NyA('M18118 14051v980h462l-18-84-246-766-63-130z', -11, -40)
+object NyA('M18118 16012v-981h-1171l-15 88 15 819 83 5 17 69z', -11, -40)
+object NyA('M17047 16012l122 499 43 481h906v-980z', -11, -40)
+object NyA('M18799 16012l-219-981h-462v981z', -11, -40)
+object NyA('M18118 16012v980h818l-100-812-37-168z', -11, -40)
+object NyA('M18118 17973v-981h-906l89 981z', -5.8, -40)
+object NyA('M17301 17973l89 980h728v-980z', -7.8, -40)
+object NyA('M19056 17973l-120-981h-818v981z', -7.8, -40)
+object NyA('M18118 17973v980h1147l-48-229-77-73-84-678z', -9.6, -40)
+object NyA('M18118 19933v-980h-728l89 980z', -9.6, -40)
+object NyA('M17479 19933l71 783-12 198h580v-981z', -9.6, -40)
+object NyA('M19304 19933v-796l-39-184h-1147v980z', -9.6, -40)
+object NyA('M18118 19933v981h1186v-981z', -9.6, -40)
+object NyA('M18118 21894v-980h-580l-5 95 65 885z', -9.6, -40)
+object NyA('M17598 21894l71 981h449v-981z', -8.7, -40)
+object NyA('M19304 21894v-980h-1186v980z', -9.6, -40)
+object NyA('M18118 21894v981h1186v-981z', -8.7, -40)
+object NyA('M19472 19933l-168-796v796z', -9.6, -40)
+object NyA('M19304 19933v981h376l-208-981z', -9.6, -40)
+object NyA('M19839 21894l-127-828-32-152h-376v980z', -9.6, -40)
+object NyA('M19304 21894v981h422l2-17 107-255 19-609-15-100z', -8.7, -40)
+object NyA('M18118 23855v-980h-449l72 975 1 5z', -8.7, -40)
+object NyA('M17742 23855l106 392-77 22 59 358 158-28 33 236h97v-980z', -8.7, -40)
+object NyA('M19304 23855v-980h-1186v980z', -8.7, -40)
+object NyA('M18118 23855v980h1186v-980z', -8.7, -40)
+object NyA('M18118 26288l-51 508h51z', -9.4, -40)
+object NyA('M18118 24835h-97l97 686z', -9, -40)
+object NyA('M19304 25816v-981h-1186v686l42 295z', -9.1, -40)
+object NyA('M18160 25816l3 23-45 449v508h1186v-980z', -9.4, -40)
+object NyA('M19790 23855l-75-279-12-526 23-175h-422v980z', -8.7, -40)
+object NyA('M19304 23855v980h632l-57-650-89-330z', -8.7, -40)
+object NyA('M20068 25816l-67-235-65-746h-632v981z', -9.1, -40)
+object NyA('M19304 25816v980h1004l-12-173-228-807z', -9.4, -40)
+object NyA('M18118 27777v-981h-51l-2 25 24 956z', -9.4, -40)
+object NyA('M18089 27777l4 192 25 260v-452z', -9.4, -40)
+object NyA('M19304 27777v-981h-1186v981z', -9.4, -40)
+object NyA('M18118 27777v452l50 528h1136v-980z', -9.4, -40)
+object NyA('M19304 29738v-981h-1136l61 653 83 328z', -9.8, -40)
+object NyA('M18312 29738l150 593 90 43 11 344h741v-980z', -10.8, -40)
+object NyA('M20374 27777l-66-981h-1004v981z', -9.4, -40)
+object NyA('M19304 27777v980h1137l-67-980z', -9.6, -40)
+object NyA('M20490 29738v-249l-49-732h-1137v981z', -9.8, -40)
+object NyA('M19304 29738v980h1186v-980z', -10.8, -40)
+object NyA('M20490 29738v980h83l-66-980z', -10.8, -40)
+object NyA('M19304 31698v-980h-741l34 980z', -11, -40)
+object NyA('M18597 31698l33 952 2 29h672v-981z', -10.8, -40)
+object NyA('M19304 33659v-980h-672l69 980z', -11.1, -40)
+object NyA('M18701 33659l54 769 9 212h540v-981z', -11.1, -40)
+object NyA('M20490 31698v-980h-1186v980z', -11, -40)
+object NyA('M19304 31698v981h1186v-981z', -11, -40)
+object NyA('M20662 31698l-70-703-19-277h-83v980z', -11, -40)
+object NyA('M20490 31698v981h270l-98-981z', -11, -40)
+object NyA('M20490 33659v-980h-1186v980z', -10.8, -40)
+object NyA('M19304 33659v981h1186v-981z', -11.1, -40)
+object NyA('M20854 33659v-29l-94-951h-270v980z', -10.8, -40)
+object NyA('M20490 33659v981h368l-4-981z', -10.8, -40)
+object NyA('M19304 35620v-980h-540l37 930-23 50z', -11.1, -40)
+object NyA('M18778 35620l-12 24 101 64 5 380-145 6-11 132 155-3 96 106-88 271h425v-980z', -11, -40)
+object NyA('M19304 37581v-981h-425l-33 100-40 826 18 55z', -11, -40)
+object NyA('M18824 37581l242 734 53 246h185v-980z', -10.5, -40)
+object NyA('M20490 35620v-980h-1186v980z', -11.1, -40)
+object NyA('M19304 35620v980h1186v-980z', -11.1, -40)
+object NyA('M20880 35620l-19-212-3-768h-368v980z', -11.1, -40)
+object NyA('M20490 35620v980h476l-86-980z', -11.1, -40)
+object NyA('M20490 37581v-981h-1186v981z', -11, -40)
+object NyA('M19304 37581v980h1186v-980z', -11, -40)
+object NyA('M21228 37581l-240-728-22-253h-476v981z', -11.1, -40)
+object NyA('M20490 37581v980h1146l-267-553-141-427z', -11.1, -40)
+object NyA('M19304 39542v-981h-185l163 761 19 220z', -10.5, -40)
+object NyA('M20490 39542v-981h-1186v981z', -11, -40)
+object NyA('M19304 39542v30l60 695 77 255h1049v-980z', -11, -40)
+object NyA('M21637 39542l-13-294 52-603-40-84h-1146v981z', -11, -40)
+object NyA('M20490 39542v980h1007l123-313 38-200-21-467z', -11, -40)
+object NyA('M20490 41502v-980h-1049l78 254 412 577 186 149z', -11, -40)
+object NyA('M20117 41502l137 111 105 365 39 444 64 51 28 3v-974z', -11, -40)
+object NyA('M20903 41502l157-280 372-536 65-164h-1007v980z', -11, -40)
+object NyA('M20490 41502v974l66 7 93-55 91-636 163-290z', -11, -40)
+object NyA('M17559 49726l-47-287-51-48-55-272-66 25-15 291-78 35 31 150 67 2 31 97 1 7z', -11, -40)
+object NyA('M17377 49726l84 608h459l-70-36-201-15-90-557z', -11, -40)
+object NyA('M18253 50942l76-118-84-186-276-279-49-25h-459l10 69-130 40-169 471 9 28z', -11, -40)
+object NyA('M17181 50942l147 463 132 144 154-78 65-261 124-218 151-18 62 74-138 241 129 34 246-381z', -11, -40)
+    }
+}
 primitive NyOtherShores() -> group {
     return group {
 object NyA('M50005-203388l402 190 768-220 342-477-561-368-838 258-257 171 38 309-473 197z', -12.5, -40)
@@ -95515,8 +95494,8 @@ primitive NyChryslerCrown(lit = 0) -> group {
                     group {
                         object NyChryslerWindow(0.09 * w + 0.5, 0.17 * w + 1.6)
                         rotate Z -0.8 * j * 62 / n
-                        translate [0.74 * w * sin(j * 62 / n), spring +
-                            (0.62 * (top - spring)) * cos(j * 62 / n), w]
+                        translate [0.74 * w * sin((j * 62 / n)°), spring +
+                            (0.62 * (top - spring)) * cos((j * 62 / n)°), w + 0.2]
                     }
                 }
                 rotate Y 90 * a
@@ -95550,7 +95529,32 @@ primitive NySpiresOfToday() -> group {
 primitive NyCrownsOf1931(lit = 0) -> group {
     return group {
         object NyMetLifeCrown(lit) object NyNewYorkLifeCrown(lit) object NyEdisonCrown(lit)
-        object NyChryslerCrown(lit) object NySpiresOf1931() }
+        object NySpiresOf1931() }
+}
+
+primitive NyChryslerWalls(lit = 0) -> group {
+    return group {
+object NyA('M5791 7134h264v27h-264z', 100.5, -8.7)
+object NyA('M5794 7487h259v25h-259z', 100.5, -8.7)
+object NyA('M6012 7161h44v70h-22l-22-30z', 191.6, -8.7)
+object NyA('M5831 7161v44l-26 26h-21v-70z', 191.6, -8.7)
+object NyA('M5785 7417h19l27 21 1 49h-47z', 191.6, -8.7)
+object NyA('M5697 7448v94h448v-95h29l1 122h-502v-121z', 77.4, -8.7)
+object NyA('M5696 7199h-24v-119h456l4 28h-436z', 77.4, -8.7)
+object NyA('M6012 7487l-1-46 20-18h25v64z', 191.6, -8.7)
+object NyA('M6072 7199h21v248h-21z', 81.1, -8.7)
+object NyA('M6145 7447h-52v-248h52l62 248z', 14.9, -8.7)
+object NyA('M5785 7383h13l19 20v22h21l19 21v15h123v-15l21-21h24v-23l18-17h13v38h-25l-20 18 1 46h-180' +
+'l-1-49-27-21h-19z', 201.2, -8.7)
+object NyA('M5697 7448h88v39h9v25h259l2-378h-264v27h-7v38h-88v-91h436l13 91h-73v248h73v95h-448z', 88, -8.7)
+object NyA('M5857 7201l-20 20h-21v21l-18 20h-14v-31h21l26-26v-44h181v40l22 30h22v33h-13l-18-18v-25h-' +
+'25l-20-20v-15h-123z', 201.2, -8.7)
+object NyA('M5672 7199h-58l-1-179h507l8 60h-456z', 54.2, -8.7)
+object NyA('M5614 7199h171v249h-171z', 14.9, -8.7)
+object NyA('M5673 7448v121h502l-1-122h33l26 97v83h-618l-1-179z', 54.2, -8.7)
+object NyA('M5798 7186h245v275h-245z', 222.9, -8.7)
+        material NySChr(lit)
+    }
 }
 
 primitive NyPiers() -> group {
@@ -119524,6 +119528,14 @@ primitive NyAsphalt(lit) -> material {
         emission [1.3 * lit, 0.75 * lit, 0.34 * lit]
     }
 }
+// Roosevelt Island and Mill Rock, more grass than streets: the streets' gray by day, and dark after nightfall.
+primitive NyIslandGround(lit) -> material {
+    return material {
+        pigment [0.17 - 0.11 * min(1, lit), 0.165 - 0.105 * min(1, lit), 0.155 - 0.09 * min(1, lit)]
+        specular 0
+        emission [0.06 * lit, 0.045 * lit, 0.03 * lit]
+    }
+}
 primitive NyFarGround(lit) -> material {
     return material {
         pigment [0.12, 0.12, 0.11]
@@ -119533,14 +119545,14 @@ primitive NyFarGround(lit) -> material {
 }
 
 // The island and what lies round it, but for the water and the Empire State Building: `today` 1 as it is now, 0
-// as it
-// was in 1931; `lit` from 0 by day to 1 at nightfall, the windows, streets and bridges alight; `leaf` 1 for the
-// parks
-// in leaf, 0 for winter.
-primitive Manhattan(today = 1, lit = 0, leaf = 1) -> group {
+// as it was in 1931; `lit` from 0 by day to 1 at nightfall, the windows, streets and bridges alight; `leaf` 1 for
+// the parks in leaf, 0 for winter; `chrysler` 0 to leave the Chrysler Building's lot empty, for the `new-york`
+// library's.
+primitive Manhattan(today = 1, lit = 0, leaf = 1, chrysler = 1) -> group {
     return group {
         object NyOld(lit)
         object NyCrownsOf1931(lit)
+        if (chrysler > 0.5) { object NyChryslerWalls(lit)  object NyChryslerCrown(lit) }
         object NyRoofs()
         object NyOldRims()
         object NyOldUnits()
@@ -119553,6 +119565,7 @@ primitive Manhattan(today = 1, lit = 0, leaf = 1) -> group {
         object NyBrooklynBlocks(lit)
         object NyQueensBlocks(lit)
         object NyManhattanGround() { material NyAsphalt(lit) }
+        object NyRiverIslands() { material NyIslandGround(lit) }
         object NyOtherShores() { material NyFarGround(lit) }
         object NyJerseyShore() { material NyFarGround(lit) }
         if (today > 0.5) {

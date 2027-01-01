@@ -270,7 +270,7 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
 </details>
 
 <details>
-<summary><b>Stuff Invented Here</b> &mdash; 233 images</summary>
+<summary><b>Stuff Invented Here</b> &mdash; 241 images</summary>
 
 <details>
 <summary><b>Animation</b> &mdash; 11 images &middot; scenes that move, each a still and a movie</summary>
@@ -1697,7 +1697,7 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
 </details>
 
 <details>
-<summary><b>Showcase</b> &mdash; 50 images &middot; whole pictures, made for their own sake</summary>
+<summary><b>Showcase</b> &mdash; 58 images &middot; whole pictures, made for their own sake</summary>
 
 <table style="width: 100%; border: none;">
   <tr style="border: none;">
@@ -1869,6 +1869,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </td>
   </tr>
   <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/out-on-a-steel-eagle.png">
+      <img alt="Out on a Steel Eagle" height="120" src="Local/showcase/out-on-a-steel-eagle.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/out-on-a-steel-eagle.igl">Out on a Steel Eagle</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
     <td style="border: none;"><a href="Local/showcase/ringworld-at-midnight.png">
       <img alt="The Ringworld at Midnight" height="120" src="Local/showcase/ringworld-at-midnight.png" width="160"/>
     </a></td>
@@ -1941,6 +1949,38 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </td>
   </tr>
   <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-chrysler-crown-at-sunrise.png">
+      <img alt="The Chrysler Crown at Sunrise" height="120" src="Local/showcase/the-chrysler-crown-at-sunrise.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-chrysler-crown-at-sunrise.igl">The Chrysler Crown at Sunrise</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-chrysler-crown-by-night.png">
+      <img alt="The Chrysler Crown by Night" height="120" src="Local/showcase/the-chrysler-crown-by-night.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-chrysler-crown-by-night.igl">The Chrysler Crown by Night</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-chrysler-lobby.png">
+      <img alt="The Chrysler Lobby" height="120" src="Local/showcase/the-chrysler-lobby.png" width="96"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-chrysler-lobby.igl">The Chrysler Lobby</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-chrysler-observatory.png">
+      <img alt="The Chrysler Observatory" height="120" src="Local/showcase/the-chrysler-observatory.png" width="96"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-chrysler-observatory.igl">The Chrysler Observatory</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
     <td style="border: none;"><a href="Local/showcase/the-colosseum-by-night.png">
       <img alt="The Colosseum by Night" height="120" src="Local/showcase/the-colosseum-by-night.png" width="160"/>
     </a></td>
@@ -1997,6 +2037,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </td>
   </tr>
   <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-lexington-avenue-entrance.png">
+      <img alt="The Lexington Avenue Entrance" height="120" src="Local/showcase/the-lexington-avenue-entrance.png" width="96"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-lexington-avenue-entrance.igl">The Lexington Avenue Entrance</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
     <td style="border: none;"><a href="Local/showcase/the-pantheon-april-21.png">
       <img alt="April 21 in the Pantheon" height="120" src="Local/showcase/the-pantheon-april-21.png" width="160"/>
     </a></td>
@@ -2045,6 +2093,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </td>
   </tr>
   <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-spire-goes-up.png">
+      <img alt="The Spire Goes Up" height="120" src="Local/showcase/the-spire-goes-up.png" width="96"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-spire-goes-up.igl">The Spire Goes Up</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
     <td style="border: none;"><a href="Local/showcase/the-steel-going-up.png">
       <img alt="The Steel Going Up" height="120" src="Local/showcase/the-steel-going-up.png" width="160"/>
     </a></td>
@@ -2074,6 +2130,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/tranquility-base.igl">Tranquility Base</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/two-towers-in-1931.png">
+      <img alt="Two Towers in 1931" height="120" src="Local/showcase/two-towers-in-1931.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/two-towers-in-1931.igl">Two Towers in 1931</a>
     </td>
   </tr>
   <tr style="border: none;">

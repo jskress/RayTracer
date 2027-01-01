@@ -5,6 +5,14 @@ primitive NyAsphalt(lit) -> material {
         emission [1.3 * lit, 0.75 * lit, 0.34 * lit]
     }
 }
+// Roosevelt Island and Mill Rock, more grass than streets: the streets' gray by day, and dark after nightfall.
+primitive NyIslandGround(lit) -> material {
+    return material {
+        pigment [0.17 - 0.11 * min(1, lit), 0.165 - 0.105 * min(1, lit), 0.155 - 0.09 * min(1, lit)]
+        specular 0
+        emission [0.06 * lit, 0.045 * lit, 0.03 * lit]
+    }
+}
 primitive NyFarGround(lit) -> material {
     return material {
         pigment [0.12, 0.12, 0.11]

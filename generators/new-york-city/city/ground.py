@@ -44,6 +44,12 @@ def is_landfill(ring):
     return -5480 < z < WEST_STREET[-1, 1] and x < np.interp(z, WEST_STREET[:, 1], WEST_STREET[:, 0]) - 35
 
 
+def is_a_river_island(outline):
+    """Roosevelt Island or Mill Rock: more grass than streets, so not lit as Manhattan's streets are."""
+    x, z = np.mean(outline, 0)
+    return x > 1650 and 1000 < z < 5300
+
+
 def write_tiles(f, name, places, foot, indent='        '):
     f.write(f"primitive {name}() -> group {{\n    return group {{\n")
     for ring, top in places:
@@ -59,16 +65,17 @@ def make():
         d, i = near.query(place, k=8)
         return np.median(grounds[i]) if d[0] < 250 else FAR_FROM_ANYTHING
 
-    manhattan, others = [], []
+    manhattan, islands, others = [], [], []
     for name, rings in boroughs():
         for p in rings:
             nearest = np.hypot(*p.T).min()
             if abs(area(p)) < 4000 or nearest > 24000:
                 continue
             if name == 'Manhattan' and nearest < 6000:
+                ground = islands if is_a_river_island(p) else manhattan
                 for whole in tiles(plainer_uncrossed(p, 3.0), *box(p), 12, 150):
                     h = height(np.mean(whole, 0))
-                    manhattan += [(t, -14.6 if in_the_park(t) else h) for t in cut_at_the_park(whole)]
+                    ground += [(t, -14.6 if in_the_park(t) else h) for t in cut_at_the_park(whole)]
             else:
                 plain = plainer_uncrossed(p, 3.0 if nearest < 6000 else 12.0)
                 others += [(t, -12.5) for t in tiles(plain, *box(p), 14, 5000)]
@@ -93,9 +100,13 @@ def make():
     with open(made('ny-land.igl'), 'w') as f:
         write_tiles(f, 'NyLandfill', [m for m in manhattan if is_landfill(m[0])], -40)
         write_tiles(f, 'NyManhattanGround', [m for m in manhattan if not is_landfill(m[0])], -40)
+        write_tiles(f, 'NyRiverIslands', islands, -40)
         write_tiles(f, 'NyOtherShores', others, -40)
         write_tiles(f, 'NyJerseyShore', jersey, -40)
-    return f'{len(manhattan)} tiles of Manhattan, {len(others)} of the other boroughs, {len(jersey)} of New Jersey'
+    return (
+        f'{len(manhattan)} tiles of Manhattan, {len(islands)} of the islands in the East River, '
+        f'{len(others)} of the other boroughs, {len(jersey)} of New Jersey'
+    )
 
 
 def make_over_the_river():

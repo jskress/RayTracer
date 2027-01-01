@@ -5,19 +5,16 @@
 //     object Manhattan()
 //
 // **It is written in meters, about the middle of the Empire State Building's tower**, which it leaves out: +Y up,
-// +X
-// toward the East River, +Z uptown (29 degrees east of true north), `y = 0` the sidewalk of Fifth Avenue at 34th
-// Street, and the water at `y = -15.24`.  The `new-york` library's building stands in the gap.
+// +X toward the East River, +Z uptown (29 degrees east of true north), `y = 0` the sidewalk of Fifth Avenue at
+// 34th Street, and the water at `y = -15.24`.  The `new-york` library's building stands in the gap.
 //
 // **It is generated from the city's own records**: every building's outline, roof height, ground height and year
-// from
-// New York City's Building Footprints; below about 60th Street, the setbacks and sloped roofs of the city's 3-D
-// Building Model of 2014; the shore from its Borough Boundaries.  Outlines are in decimeters.  New Jersey's shore
-// and the places of the East River bridges' towers are from OpenStreetMap, (c) OpenStreetMap contributors, and are
-// available under the Open Database License (openstreetmap.org/copyright).
+// from New York City's Building Footprints; below about 60th Street, the setbacks and sloped roofs of the city's
+// 3-D Building Model of 2014; the shore from its Borough Boundaries.  Outlines are in decimeters.  New Jersey's
+// shore and the places of the East River bridges' towers are from OpenStreetMap, (c) OpenStreetMap contributors,
+// and are available under the Open Database License (openstreetmap.org/copyright).
 //
 // What the records do not say is made up by rule: the colors, windows and lights of all but the best known, the
-// lots
-// of 1931 whose buildings have since gone, and the blocks beyond Manhattan.
+// lots of 1931 whose buildings have since gone, and the blocks beyond Manhattan.
 //
 // Names beginning `Ny` are the pieces it is made of.

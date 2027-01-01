@@ -1,0 +1,47 @@
+// The Chrysler Lobby
+//
+// Inside the Lexington Avenue doors in 1931: walls of red Moroccan marble, a floor of yellow Siena
+// travertine, the light all from behind sheets of amber onyx, and over the booth a clock whose hours and
+// minutes turn up as numerals.
+import 'new-york' { ChryslerLobby, ChryslerLobbyLights, NewYorker }
+
+context {
+    parallel pixel scanner
+    width 1200
+    height 1500
+    angles are degrees
+    white balance 4300
+    diffuse bounces 2  diffuse samples 3
+    reflection samples 2
+    emission samples 4
+    denoise
+    antialiasing depth 0
+    trace depth 5
+    info {
+        title 'The Chrysler Lobby'
+        author 'J. Stephen Kress'
+        description 'The lobby of the Chrysler Building in red marble, onyx and steel.'
+        copyright true
+        software __software__
+    }
+}
+camera {
+    location [-19.6, 1.6, 1.0]
+    look at [-7, 3.0, -3.1]
+    field of view 62
+    exposure 0.45
+}
+background [0, 0, 0]
+
+object ChryslerLobby(0.42)
+object ChryslerLobbyLights(1.0)
+
+// Those crossing it, and those who have stopped.
+for i in [0, 8] {
+    object NewYorker(item(list(303, 311, 320, 335, 342, 351, 360, 372, 384), i),
+        item(list(1, 0, 0, 1, 1, 0, 1, 1, 0), i)) {
+        rotate Y item(list(-80, 120, -60, 95, 170, 40, -100, 20, 200), i)
+        translate [item(list(-12.4, -5.4, -4.7, -9.2, -6.4, -10.6, -14.2, -5.6, -7.2), i), 0,
+            item(list(-0.6, -0.6, 0.1, -2.6, -5.6, 1.9, 1.4, -8.4, -10.2), i)]
+    }
+}
