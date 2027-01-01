@@ -130,33 +130,99 @@ public abstract class Pattern
         // features are going unmeasured.  Sampling by the max got the structured error only halfway
         // down; sampling each edge for what it actually spans is what a filter has to do to match a
         // box over the pixel.
-        (int stepsAcross, int stepsAlong) = StepsOver(footprint, finest);
+        return AverageOver(new Places(null, point, footprint, null, StepsOver(footprint, finest)));
+    }
+
+    // The average of the pattern's values over a patch.
+    //
+    // Stratified rather than scattered: the samples are spread evenly across the patch, which
+    // for something as regular as a lattice settles far faster than throwing them at random.
+    // They are the pattern's own arithmetic, not rays -- no traversal, no shadows, nothing
+    // beyond the handful of operations the pattern already does. That is the whole reason this
+    // is affordable where asking the sampler for more rays is not.
+    // The grid sits in the middle of each cell, laid down the same way at every point.  Jittering
+    // it per point was tried, on the theory that a grid identical everywhere would make an error
+    // identical everywhere and so gather into bands.  Measured, it is worse -- RMS 4.24 against
+    // 3.13, and half again the structured error -- because a stratified grid over a patch of the
+    // right size is already good quadrature, and scattering it only adds variance.  The banding
+    // it was meant to cure had a different cause: the patch was half the width it should be.
+    private double AverageOver(in Places places)
+    {
         double total = 0;
 
-        // Stratified rather than scattered: the samples are spread evenly across the patch, which
-        // for something as regular as a lattice settles far faster than throwing them at random.
-        // They are the pattern's own arithmetic, not rays -- no traversal, no shadows, nothing
-        // beyond the handful of operations the pattern already does. That is the whole reason this
-        // is affordable where asking the sampler for more rays is not.
-        // The grid sits in the middle of each cell, laid down the same way at every point.  Jittering
-        // it per point was tried, on the theory that a grid identical everywhere would make an error
-        // identical everywhere and so gather into bands.  Measured, it is worse -- RMS 4.24 against
-        // 3.13, and half again the structured error -- because a stratified grid over a patch of the
-        // right size is already good quadrature, and scattering it only adds variance.  The banding
-        // it was meant to cure had a different cause: the patch was half the width it should be.
-
-        for (int down = 0; down < stepsAlong; down++)
+        for (int down = 0; down < places.StepsAlong; down++)
         {
-            for (int across = 0; across < stepsAcross; across++)
-            {
-                double u = (across + 0.5) / stepsAcross - 0.5;
-                double v = (down + 0.5) / stepsAlong - 0.5;
-
-                total += Evaluate(point + footprint.Across * u + footprint.Along * v);
-            }
+            for (int across = 0; across < places.StepsAcross; across++)
+                total += Evaluate(places.At(across, down));
         }
 
-        return total / (stepsAcross * stepsAlong);
+        return total / (places.StepsAcross * places.StepsAlong);
+    }
+
+    // The places across a patch that a pattern's samples are taken at, in the space the pattern reads.
+    //
+    // **Each is carried through the warp by itself.**  The patch has edges in the bent space too, and laying the grid
+    // along those is as good while the warp runs straight across it; where the warp turns a corner within the patch it
+    // is not, since the chord runs on where the pattern is never read.  A ramp held flat at nought and rising from it
+    // was read below nought all along the edge of the flat part, wrapped round, and drawn there in the color of its far
+    // end: a thin outline round every star and marble vein.  An angle at its cut was read all the way round.
+    private readonly struct Places(Warp warp, Point middle, Footprint patch, Vector stir, (int Across, int Along) steps)
+    {
+        public int StepsAcross => steps.Across;
+
+        public int StepsAlong => steps.Along;
+
+        public Point At(int across, int down)
+        {
+            double u = (across + 0.5) / steps.Across - 0.5;
+            double v = (down + 0.5) / steps.Along - 0.5;
+            Point place = middle + patch.Across * u + patch.Along * v;
+
+            if (warp is null)
+                return place;
+
+            return stir is null ? warp.Bend(place) : warp.Bend(place) + stir;
+        }
+    }
+
+    // The places to sample a patch of the pattern at, from the point and patch the pattern is asked about, before the
+    // warp has bent them; false if the pattern has nothing fine enough to be sampled for, or there is no patch.
+    //
+    // Turbulence stirs the patch as a whole, by what it does to the middle: its layers are the dearest thing here, and
+    // those too fine for the patch are left out of it already.
+    private bool TryGetPlaces(Point point, Footprint footprint, out Places places)
+    {
+        double finest = FinestDetail;
+
+        places = default;
+
+        if (finest <= 0 || footprint is null || footprint.IsEmpty)
+            return false;
+
+        // How many samples go by the patch the pattern reads, which the warp may have made larger or smaller.
+        Footprint read = Warp is null ? footprint : Warp.Bend(point, footprint);
+        bool stirred = Turbulence is not null && !StirsItsOwnPoints;
+        (int Across, int Along) steps = StepsOver(read, finest);
+
+        if (Warp is null)
+        {
+            places = new Places(null, stirred ? Turbulence.Warp(point, read.Width) : point, footprint, null, steps);
+
+            return true;
+        }
+
+        Vector stir = null;
+
+        if (stirred)
+        {
+            Point bent = Warp.Bend(point);
+
+            stir = Turbulence.Warp(bent, read.Width) - bent;
+        }
+
+        places = new Places(Warp, point, footprint, stir, steps);
+
+        return true;
     }
 
     // How many samples a patch takes along each of its edges: as many as it spans the pattern's finest features,
@@ -193,11 +259,13 @@ public abstract class Pattern
     /// </para>
     /// </summary>
     public bool MayWrap =>
-        (WrapsItself || ((Frequency != 1 || Phase != 0) && !SpacesItselfByFrequency)) &&
-        AveragedOverAGrid.GetOrAdd(GetType(), type =>
-            type.GetMethod(nameof(Evaluate), [typeof(Point), typeof(Footprint)])?.DeclaringType == typeof(Pattern) &&
-            type.GetMethod(nameof(Evaluate), [typeof(Point), typeof(Footprint), typeof(Viewing)])?.DeclaringType ==
-            typeof(Pattern));
+        (WrapsItself || ((Frequency != 1 || Phase != 0) && !SpacesItselfByFrequency)) && IsAveragedOverAGrid;
+
+    // Whether a patch of the pattern is the plain average over the grid, the pattern having no way of its own.
+    private bool IsAveragedOverAGrid => AveragedOverAGrid.GetOrAdd(GetType(), type =>
+        type.GetMethod(nameof(Evaluate), [typeof(Point), typeof(Footprint)])?.DeclaringType == typeof(Pattern) &&
+        type.GetMethod(nameof(Evaluate), [typeof(Point), typeof(Footprint), typeof(Viewing)])?.DeclaringType ==
+        typeof(Pattern));
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, bool> AveragedOverAGrid = new ();
 
@@ -220,37 +288,27 @@ public abstract class Pattern
     /// <returns>How many values there are, or nought if the patch is too small to be sampled.</returns>
     public int SamplesOver(Point point, Footprint footprint, Span<double> values, out double value)
     {
-        double finest = FinestDetail;
-
         value = 0;
 
-        if (finest <= 0 || footprint is null || footprint.IsEmpty)
+        if (!TryGetPlaces(point, footprint, out Places places))
             return 0;
 
-        (point, footprint) = Bent(point, footprint);
-
-        if (Turbulence is not null && !StirsItsOwnPoints)
-            point = Turbulence.Warp(point, footprint.Width);
-
-        (int stepsAcross, int stepsAlong) = StepsOver(footprint, finest);
         int count = 0;
         double total = 0;
 
         // The same grid as the averaging, summed in the same order.
-        for (int down = 0; down < stepsAlong; down++)
+        for (int down = 0; down < places.StepsAlong; down++)
         {
-            for (int across = 0; across < stepsAcross; across++)
+            for (int across = 0; across < places.StepsAcross; across++)
             {
-                double u = (across + 0.5) / stepsAcross - 0.5;
-                double v = (down + 0.5) / stepsAlong - 0.5;
-                double raw = Evaluate(point + footprint.Across * u + footprint.Along * v);
+                double raw = Evaluate(places.At(across, down));
 
                 total += raw;
                 values[count++] = Shape(raw);
             }
         }
 
-        value = Shape(total / (stepsAcross * stepsAlong));
+        value = Shape(total / (places.StepsAcross * places.StepsAlong));
 
         return count;
     }
@@ -271,29 +329,19 @@ public abstract class Pattern
     /// value at the point is the answer.</returns>
     public bool SharesOver(Point point, Footprint footprint, Span<double> shares)
     {
-        double finest = FinestDetail;
-
-        if (finest <= 0 || footprint is null || footprint.IsEmpty)
+        if (!TryGetPlaces(point, footprint, out Places places))
             return false;
 
-        (point, footprint) = Bent(point, footprint);
-
-        if (Turbulence is not null && !StirsItsOwnPoints)
-            point = Turbulence.Warp(point, footprint.Width);
-
-        (int stepsAcross, int stepsAlong) = StepsOver(footprint, finest);
-        double count = stepsAcross * stepsAlong;
+        double count = places.StepsAcross * places.StepsAlong;
 
         // Counted in whole samples and shared out once, so that a patch wholly one pigment has a share of exactly one.
         shares.Clear();
 
-        for (int down = 0; down < stepsAlong; down++)
+        for (int down = 0; down < places.StepsAlong; down++)
         {
-            for (int across = 0; across < stepsAcross; across++)
+            for (int across = 0; across < places.StepsAcross; across++)
             {
-                double u = (across + 0.5) / stepsAcross - 0.5;
-                double v = (down + 0.5) / stepsAlong - 0.5;
-                int index = (int) Shape(Evaluate(point + footprint.Across * u + footprint.Along * v));
+                int index = (int) Shape(Evaluate(places.At(across, down)));
 
                 shares[Math.Clamp(index, 0, shares.Length - 1)]++;
             }
@@ -360,6 +408,10 @@ public abstract class Pattern
     public double ValueFor(Point point, Footprint footprint)
     {
         footprint ??= Footprint.None;
+
+        if (Warp is not null && IsAveragedOverAGrid && TryGetPlaces(point, footprint, out Places places))
+            return Shape(AverageOver(places));
+
         (point, footprint) = Bent(point, footprint);
 
         double width = footprint.Width;
@@ -381,7 +433,8 @@ public abstract class Pattern
     /// <returns>The derived pattern value.</returns>
     public double ValueFor(Point point, Footprint footprint, Viewing viewing)
     {
-        if (viewing.IsEmpty)
+        // A pattern averaged over the grid has no use for the directions.
+        if (viewing.IsEmpty || (Warp is not null && IsAveragedOverAGrid))
             return ValueFor(point, footprint);
 
         footprint ??= Footprint.None;

@@ -1628,10 +1628,14 @@ a ground plane met near the horizon reaches in a fine gravel's noise (a fountain
 A pattern's `warp { X { } Y { } Z { } }` (`Patterns/Warp.cs`, `Pattern.Warp`, parsed beside turbulence in either order)
 bends the space it is read in: each coordinate said is a compiled field function of the point (`FieldFunction`, so a
 single expression, scene functions folded in), the rest stand.  Done FIRST -- before turbulence, in the pattern's own
-space (after its transforms), in `ValueFor`, `SamplesOver` and `SharesOver` (`Pattern.Bent`) -- with the footprint
-carried as the chord of each edge through it, so filtering averages where the bent pattern reads; a warped picture's
-slope is sampled, not taken along its texels.  `planks { plank size [l, w, d]  seam size s }` (`Patterns/PlanksPattern.cs`,
-sizes read by hand either side of the colors, as brick's) is boards along X lying beside each other across Y and Z,
+space (after its transforms), in `ValueFor`, `SamplesOver` and `SharesOver`.  A pattern averaged over the grid has
+each place of the patch bent by itself (`Pattern.Places`; how many go by the chord), so a warp may hold a value flat
+or jump; until 2026-12-29 the grid was laid along the chord of each edge, which ran on past what the warp gives: a
+ramp held at 0 was read below it, wrapped, and ringed in its far end's color (the Acropolis's rock came out too
+dark), and an angle's cut was a smear.  A noise or a picture filters itself over the chord (`Pattern.Bent`).  A map
+starts again AT 1, so a ramp's top is held just under it (0.98 v).  A warped picture's slope is sampled, not taken
+along its texels.  `planks { plank size [l, w, d]  seam size s }` (`Patterns/PlanksPattern.cs`, sizes read by hand
+either side of the colors, as brick's) is boards along X lying beside each other across Y and Z,
 CENTERED on nought both ways (laid from a seam, a floor at y = 0 was seam end to end), butts shifted by the golden and
 silver ratios' fractions per row and layer, a seam 0 and a board 0.5 + 0.5 x `Field.DrawFor`, rising smoothstep across
 the seam so a `normal planks` is a rounded groove (a step has no slope a normal can take).  The `sailing-ships` hulls

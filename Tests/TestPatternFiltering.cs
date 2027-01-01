@@ -1,7 +1,9 @@
 using RayTracer.Basics;
+using RayTracer.Fields;
 using RayTracer.Graphics;
 using RayTracer.Patterns;
 using RayTracer.Pigments;
+using RayTracer.Terms;
 
 namespace Tests;
 
@@ -125,6 +127,112 @@ public class TestPatternFiltering
         Assert.IsTrue(pigment.GetColorFor(away, small).Matches(map.GetColorFor(away, gradient.ValueFor(away, small), small)),
             "away from the repeat, the color of the average as before");
     }
+
+    /// <summary>
+    /// A ramp read through a warp that holds it flat at one end of its range shows none of the color at the other end.
+    /// The patch used to be read along a straight chord from the bent middle, which ran on below nought where the warp
+    /// never does, wrapped round, and laid a thin line of the far end's color all along the edge of the flat part.
+    /// </summary>
+    [TestMethod]
+    public void TestARampHeldAtAnEndShowsNoneOfTheOther()
+    {
+        PigmentSet map = new ();
+
+        map.AddEntry(new SolidPigment(Colors.Red), 0);
+        map.AddEntry(new SolidPigment(Colors.Blue), 0.99);
+
+        Footprint patch = new (new Vector(0.1, 0, 0), new Vector(0, 0, 0.1));
+
+        // Held at nought and rising from it, and rising to just under one and held there.
+        (string, FieldExpression, Func<double, double>, double)[] holds =
+        [
+            ("held at its start", Call("max", FieldVariable.X, new FieldConstant(0)), x => Math.Max(x, 0), 0),
+            ("held at its end", Call("min", FieldVariable.X, new FieldConstant(0.985)), x => Math.Min(x, 0.985), 0.985)
+        ];
+
+        foreach ((string name, FieldExpression held, Func<double, double> value, double corner) in holds)
+        {
+            PatternPigment pigment = new ()
+            {
+                Pattern = new GradientPattern { BandType = BandType.LinearX, Warp = new Warp(held, null, null) },
+                PigmentSet = map
+            };
+
+            for (int step = -20; step <= 20; step++)
+            {
+                double middle = corner + step * 0.005;
+                double blue = 0;
+
+                for (int sample = 0; sample < 1000; sample++)
+                    blue += value(middle + ((sample + 0.5) / 1000 - 0.5) * 0.1) / 0.99 / 1000;
+
+                Color color = pigment.GetColorFor(new Point(middle, 0, 0.5), patch);
+
+                Assert.AreEqual(blue, color.Blue, 0.01, $"{name}, the patch at {middle:0.000} came out {color}");
+                Assert.AreEqual(1 - blue, color.Red, 0.01, $"{name}, the patch at {middle:0.000} came out {color}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// The same of a pattern that picks among pigments: held at the very edge of a square, it shows that square alone
+    /// and none of the one the other side, whether two pigments are mixed by the average pick or more by their shares.
+    /// </summary>
+    [TestMethod]
+    public void TestALatticeHeldAtAnEdgeShowsNoneOfItsNeighbor()
+    {
+        Warp held = new (Call("max", FieldVariable.X, new FieldConstant(0)), null, null);
+        Footprint patch = new (new Vector(0.1, 0, 0), new Vector(0, 0, 0.1));
+
+        foreach (Pattern pattern in new Pattern[] { new CheckerPattern { Warp = held }, new SquarePattern { Warp = held } })
+        {
+            PigmentSet pigments = new ();
+
+            pigments.AddEntry(new SolidPigment(Colors.Red));
+
+            for (int index = 1; index < pattern.DiscretePigmentsNeeded; index++)
+                pigments.AddEntry(new SolidPigment(Colors.Blue));
+
+            PatternPigment pigment = new () { Pattern = pattern, PigmentSet = pigments };
+
+            for (int step = -20; step <= 20; step++)
+            {
+                Color color = pigment.GetColorFor(new Point(step * 0.005, 0, 0.5), patch);
+
+                Assert.IsTrue(color.Matches(Colors.Red),
+                    $"{pattern.GetType().Name}: the patch at {step * 0.005:0.000} came out {color}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// A warp that jumps -- an angle at its cut -- is read either side of the jump and nowhere between, so planks laid
+    /// round a pipe show no smear down the line where the angle starts again.
+    /// </summary>
+    [TestMethod]
+    public void TestAPatchAcrossAJumpHoldsOnlyWhatLiesEitherSide()
+    {
+        // The angle round the Y axis, cut along -X, as twenty whole boards.
+        FieldExpression around = FieldArithmetic.Of(FieldOperator.Multiply, new FieldConstant(10 / Math.PI),
+            Call("atan2", FieldVariable.Z, FieldVariable.X));
+        PlanksPattern planks = new ()
+        {
+            PlankSize = new Vector(1000, 1, 1), SeamSize = 0.02, Warp = new Warp(null, around, null)
+        };
+        Footprint patch = new (new Vector(0, 0, 0.02), new Vector(0, 0.02, 0));
+
+        // The cut falls in the middle of a board: boards are centered on nought, so the tenth from it either way is one
+        // half each side of the cut.  Beside it, a patch lies wholly on one half.
+        double below = planks.ValueFor(new Point(-1, 0, -0.05), patch);
+        double above = planks.ValueFor(new Point(-1, 0, 0.05), patch);
+        double across = planks.ValueFor(new Point(-1, 0, 0), patch);
+
+        Assert.AreEqual((below + above) / 2, across, 1e-9, $"{below} below the cut, {above} above it, {across} across it");
+    }
+
+    private static FieldExpression Call(string name, params FieldExpression[] arguments) =>
+        FieldCall.Of(FunctionCatalog.Instance.ResolveForTypes(name, [.. arguments.Select(_ => typeof(double))]).Signature,
+            arguments, null);
 
     [TestMethod]
     public void TestAPatchOfNothingLeavesAPatternExactlyAsItWas()
