@@ -53,7 +53,7 @@ public class Extrusion : ExtrudedSurface, IAssembled
     private Surface _rounded;
     private GeneralPath _roundedSides;
 
-    private readonly List<ExtrusionPathSurface> _surfaces = [];
+    private ExtrusionWalls _walls;
     private readonly List<TaperedExtrusionPathSurface> _taperedSurfaces = [];
 
     private Parallelogram _top;
@@ -85,7 +85,7 @@ public class Extrusion : ExtrudedSurface, IAssembled
         // done and so renders the same to the last bit.
         _taperRate = (Taper - 1) / (MaximumY - MinimumY);
 
-        _surfaces.Clear();
+        _walls = null;
         _taperedSurfaces.Clear();
 
         if (IsTapered)
@@ -96,8 +96,7 @@ public class Extrusion : ExtrudedSurface, IAssembled
         }
         else
         {
-            _surfaces.AddRange(Path.NormalizeFor3D().Segments
-                .Select(segment => new ExtrusionPathSurface(segment, MinimumY, MaximumY)));
+            _walls = new ExtrusionWalls(Path.NormalizeFor3D().Segments, MinimumY, MaximumY);
         }
 
         _top = null;
@@ -271,13 +270,7 @@ public class Extrusion : ExtrudedSurface, IAssembled
             return;
         }
 
-        TwoDRay projectedRay = TwoDRay.ProjectedToXz(ray);
-
-        intersections.AddRange(_surfaces
-            .Select(surface => surface.GetTwoDIntersections(ray, projectedRay))
-            .SelectMany(intersectionData => intersectionData)
-            .Where(intersection => intersection != null)
-            .Select(intersection => intersection.FromXz(this)));
+        _walls.AddIntersections(this, ray, intersections);
     }
 
     /// <summary>

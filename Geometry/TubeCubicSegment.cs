@@ -88,6 +88,7 @@ public class TubeCubicSegment : Surface
     private double _dotK2K2;
     private double _dotK2K3;
     private double _dotK3K3;
+    private TubeReach _reach;
 
     /// <summary>
     /// This method precomputes the values that stay constant for the segment, regardless of
@@ -126,6 +127,8 @@ public class TubeCubicSegment : Surface
         _dotK2K2 = _k2Scaled.Dot(_k2Scaled);
         _dotK2K3 = _k2Scaled.Dot(_k3Scaled);
         _dotK3K3 = _k3Scaled.Dot(_k3Scaled);
+        _reach = new TubeReach(
+            [Start, Control1, Control2, End], StartRadius, Control1Radius, Control2Radius, EndRadius);
     }
 
     /// <summary>
@@ -166,6 +169,9 @@ public class TubeCubicSegment : Surface
     /// <param name="intersections">The list to add any intersections to.</param>
     public override void AddIntersections(Ray ray, List<Intersection> intersections)
     {
+        if (!_reach.MayMeet(ray))
+            return;
+
         int sideStart = intersections.Count;
 
         AddLateralIntersections(ray, intersections);

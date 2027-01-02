@@ -62,7 +62,7 @@ public readonly record struct Casing(Point Corner, Vector First, Vector Second, 
     /// This method returns the control points of the piece of a Bézier curve between two of its places, by de
     /// Casteljau's construction: cut at the far place, then the near part cut at the near place.
     /// </summary>
-    private static Point[] Between(Point[] controls, double from, double to)
+    internal static Point[] Between(Point[] controls, double from, double to)
     {
         Point[] near = CutAt(controls, to).Near;
 
