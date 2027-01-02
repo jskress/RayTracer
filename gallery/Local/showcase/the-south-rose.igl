@@ -1,0 +1,43 @@
+// The South Rose
+//
+// A clear midday in February, when the sun stands low enough to throw the whole of the south rose, thirteen meters
+// across, over the floor of the north transept.  Colored light off the floor is most of what lights the walls.
+import 'paris' { NotreDameInside, NotreDameDaylight, NotreDameFurnished }
+import 'athens' { AthensVisitor }
+
+context {
+    parallel pixel scanner
+    width 1200
+    height 1500
+    angles are degrees
+    diffuse bounces 2  diffuse samples 2
+    reflection samples 1
+    light tree samples 4 split 1.5
+    denoise
+    antialiasing depth 0
+    info {
+        title 'The South Rose'
+        author 'J. Stephen Kress'
+        description 'The sun through the south rose of Notre-Dame, and its colors across the floor.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [1.6, 1.85, 22.6]
+    look at [-0.5, 10.6, -23]
+    field of view 80
+    exposure 3.6
+}
+
+background physical sky { sun elevation 33.5  sun azimuth -1.5  turbidity 2.5  brightness 3 }
+
+object NotreDameInside()
+object NotreDameDaylight(0.03)
+object NotreDameFurnished(0)
+
+object AthensVisitor(7, 0) { rotate Y 170  translate [-2.6, 0, 11.5] }
+object AthensVisitor(12, 2) { rotate Y 185  translate [-1.7, 0, 11.2] }
+object AthensVisitor(21, 0) { rotate Y 200  translate [3.9, 0, 8.2] }
+object AthensVisitor(33, 1) { rotate Y 250  translate [5.0, 0, 13.4] }

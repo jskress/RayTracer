@@ -1,0 +1,24 @@
+// The middle of Paris, building by building: the islands, the quays, the bridges, and both banks for two
+// kilometers round Notre-Dame.
+//
+//     import 'central-paris' { CentralParis }
+//
+//     object CentralParis()
+//
+// **It is written in meters, in the frame of the `paris` library's cathedral**, which it leaves out: about the
+// middle of the crossing, +X east along the nave (116.4 degrees from north), +Y up, +Z north of that, `y = 0`
+// the nave's floor.  The streets of the island lie about half a meter under that, and the Seine, which is the
+// scene's to lay, at `y = -7.9`.
+//
+// **It is generated from public records** by `generators/paris/`, not for editing by hand.  Every building's
+// outline, the heads of its walls, what its roof is laid with, and the river: IGN, BD TOPO.  The roofs' ridges
+// and the quays: IGN, LiDAR HD; both under the Licence Ouverte 2.0.  The trees: Ville de Paris, *Les arbres*,
+// and the bridges: (c) OpenStreetMap contributors, both available under the Open Database License
+// (opendatacommons.org/licenses/odbl).
+//
+// What the records do not say is made up by rule: the colors, the windows and which of them are lit, the dormers
+// and the chimneys, the shapes of most roofs, and the city past two kilometers.
+//
+// Names beginning `Pa` are the pieces it is made of.
+
+import 'trees' { Maple, Poplar, Birch }

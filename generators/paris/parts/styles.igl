@@ -1,0 +1,290 @@
+// How far inside a window a place on a wall is: 0 on the wall, 1 in the glass.  A wall that runs along X or
+// along Z is measured alike by x + z.  The outlines are drawn in tenths of a meter.
+function PaPane(x, y, z, bay, story, wide, tall) -> number {
+    return 0.98 * clamp(min((wide / 2 - abs(mod(0.1 * (x + z) / bay, 1) - 0.5)) * bay * 20,
+        (tall / 2 - abs(mod(y / story, 1) - 0.5)) * story * 20), 0, 1)
+}
+// The bars of a window: its frame, the post between its two leaves, and a bar across.
+function PaBars(x, y, z, bay, story, wide) -> number {
+    return 0.98 * clamp(22 * min(abs(mod(0.1 * (x + z) / bay, 1) - 0.5) * bay - 0.02,
+        abs(mod(y / story, 1) - 0.60) * story - 0.02), 0, 1)
+}
+// A number of its own for each window.
+function PaCell(x, y, z, bay, story, k) -> number {
+    return 0.98 * clamp(mod(97.31 * noise(1.37 * floor(0.1 * (x + z) / bay) + k, 2.71 * floor(y / story),
+        3.1 * k + 0.37 * floor(0.004 * (x - z))), 1), 0, 1)
+}
+// The balconies' iron along the second floor and the fifth, and the lines the stories draw between.
+function PaLines(y, story) -> number {
+    return 0.98 * clamp(1 - 14 * min(abs(mod(y / story, 3) - 1.22) * story - 0.42, 1), 0, 1)
+}
+function PaCourse(y, story) -> number { return 0.98 * clamp(1 - 9 * (abs(mod(y / story,
+    1) - 0.04) * story - 0.06), 0, 1) }
+
+// What a wall is made of: pale limestone, most of it, and old plaster; `k` picks the shade.
+PaShades = list([0.62, 0.56, 0.45], [0.67, 0.62, 0.52], [0.56, 0.50, 0.40], [0.70, 0.66, 0.58], [0.60, 0.55, 0.46],
+    [0.52, 0.47, 0.39], [0.74, 0.70, 0.62], [0.66, 0.58, 0.45], [0.63, 0.60, 0.54], [0.42, 0.25, 0.18],
+    [0.55, 0.54, 0.52], [0.58, 0.53, 0.43])
+primitive PaWall(k, story, lit) -> material {
+    c = item(PaShades, k)
+    return material {
+        pigment layer {
+            linear X gradient {
+                warp { X { PaCourse(y, story) } Y { 0 } Z { 0 } }
+                [0, [0, 0, 0, 0], 0.5, [0.12, 0.10, 0.08, 0.30], 0.98, [0.12, 0.10, 0.08, 0.30]] },
+            bozo with seed 11 {
+                [0, [0.16, 0.14, 0.12, 0.45], 0.42, [0.16, 0.14, 0.12, 0.10], 0.7, [0, 0, 0, 0]]
+                scale [60, 9, 60] },
+            c
+        }
+        specular 0  emission (lit > 0 ? 0.030 * lit : 0)
+    }
+}
+// A wall with its windows: `bay` from one to the next, `story` from floor to floor, both in meters, and how much
+// of either a window takes.
+primitive PaStyle(k, bay, story, wide, tall, lit) -> material {
+    return material blend linear X gradient {
+        warp { X { PaPane(x, y, z, bay, story, wide, tall) } Y { 0 } Z { 0 } }
+        [0.25, material PaWall(k, story, lit),
+         0.75, material blend linear X gradient {
+            warp { X { PaBars(x, y, z, bay, story, wide) } Y { 0 } Z { 0 } }
+            [0.3, material { pigment [0.60, 0.58, 0.54]  specular 0  emission (lit > 0 ? 0.05 * lit : 0) },
+             0.7, material {
+                pigment linear X gradient {
+                    warp { X { PaCell(x, y, z, bay, story, k) } Y { 0 } Z { 0 } }
+                    [0, [0.022, 0.026, 0.032], 0.9990 - 0.75 * lit, [0.040, 0.044, 0.050],
+                     0.9991 - 0.75 * lit, [0.30, 0.17, 0.07], 0.9995 - 0.35 * lit, [0.75, 0.46, 0.20],
+                     0.9998 - 0.10 * lit, [1, 0.74, 0.44], 1, [0.85, 0.88, 1]]
+                }
+                emission (lit > 0 ? 2.6 * lit : 0)  specular 0  fresnel reflective 0.05 }]
+        }]
+    }
+}
+// The shops along a street's foot are left to the dark: nothing of them is seen but from the street itself.
+primitive PaBlind(k, lit) -> material { return material PaWall(k, 4.6, lit) }
+
+// A roof's end against its neighbor is a wall; the rest is laid with zinc, slate, tile or gravel.
+primitive PaLaid(what) -> material {
+    return material blend facing { toward [0, 1, 0]
+        [0.53, material { pigment bozo with seed 21 { [0, [0.40, 0.36, 0.30], 1, [0.66, 0.61, 0.52]] scale [3, 7,
+            3] }
+            specular 0 },
+         0.56, what] }
+}
+PaZincSheet = material {
+    pigment layer {
+        bozo with seed 22 { [0, [0.20, 0.22, 0.24, 0.55], 0.5, [0.3, 0.32, 0.34, 0.1], 1, [0.66, 0.70, 0.74, 0.35]]
+            scale [2.2, 5, 2.2] },
+        bozo with seed 23 { [0, [0.33, 0.36, 0.39], 1, [0.47, 0.50, 0.53]] scale [17, 30, 17] }
+    }
+    specular 0.25  shininess 30
+}
+PaSlateLaid = material {
+    pigment layer {
+        bozo with seed 24 { [0, [0.05, 0.055, 0.065, 0.6], 1, [0.28, 0.29, 0.31, 0.3]] scale [1.2, 0.5, 1.2] },
+        bozo with seed 25 { [0, [0.10, 0.11, 0.13], 1, [0.19, 0.20, 0.22]] scale [22, 30, 22] }
+    }
+    specular 0.15  shininess 20
+}
+PaTileLaid = material {
+    pigment layer {
+        bozo with seed 26 { [0, [0.12, 0.08, 0.06, 0.6], 0.6, [0.3, 0.18, 0.12, 0.1], 1, [0.52, 0.34, 0.24, 0.4]]
+            scale [0.8, 0.5, 0.8] },
+        bozo with seed 27 { [0, [0.27, 0.16, 0.11], 1, [0.42, 0.27, 0.19]] scale [16, 30, 16] }
+    }
+    specular 0
+}
+PaGravel = material {
+    pigment bozo with seed 28 { [0, [0.25, 0.25, 0.24], 0.5, [0.38, 0.37, 0.35], 1, [0.52, 0.51, 0.49]]
+        scale [7, 20, 7] }
+    specular 0
+}
+PaPavingStone = material {
+    pigment layer {
+        bozo with seed 31 { [0, [0.14, 0.13, 0.11, 0.6], 1, [0.5, 0.47, 0.4, 0.2]] scale [3, 3, 3] },
+        bozo with seed 32 { [0, [0.34, 0.31, 0.26], 1, [0.46, 0.43, 0.37]] scale [25, 25, 25] }
+    }
+    specular 0
+}
+// The quays' walls, damp and dark at the foot; their stones are laid in courses near by, where each length of
+// wall is a block of its own.  The land is drawn in tenths of a meter across, and these with it.
+PaDamp = pigment linear Y gradient {
+    [0, [0.035, 0.042, 0.028, 0.92], 0.07, [0.07, 0.075, 0.05, 0.7], 0.16, [0.10, 0.095, 0.075, 0.25],
+     0.35, [0.1, 0.09, 0.08, 0], 1, [0.1, 0.09, 0.08, 0]]
+    scale 9  translate Y -8.0
+}
+PaQuayWall = material {
+    pigment layer {
+        PaDamp,
+        bozo with seed 33 { [0, [0.17, 0.15, 0.12, 0.6], 0.6, [0.2, 0.18, 0.15, 0]] scale [30, 4, 30] },
+        bozo with seed 34 { [0, [0.31, 0.29, 0.25], 1, [0.44, 0.41, 0.35]] scale [11, 0.45, 11] }
+    }
+    specular 0
+}
+PaQuayStones = material {
+    pigment layer {
+        PaDamp,
+        bozo with seed 36 { [0, [0.10, 0.09, 0.07, 0.55], 0.45, [0.14, 0.12, 0.10, 0.18], 0.65, [0.2, 0.18, 0.15,
+            0]]
+            scale [0.8, 5.5, 0.8] },
+        bozo with seed 37 { [0, [0.52, 0.49, 0.43, 0.5], 0.5, [0.5, 0.45, 0.36, 0], 1, [0.30, 0.25, 0.18, 0.5]]
+            scale [0.9, 0.42, 0.9] },
+        brick { brick size [1.15, 0.45, 50]  mortar size 0.025
+            color [0.20, 0.185, 0.16], color [0.41, 0.385, 0.33]  translate Z 21 }
+    }
+    normal brick { brick size [1.15, 0.45, 50]  mortar size 0.05  depth 0.5  translate Z 21 }
+    specular 0
+}
+// The parapet along its top: a course and a half of long stones under a coping.
+PaParapetStone = material {
+    pigment layer {
+        bozo with seed 38 { [0, [0.14, 0.12, 0.10, 0.5], 0.5, [0.2, 0.18, 0.15, 0]] scale [1.1, 1.6, 1.1] },
+        bozo with seed 39 { [0, [0.52, 0.49, 0.43, 0.35], 0.5, [0.5, 0.45, 0.36, 0], 1, [0.32, 0.27, 0.20, 0.35]]
+            scale [1.3, 0.47, 1.3] },
+        brick { brick size [1.45, 0.465, 50]  mortar size 0.018
+            color [0.26, 0.24, 0.205], color [0.50, 0.465, 0.395]  translate [0, 0.37, 21] }
+    }
+    specular 0
+}
+primitive PaStreet(lit) -> material {
+    return material blend facing { toward [0, 1, 0]
+        [0.7, PaQuayWall,
+         0.8, material {
+            pigment layer {
+                bozo with seed 35 { [0, [0.08, 0.08, 0.08, 0.5], 1, [0.4, 0.38, 0.35, 0.3]] scale [6, 6, 6] },
+                [0.22, 0.215, 0.205]
+            }
+            specular 0  emission (lit > 0 ? [0.30 * lit, 0.19 * lit, 0.10 * lit] : [0, 0, 0]) }]
+    }
+}
+
+// A wall's outline, drawn in tenths of a meter in a frame turned `t` so that it runs along it.
+primitive PaW(p, h, g, t) -> extrusion {
+    return extrusion { path { svg p }  min Y g  max Y h  scale [0.1, 1, 0.1]  rotate Y -t }
+}
+// A roof's top.
+primitive PaT(p, h) -> extrusion { return extrusion { path { svg p }  min Y h - 0.3  max Y h
+    scale [0.1, 1, 0.1] } }
+// A roof's slopes, from an outline at `y0` in to another at `y1`: corner by corner, in tenths of a meter, each
+// one's place past the first at [x, z], and how far in the upper one stands from it.
+primitive PaR(x, z, y0, y1, c) -> group {
+    n = count(c) / 4
+    return group {
+        for i in [0, n) {
+            a = 4 * i
+            b = 4 * mod(i + 1, n)
+            px = item(c, a)
+            pz = item(c, a + 1)
+            qx = item(c, b)
+            qz = item(c, b + 1)
+            triangle { points [px, y0, pz], [qx, y0, qz], [qx + item(c, b + 2), y1, qz + item(c, b + 3)] }
+            if (abs(item(c, a + 2) - item(c, b + 2) + px - qx) + abs(item(c, a + 3) - item(c, b + 3)
+                + pz - qz) > 0.5) {
+                triangle { points [px, y0, pz], [qx + item(c, b + 2), y1, qz + item(c, b + 3)],
+                    [px + item(c, a + 2), y1, pz + item(c, a + 3)] }
+            }
+        }
+        scale [0.1, 1, 0.1]
+        translate [x / 10, 0, z / 10]
+    }
+}
+
+// A cone from a radius of `r0` at `y0` to a smaller one, `r1`, at `y1`.
+primitive PaCone(r0, y0, r1, y1) -> conic {
+    tall = (y1 - y0) / (1 - r1 / r0)
+    return conic { min Y -1  max Y -r1 / r0  scale [r0, tall, r0]  translate Y y0 + tall }
+}
+
+// A dormer, its foot at nought on the eaves, looking along +Z.
+primitive PaDormer(lit) -> group {
+    return group {
+        cube { scale [0.72, 1.14, 0.55]  translate [0, 1.03, -0.72]  material PaLaid(PaZincSheet) }
+        cube { scale [0.80, 0.07, 0.66]  translate [0, 2.2, -0.68]  material PaZincSheet }
+        cube { scale [0.50, 0.82, 0.02]  translate [0, 1.15, -0.165]
+            material { pigment (lit > 0 ? [1, 0.68, 0.36] : [0.03, 0.035, 0.045])  specular 0
+                emission (lit > 0 ? 1.6 * lit : 0)  fresnel reflective 0.05 } }
+        for s in [0, 2] { cube { scale [0.035, 0.84, 0.03]  translate [0.5 * (s - 1), 1.15, -0.155]
+            material { pigment [0.62, 0.60, 0.56]  specular 0 } } }
+        cube { scale [0.5, 0.03, 0.03]  translate [0, 1.5, -0.155]  material { pigment [0.62, 0.60, 0.56]
+            specular 0 } }
+    }
+}
+// A stack of chimneys along X, its top at nought.
+primitive PaStack(k) -> group {
+    n = item(list(4, 7, 10), k)
+    return group {
+        cube { scale [0.17 * n + 0.1, 1.9, 0.24]  translate Y -1.9
+            material { pigment item(list([0.52, 0.45, 0.36], [0.40, 0.27, 0.20], [0.60, 0.54, 0.45]), k)
+                specular 0 } }
+        cube { scale [0.17 * n + 0.16, 0.07, 0.30]  material { pigment [0.45, 0.41, 0.35]  specular 0 } }
+        for i in [0, n) {
+            object PaCone(0.115, 0, 0.085, 0.55) { translate [0.34 * (i - (n - 1) / 2), 0.05, 0]
+                material { pigment [0.50, 0.24 + 0.02 * mod(i, 3), 0.14]  specular 0 } }
+        }
+    }
+}
+// Dormers, or stacks, set out from a list: five numbers each.
+primitive PaDormers(c, lit) -> group {
+    return group {
+        for i in [0, count(c) / 5) {
+            object PaDormer(lit * item(c, 5 * i + 4)) { rotate Y item(c, 5 * i + 3)
+                translate [item(c, 5 * i), item(c, 5 * i + 1), item(c, 5 * i + 2)] }
+        }
+    }
+}
+primitive PaStacks(c) -> group {
+    return group {
+        for i in [0, count(c) / 5) {
+            object PaStack(item(c, 5 * i + 4)) { rotate Y item(c, 5 * i + 3)
+                translate [item(c, 5 * i), item(c, 5 * i + 1), item(c, 5 * i + 2)] }
+        }
+    }
+}
+
+// Trees: near ones grown, far ones a few balls of leaves each.
+primitive PaFarTree(k, leaf) -> group {
+    return group {
+        for i in [0, 6] {
+            sphere {
+                scale [0.22 + 0.08 * random(i, k), 0.17 + 0.06 * random(i, k, 1), 0.22 + 0.08 * random(i, k, 2)]
+                translate [0.20 * sin(i * 2.4) * min(i, 1), 0.45 + 0.055 * i, 0.20 * cos(i * 2.4) * min(i, 1)]
+            }
+        }
+        material {
+            pigment bozo with seed 41 { [0, [0.05, 0.085, 0.028], 0.5, [0.11, 0.17, 0.055], 1, [0.20, 0.27, 0.09]]
+                scale 0.05 }
+            normal bozo with seed 42 { depth 0.9  scale 0.035 }
+            specular 0
+        }
+    }
+}
+primitive PaFarTrees(c) -> group {
+    return group {
+        for i in [0, count(c) / 4) {
+            h = item(c, 4 * i + 2)
+            object PaFarTree(mod(i, 5), 1) { scale [h * 0.85, h, h * 0.85]  rotate Y 77 * i
+                translate [item(c, 4 * i), item(c, 4 * i + 3), item(c, 4 * i + 1)] }
+        }
+    }
+}
+// A plane tree is grown as a maple, a poplar as itself, each at one of a few heights and then made the least bit
+// taller or shorter, so that every one is the same few trees over again.  In autumn they turn one by one: of the
+// planes one in five has, of the rest two in three.
+primitive PaNearTrees(c, season) -> group {
+    return group {
+        for i in [0, count(c) / 5) {
+            h = item(c, 5 * i + 2)
+            kind = item(c, 5 * i + 3)
+            grown = (h < 8 ? 6 : h < 12.5 ? 10 : h < 18 ? 15 : 21)
+            v = 1 + mod(i, 2)
+            now = (season == 'autumn' and random(i, 77) > (kind == 0 ? 0.2 : 0.66) ? 'summer' : season)
+            group {
+                if (kind == 1) { object Poplar(grown, now, v) }
+                else if (kind == 2) { object Birch(min(grown, 15), now, v) }
+                else { object Maple(grown, now, v) }
+                scale h / (kind == 2 ? min(grown, 15) : grown)  rotate Y item(c, 5 * i + 4)
+                translate [item(c, 5 * i), -0.5, item(c, 5 * i + 1)]
+            }
+        }
+    }
+}

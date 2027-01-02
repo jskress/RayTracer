@@ -1230,6 +1230,48 @@ Eight showcase scenes: `two-towers-in-1931.igl` (15 min), `out-on-a-steel-eagle.
 `the-lexington-avenue-entrance.igl` (31 min), `the-chrysler-lobby.igl` (56 min) and `the-chrysler-observatory.igl`
 (1 h 2 min) at 1200x1500.
 
+The `paris` library (2027-01-01) is Notre-Dame twice on one plan, `NotreDame(today)` from outside (1 now, 0 about
+1350) and `NotreDameInside(today)` from within, with `NotreDameDaylight(share)`, `NotreDameFurnished(lit)`,
+`NotreDameChoirOf1350(lit)`, `NotreDameForest()`, `NotreDameSquare(visitors)`, `NotreDameSquareOf1350(people)`,
+`Stryge()` and `ParisianOf1350(v)`.  Meters about the middle of the crossing, +X east along the nave (bearing
+116.4), +Z north, y = 0 the nave's floor; a sun at true bearing b is at azimuth 206.4 - b.  Measured off the plates
+of Lassus and Viollet-le-Duc's *Monographie* (y there is over the floor; plate 26 is the front, 49.2 m with its side
+buttresses); the choir stands in a frame of its own, turned 1.2 degrees about x = -7.6.  Glass is handed in as
+materials: dark from outside, colored within.  **Inside there is no `sky light` and no portal**: scores of windows
+made both slow and grainy, so a soft area light hangs inside each (`NdDaylight`), under a light tree; turn it down
+to 0.03 and the sun's colors on the floor are the light of the room.  The old four-story bays Viollet-le-Duc put
+back stand only in today's.
+The church is closed all round, `NotreDameInside` standing a wall where the towers begin (`NdTowersFoot`):
+`TestNotreDameIsClosedAllRound` looks every way from four places in it with the lights out and the sky green, and a
+pixel of whole green is a hole (the first bays of the choir's outer aisles had no end, and let the sky's light in
+unseen).  A vault springs from the shafts, short of the wall: `NdWallArch` fills from its edge to the wall, `NdCross`
+and `NdBetween` the step between two of them, or a black line runs along every arch.  Both are found by making the
+vaults glow: a second one over each, green, shows wherever the first stops short
+(`TestNotreDamesVaultsReachTheirWalls`), and the vaults themselves, green, seen from outside, wherever one comes up
+through a roof or a wall is missing (`TestNotreDamesRoofsCoverItsVaults`).  Traps: an arch's order is up one arc and
+back along another, and with both drawn the same way it is a slab across the opening
+(`TestNotreDamesArchesStandOpen`); an extrusion stood up by `rotate X -90` has its thickness the other way about,
+`min Y a max Y b` running from z = -b to -a; a pattern on an extrusion laid on its back reads its courses along the
+wrong axes, so a wall is drawn standing; a column or statue repeated needs a `group` to be shared; figures are `sdf`s
+of robed bodies (`NdFigureAt`); a textured slab must be an extrusion, as a scaled cube stretches its pattern; a tree
+grown 1 m tall and scaled up heaps its life-sized leaves (30x slower); a `sky light` of 8 samples leaves hard-edged
+patches on a shaded wall, 24 none to see.
+The `central-paris` library is the real city round it in the same frame, `CentralParis(lit, season, far)`, GENERATED
+by `generators/paris/make-library.py DATA` (seconds; the README there has the records' addresses and queries) from
+IGN's BD TOPO and LiDAR HD, the city's trees and OpenStreetMap's bridges (ODbL: keep the credit in the header); not
+for editing by hand -- the styles, bridges, landmarks and tail are that folder's `parts/`.  The cathedral's place is
+left empty and the Seine is the scene's, a plane at y = -7.9.  The Sainte-Chapelle is found by its latitude and
+longitude: taken as the tallest `Chapelle` of a strip, its spire stood on a church a kilometer and a half off
+(`TestTheSainteChapelleStandsUnderItsSpire`).  A quay's wall is mitered length by length: overlapped, one end stood
+out past the next and threw a hairline shadow.  A wall's height is moved, 1.35 m at the most, where its top would cut
+a row of windows through or stop at its very sills (`city/walls.py`), and a dormer looks out over the street: turned
+the other way it is a blank box on the eaves.
+Eight showcase scenes: `notre-dame-from-the-seine.igl` (27 min at 1920x1280), `notre-dame-from-the-square.igl` (22
+min at 1920x1080), `a-chimera-over-paris.igl` (19 min at 1920x1200) and `notre-dame-about-1350.igl` (18 min at
+1200x1500), all four with `sky light` and no denoising; and, with two bounces, `antialiasing depth 0` and `denoise`,
+`candlelight-in-the-choir.igl` (24 min), `the-south-rose.igl` (38 min) and `the-nave-of-notre-dame.igl` (47 min) at
+1200x1500 and `the-oak-forest.igl` (53 min) at 1920x1080.
+
 A material's `subsurface { radius r  [thickness t] }` (`Core/Subsurface.cs`, `Core/Scene.Subsurface.cs`) is light
 that goes in, wanders and comes out elsewhere: wax, marble, skin, leaves.  `GetHitColor` shades such a hit with
 `Material.WithoutDiffuse()` (swapped onto `Intersection.Material` for the light loop) and adds the walk's light; the

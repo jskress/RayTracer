@@ -1,0 +1,35 @@
+// Candlelight in the Choir
+//
+// The choir of Notre-Dame at the night office about 1350, put together from what its inventories name: the high
+// altar between copper pillars that carried angels, the shrine over it, hangings sewn with lilies, the new stone
+// screen, the tombs in the floor, and the canons at their eagle desk.  There is no light but the candles'.
+import 'paris' { NotreDameInside, NotreDameChoirOf1350 }
+
+context {
+    parallel pixel scanner
+    width 1200
+    height 1500
+    angles are degrees
+    diffuse bounces 2  diffuse samples 2
+    reflection samples 1
+    light tree samples 6 split 1
+    denoise
+    antialiasing depth 0
+    info {
+        title 'Candlelight in the Choir'
+        author 'J. Stephen Kress'
+        description 'The choir of Notre-Dame at the night office about 1350.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [13.0, 2.75, 0.55]
+    look at [34, 8.4, 0.5]
+    field of view 76
+    exposure -0.5
+}
+
+object NotreDameInside(0)
+object NotreDameChoirOf1350()

@@ -1,0 +1,67 @@
+PaBridgeStone = material {
+    pigment layer {
+        bozo with seed 51 { [0, [0.15, 0.13, 0.11, 0.75], 0.6, [0.2, 0.18, 0.15, 0]] scale [1.5, 4, 1.5] },
+        bozo with seed 52 { [0, [0.50, 0.46, 0.38], 1, [0.66, 0.61, 0.51]] scale [1.1, 0.45, 1.1] }
+    }
+    specular 0
+}
+PaBridgeIron = material { pigment bozo with seed 53 { [0, [0.16, 0.20, 0.18], 1, [0.24, 0.29, 0.25]] scale 2 }
+    specular 0.2  shininess 20 }
+primitive PaSpanStuff(kind) -> material {
+    if (kind == 1) { return material PaBridgeIron } else { return material PaBridgeStone }
+}
+// A bridge along X about its middle: `n` arches over the water at -7.9, its roadway at `deck`, of stone (0), of
+// iron arches on stone piers (1), or a plain beam (2).
+primitive PaBridge(long, wide, deck, n, kind) -> group {
+    span = long / n
+    pier = (n > 1 ? (kind > 0 ? 2.6 : 3.8) : 1)
+    half = (span - pier) / 2
+    crown = deck - (kind > 1 ? 1.5 : kind > 0 ? 1.1 : 1.3)
+    spring = (kind > 1 ? crown - 0.01 : max(-6.9, crown - (kind > 0 ? 0.26 : 0.62) * half))
+    return group {
+        for i in [0, n) {
+            x = span * (i + 0.5) - long / 2
+            extrusion {
+                path {
+                    move to -span / 2, -11  line to -half, -11  line to -half, spring
+                    curve -half * 0.93, spring + 0.62 * (crown - spring), -half * 0.5, crown to 0, crown
+                    curve half * 0.5, crown, half * 0.93, spring + 0.62 * (crown - spring) to half, spring
+                    line to half, -11  line to span / 2, -11  line to span / 2, deck - 0.1
+                    line to -span / 2, deck - 0.1  close
+                }
+                min Y -wide / 2  max Y wide / 2  rotate X -90  translate X x
+                material PaSpanStuff(kind)
+            }
+            if (i > 0) {
+                // The pier's two cutwaters, pointed into the stream.
+                for s in [0, 1] {
+                    extrusion {
+                        path { move to -pier / 2 - 0.3, 0  line to pier / 2 + 0.3, 0  line to pier / 2 + 0.3, 1
+                            line to 0, 3.6  line to -pier / 2 - 0.3, 1  close }
+                        min Y -11  max Y min(spring + 1.6, deck - 2)
+                        rotate Y 180 * s  translate [x - span / 2, 0, (1 - 2 * s) * wide / 2]
+                        material PaBridgeStone
+                    }
+                }
+            }
+        }
+        // The roadway, its cornices and its parapets.
+        cube { scale [long / 2 + 3, 0.12, wide / 2 + 0.35]  translate Y deck - 0.14  material PaBridgeStone }
+        cube { scale [long / 2 + 3, 0.02, wide / 2 - 4]  translate Y deck
+            material { pigment [0.20, 0.20, 0.20]  specular 0 } }
+        for s in [0, 1] {
+            if (kind > 0) {
+                cube { scale [long / 2 + 3, 0.05, 0.05]  translate [0, deck + 1.05, (2 * s - 1) * (wide / 2 + 0.1)]
+                    material PaBridgeIron }
+                for k in [0, floor(long / 1.1)] {
+                    cube { scale [0.05, 0.52, 0.03]
+                        translate [1.1 * k - long / 2, deck + 0.52, (2 * s - 1) * (wide / 2 + 0.1)]
+                        material PaBridgeIron }
+                }
+            } else {
+                cube { scale [long / 2 + 3, 0.52, 0.22]  translate [0, deck + 0.50, (2 * s - 1) * (wide / 2 + 0.1)]
+                    material PaBridgeStone }
+            }
+        }
+    }
+}

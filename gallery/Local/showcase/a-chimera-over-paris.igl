@@ -1,0 +1,72 @@
+// A Chimera over Paris
+//
+// The Stryge, the best known of the beasts Viollet-le-Duc set along the towers' gallery in the 1840s, leans on
+// its rail as it always has: over the roofs of the Hôtel-Dieu, the Tour Saint-Jacques and, four kilometers off,
+// Montmartre.  It is a midsummer evening, the sun down half an hour behind the left of the picture.  Everything
+// is in its true bearing.
+import 'paris' { NotreDame }
+import 'central-paris' { CentralParis }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1200
+    angles are degrees
+    scale ambient by 0
+    antialiasing depth 1
+    antialiasing threshold 0.5
+    trace depth 5
+    info {
+        title 'A Chimera over Paris'
+        author 'J. Stephen Kress'
+        description 'The Stryge on the gallery of Notre-Dame at dusk, over the roofs to Montmartre.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [-70.12, 46.85, 18.5]
+    look at [-75.95, 46.6, 36.7]
+    field of view 56
+    exposure 1.5
+}
+
+// The sun went down 308 degrees from north, 12 degrees to the right of straight west along the nave: how strong
+// its glow is each way.
+function DuskGlow(x, y, z) -> number {
+    return 0.97 * clamp(exp(-max(y, 0) / 0.075) *
+        pow(max(0, 0.5 + 0.5 * (-0.98 * x + 0.20 * z) / sqrt(x * x + z * z + 0.000001)), 5), 0, 1)
+}
+background layer {
+    linear X gradient {
+        warp { X { DuskGlow(x, y, z) } Y { 0 } Z { 0 } }
+        [0, color [0.50, 0.24, 0.15, 0], 0.5, color [0.50, 0.24, 0.17, 0.35], 1, color [0.95, 0.42, 0.14, 0.95]]
+    },
+    linear Y gradient {
+        [0, [0.150, 0.132, 0.170], 0.04, [0.105, 0.130, 0.205], 0.12, [0.052, 0.098, 0.210],
+         0.3, [0.022, 0.056, 0.160], 1, [0.008, 0.022, 0.080]]
+    }
+}
+sky light { samples 24 }
+
+// The haze over the city, thickest where one looks through most of it.
+cube {
+    material {
+        transparency 1
+        interior { medium { absorption 0.000075  emission [0.000014, 0.0000105, 0.0000115] } }
+    }
+    no shadow
+    scale [12000, 300, 12000]
+    translate Y 285
+}
+
+object NotreDame()
+object CentralParis(0.45, 'summer', 1)
+// What the lamps at the front's foot send up to the gallery.
+point light { location [-76.5, 49.2, 15.0]  color [1, 0.64, 0.33]  brightness 0.75  fade distance 4 }
+plane {
+    translate Y -7.9
+    material { pigment [0.010, 0.014, 0.016]  specular 0  reflective 0.5 }
+    no shadow
+}

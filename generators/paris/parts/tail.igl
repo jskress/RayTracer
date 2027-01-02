@@ -1,0 +1,21 @@
+// The middle of Paris as it is now.  `lit` from 0 by day to 1 at nightfall: windows, streets and the Eiffel
+// Tower. `season` as the `trees` library's: 'summer', 'autumn', 'winter' or 'spring'.  `far` 0 leaves out what
+// stands more than about six hundred meters off, for a view that has none of it in sight.
+primitive CentralParis(lit = 0, season = 'summer', far = 1) -> group {
+    return group {
+        object PaLand() { material PaStreet(lit) }
+        object PaQuays()
+        object PaParapets()
+        object PaBridges()
+        object PaNear(lit)
+        object PaTreesNear(season)
+        object PaTreesMiddling()
+        object PaChapelSpire(37) { translate PaChapelPlace }
+        object PaJacques(lit) { translate PaJacquesPlace }
+        if (far > 0) {
+            object PaFar(lit)
+            object PaTreesFar()
+            object PaFarthest(lit)
+        }
+    }
+}
