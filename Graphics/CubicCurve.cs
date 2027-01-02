@@ -144,6 +144,10 @@ public class CubicCurve : IPathSegment
             startAbove == _end.Y > point.Y)
             return 0;
 
+        // Nor can it cross to the right of a place that they all lie to the left of.
+        if (_start.X < point.X && _cp1.X < point.X && _cp2.X < point.X && _end.X < point.X)
+            return 0;
+
         int crossings = 0;
 
         foreach (double t in GetRoots(point, new TwoDPoint(point.X + 1, point.Y)))

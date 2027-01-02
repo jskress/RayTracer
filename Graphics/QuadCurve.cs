@@ -122,6 +122,10 @@ internal class QuadCurve : IPathSegment
         if (startAbove == _control.Y > point.Y && startAbove == _end.Y > point.Y)
             return 0;
 
+        // Nor can it cross to the right of a place that they all lie to the left of.
+        if (_start.X < point.X && _control.X < point.X && _end.X < point.X)
+            return 0;
+
         Span<double> roots = stackalloc double[2];
         int count = Solve(_aY, -2 * _bY, _start.Y - point.Y, roots);
         int crossings = 0;

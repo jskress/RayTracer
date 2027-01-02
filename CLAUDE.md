@@ -338,9 +338,12 @@ precomputed variants. `Graphics/` holds the 2D path/curve primitives (`GeneralPa
 text layout to describe outlines in 2D before they're revolved/extruded into 3D surfaces.  An extrusion's wall
 segment skips a ray whose 2D line has every one of the segment's control points strictly to one side
 (`ExtrusionPathSurface.AllToOneSide`, the hull property: same crossings, 45% less time on a 13-segment body filling the picture).
-A curved tube segment is solved (a sextic or a tenth-degree polynomial) only for a ray whose line comes within one of
-sixteen rods about its pieces' chords (`Geometry/TubeReach.cs`; padded, and a line along a chord is let through): it
-finds exactly what solving for every ray finds (`TestTubeReach`).
+Before that, a straight extrusion's walls are passed by in runs of eight (`Geometry/ExtrusionWalls.cs`): a ray is
+between the two faces for a short way only, and a wall whose box that way misses (seen along the push) is never
+asked. A curved tube segment is solved (a sextic or a tenth-degree polynomial) only for a ray whose line comes
+within one of sixteen rods about its pieces' chords (`Geometry/TubeReach.cs`; padded, and a line along a chord is
+let through).  Both find exactly what asking everything finds, in the same order (`TestExtrusionWalls`,
+`TestTubeReach`): Notre-Dame's inside by one lamp 23-28 s -> 7-8 s, its outside 4.3 s -> 3.4 s.
 A lathe's segment is solved only for a ray that, while within the segment's heights, comes within its radii of the
 axis (`LathePathSurface.MayCross`: its control points' bands, padded far past rounding and the hair a crossing may
 fall beyond an end; a segment drawn across the axis reaches it): pixel-identical, an Eagle command module close-up
