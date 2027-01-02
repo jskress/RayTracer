@@ -1,0 +1,44 @@
+// The Oak Forest
+//
+// Over the vaults of Notre-Dame: the nave's roof as the carpenters built it again in 2022-24, of green oak hewn
+// by axe after the thirteenth century's own frames, and called the forest for the trees that went into it.  It
+// is seen from the walk of boards inside the west gable, over the vaults' backs, with the spire's timbers far off.
+import 'paris' { NotreDameForest }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    diffuse bounces 2  diffuse samples 2
+    reflection samples 1
+    denoise
+    antialiasing depth 0
+    info {
+        title 'The Oak Forest'
+        author 'J. Stephen Kress'
+        description 'The rebuilt oak roof over the vaults of Notre-Dame.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [-53.6, 36.95, 0.95]
+    look at [-30, 37.3, 0.1]
+    field of view 88
+    exposure 2
+}
+
+background physical sky { sun elevation 36  sun azimuth 14  turbidity 3  brightness 3 }
+
+object NotreDameForest()
+
+// The carpenters' lamps, hung from side to side all the way along.
+for k in [0, 7] {
+    group {
+        sphere { scale 0.06  material { pigment [1, 0.82, 0.55]  emission 9 } }
+        point light { color [1.5, 1.16, 0.78]  fade distance 1.25 }
+        translate [-48.5 + 7.2 * k, 37.6, 3.3 - 6.6 * mod(k, 2)]
+    }
+}

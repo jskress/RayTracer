@@ -1,0 +1,69 @@
+// Notre-Dame from the Seine
+//
+// The south bank's quay on an October afternoon: over the water the choir and its flying buttresses,
+// Viollet-le-Duc's sacristy, the south transept and the towers, and his spire as it was raised again in 2023-24.
+// The scaffolding that stands round the east end for its repair, as this was made, is left off.
+import 'paris' { NotreDame }
+import 'central-paris' { CentralParis }
+import 'water' { Water }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1280
+    angles are degrees
+    antialiasing depth 1
+    antialiasing threshold 0.5
+    trace depth 5
+    info {
+        title 'Notre-Dame from the Seine'
+        author 'J. Stephen Kress'
+        description
+            'The choir and its flying buttresses over the water, from the quay of the south bank in October.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [112, 1.6, -117.5]
+    look at [12, 33, 0]
+    field of view 62
+    exposure 1.2
+}
+
+// Fair-weather clouds: noise over the plane they lie in, each layer finer and fainter than the last.
+function SkyAcross(x, y) -> number { return x / (max(y, 0) + 0.22) }
+function SkyFleece(u, v) -> number {
+    return noise(1.1 * u + 0.5 * noise(2.3 * u, 3, 2.3 * v), 5, 0.9 * v + 0.5 * noise(2.3 * v, 8, 2.3 * u)) * 0.50
+         + noise(2.7 * u, 11, 2.3 * v) * 0.25 + noise(6.1 * u, 17, 5.3 * v) * 0.14
+         + noise(13 * u, 23, 11 * v) * 0.08 + noise(29 * u, 31, 25 * v) * 0.045
+}
+function SkyClouds(x, y, z) -> number {
+    return 0.98 * clamp(3.6 * (SkyFleece(SkyAcross(x, y), SkyAcross(z, y)) - 0.535), 0, 1)
+         * smoothstep(0.0, 0.12, y)
+}
+background layer {
+    linear X gradient {
+        warp { X { SkyClouds(x, y, z) } Y { 0 } Z { 0 } }
+        [0, color [1, 1, 1, 0], 0.12, color [1, 1, 1, 0.10], 0.45, color [0.96, 0.96, 0.97, 0.55],
+         0.75, color [0.98, 0.97, 0.95, 0.85], 1, color [0.84, 0.84, 0.86, 0.92]]
+    },
+    physical sky { sun elevation 24  sun azimuth -22  turbidity 4  brightness 2.8 }
+}
+// Brighter than the sky is, for the light that the ground and the walls about throw back.
+sky light { samples 24  brightness 1.7 }
+
+object NotreDame()
+object CentralParis(0, 'autumn', 0)
+
+// The Seine, slow and green, hardly ruffled.
+object Water(2400, 900, 'calm', 3) {
+    material {
+        pigment [0.030, 0.042, 0.026]  specular 0
+        normal bozo { depth 0.10  scale [0.9, 1, 0.5] }
+        fresnel reflective 0.03
+    }
+    scale [0.5, 0.35, 0.5]
+    translate [100, -7.9, -60]
+}

@@ -1,0 +1,57 @@
+// Notre-Dame from the Square
+//
+// The west front late on a summer afternoon, as it stands now: the three portals, the gallery of kings, the
+// rose, the open arcade and the two towers, and before them the square and whoever has come to see them.
+import 'paris' { NotreDame, NotreDameSquare }
+import 'central-paris' { CentralParis }
+
+context {
+    parallel pixel scanner
+    width 1920
+    height 1080
+    angles are degrees
+    antialiasing depth 1
+    antialiasing threshold 0.5
+    trace depth 5
+    info {
+        title 'Notre-Dame from the Square'
+        author 'J. Stephen Kress'
+        description 'The west front late on a summer afternoon, and the square before it.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [-176, 1.75, -9]
+    look at [-69, 30, -1]
+    field of view 62
+    exposure 0.9
+}
+
+// Fair-weather clouds: noise over the plane they lie in, each layer finer and fainter than the last.
+function SkyAcross(x, y) -> number { return x / (max(y, 0) + 0.22) }
+function SkyFleece(u, v) -> number {
+    return noise(1.1 * u + 0.5 * noise(2.3 * u, 3, 2.3 * v), 5, 0.9 * v + 0.5 * noise(2.3 * v, 8, 2.3 * u)) * 0.50
+         + noise(2.7 * u, 11, 2.3 * v) * 0.25 + noise(6.1 * u, 17, 5.3 * v) * 0.14
+         + noise(13 * u, 23, 11 * v) * 0.08 + noise(29 * u, 31, 25 * v) * 0.045
+}
+function SkyClouds(x, y, z) -> number {
+    return 0.98 * clamp(3.6 * (SkyFleece(SkyAcross(x, y), SkyAcross(z, y)) - 0.545), 0, 1)
+         * smoothstep(0.0, 0.12, y)
+}
+background layer {
+    linear X gradient {
+        warp { X { SkyClouds(x, y, z) } Y { 0 } Z { 0 } }
+        [0, color [1, 1, 1, 0], 0.12, color [1, 1, 1, 0.10], 0.45, color [0.96, 0.96, 0.97, 0.55],
+         0.75, color [0.98, 0.97, 0.95, 0.85], 1, color [0.84, 0.84, 0.86, 0.92]]
+    },
+    physical sky { sun elevation 27  sun azimuth -54  turbidity 4  brightness 2.8 }
+}
+// Brighter than the sky is, for the light that the ground and the walls about throw back.
+sky light { samples 24  brightness 1.7 }
+
+object NotreDame()
+object NotreDameSquare(300)
+object CentralParis(0, 'summer', 0)
+plane { translate Y -7.9  material { pigment [0.030, 0.042, 0.026]  specular 0  fresnel reflective 0.03 } }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using RayTracer.Basics;
@@ -6690,5 +6691,451 @@ public class TestShippedLibraries
 
         Assert.AreEqual(109 - 15.24, 40 + top, 1.5);
         Assert.IsTrue(right - left > 1135, $"it was {right - left:F0} meters long");
+    }
+
+    /// <summary>
+    /// A picture of things from the `paris` or the `central-paris` library, seen as <see cref="OrthographicView"/> sees
+    /// them.
+    /// </summary>
+    private Canvas ParisView(string library, string names, IEnumerable<string> things,
+        (double X, double Y, double Z) at, (double X, double Y, double Z) back, string up, double size, int wide,
+        int high, string light = "[1, -2, 1]")
+    {
+        foreach (string path in Shipped)
+            File.Copy(path, Path.Combine(_directory, Path.GetFileName(path)), true);
+
+        return OrthographicView($"import '{library}' {{ {names} }}", things, at, back, up, size, wide, high, light);
+    }
+
+    [TestMethod]
+    [DataRow(1, 96, DisplayName = "Viollet-le-Duc's, as it was raised again")]
+    [DataRow(0, 80.5, DisplayName = "the first, as the Monographie draws it")]
+    public void TestNotreDamesSpireIsAsTallAsItIsAndWas(int today, double tall)
+    {
+        // From the south, over the crossing, a twentieth of a meter to a pixel.
+        const double Size = 0.05;
+        Canvas spire = ParisView("paris", "NotreDame", [$"object NotreDame({today})"], (0, tall - 8, 0), (0, 0, -1),
+            "[0, 1, 0]", Size, 80, 400);
+        (_, _, _, double top) = ReachIn(spire, 0, spire.Width, Size);
+
+        Assert.AreEqual(tall, tall - 8 + top, 1);
+    }
+
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(0)]
+    public void TestNotreDamesFrontIsTheSizeTheMonographieDraws(int today)
+    {
+        // From the west, a tenth of a meter to a pixel: 49.2 meters across with the buttresses at its sides, as plate
+        // 26 has it, and its two towers as tall as each other, with the sky between them.
+        const double Size = 0.1;
+        Canvas front = ParisView("paris", "NdWestEnd", [$"object NdWestEnd({today}, 0)"], (-69, 40, 0), (-1, 0, 0),
+            "[0, 1, 0]", Size, 600, 900);
+        bool Stands(double across, double high) => !IsTheBackdrop(front.GetPixel(
+            (int) (front.Width / 2.0 + across / Size), (int) (front.Height / 2.0 - (high - 40) / Size)));
+        double[] wall = Enumerable.Range(-290, 580).Select(at => at * Size).Where(at => Stands(at, 24)).ToArray();
+
+        Assert.AreEqual(49.2, wall.Max() - wall.Min(), 0.7, "across its front");
+
+        foreach (int side in new[] { -1, 1 })
+        {
+            double top = Enumerable.Range(500, 340)
+                .Select(at => at * Size)
+                .Where(high => Stands(side * 13.5, high))
+                .Max();
+
+            Assert.AreEqual(67.2, top, 1, $"the top of the tower on side {side}");
+        }
+
+        Assert.IsFalse(Stands(0, 55), "there should be sky between the towers");
+    }
+
+    [TestMethod]
+    public void TestNotreDamesVaultIsThirtyThreeMetersUp()
+    {
+        // From the floor of the nave looking up, a sheet of the backdrop's green hung just under the vault and then
+        // just over it: seen, and then not.
+        Canvas Seen(double high) => ParisView("paris", "NdNaveVault",
+        [
+            "object NdNaveVault()",
+            $"cube {{ scale [5, 0.01, 5]  translate [-30, {high}, 0]  " +
+            "material { pigment [0, 1, 0]  emission 1  ambient 0  diffuse 0  specular 0 } }"
+        ], (-30, 10, 0), (0, -1, 0), "[1, 0, 0]", 0.1, 20, 20);
+
+        Assert.IsTrue(IsTheBackdrop(Seen(31).GetPixel(10, 10)), "a sheet at 31 meters should hang under the vault");
+        Assert.IsFalse(IsTheBackdrop(Seen(34.5).GetPixel(10, 10)), "a sheet at 34.5 meters should lie over it");
+    }
+
+    [TestMethod]
+    public void TestThePortalsWerePaintedAndAreNot()
+    {
+        // From the west, over the middle door: how far from gray what is carved there is, then and now.
+        double Color(int paint)
+        {
+            Canvas portal = ParisView("paris", "NdWestEnd", [$"object NdWestEnd(1, {paint})"], (-69, 9, 0), (-1, 0, 0),
+                "[0, 1, 0]", 0.1, 90, 80);
+
+            return Enumerable.Range(0, portal.Width * portal.Height)
+                .Select(at => portal.GetPixel(at % portal.Width, at / portal.Width))
+                .Where(pixel => !IsTheBackdrop(pixel))
+                .Average(pixel => Math.Max(pixel.Red, Math.Max(pixel.Green, pixel.Blue)) -
+                                  Math.Min(pixel.Red, Math.Min(pixel.Green, pixel.Blue)));
+        }
+
+        double bare = Color(0), painted = Color(1);
+
+        Assert.IsTrue(painted > bare * 1.5, $"painted it was {painted:F3} from gray, and bare {bare:F3}");
+    }
+
+    [TestMethod]
+    public void TestTheSouthRoseColorsTheFloor()
+    {
+        // The south transept by itself under a winter noon's sun, and no other light: the rose lands past its open end,
+        // on a white floor seen from above, an eighth of a meter to a pixel.
+        Canvas floor = ParisView("paris", "NdArm, NdGlassBlue, NdGlassRed",
+        [
+            "object NdArm(-1, 1, NdGlassBlue, NdGlassRed, 12, 1)",
+            "plane { material { pigment [1, 1, 1]  ambient 0  specular 0 } }"
+        ], (0, 0, 16), (0, 1, 0), "[0, 0, 1]", 0.125, 104, 104, "[0, -0.552, 0.834]");
+        Color[] pixels = Enumerable.Range(0, floor.Width * floor.Height)
+            .Select(at => floor.GetPixel(at % floor.Width, at / floor.Width))
+            .ToArray();
+        int red = pixels.Count(pixel => pixel.Red > 0.03 && pixel.Red > 3 * pixel.Blue);
+        int blue = pixels.Count(pixel => pixel.Blue > 0.03 && pixel.Blue > 2 * pixel.Red);
+        int dark = pixels.Count(pixel => pixel.Red + pixel.Green + pixel.Blue < 0.02);
+
+        Assert.IsTrue(red > pixels.Length / 50, $"{red} places of {pixels.Length} were red");
+        Assert.IsTrue(blue > pixels.Length / 50, $"{blue} places of {pixels.Length} were blue");
+        Assert.IsTrue(dark > pixels.Length / 10, $"{dark} places of {pixels.Length} lay in the tracery's shadow");
+    }
+
+    [TestMethod]
+    public void TestTheChoirsCandlesLightItsFloor()
+    {
+        // The choir of 1350 by itself from above, the only other light under it: dark until its candles are lit.
+        Canvas Seen(int lit) => ParisView("paris", "NotreDameChoirOf1350",
+            ["plane { translate Y 0.6  material { pigment [1, 1, 1]  ambient 0  specular 0 } }",
+             $"object NotreDameChoirOf1350({lit})"], (24, 0.6, 0), (0, 1, 0), "[0, 0, 1]", 0.1, 120, 60, "[0, 1, 0]");
+
+        Color off = PatchAt(Seen(0), 60, 30, 31), on = PatchAt(Seen(1), 60, 30, 31);
+
+        Assert.IsTrue(off.Red < 0.02, $"with no candle lit the floor was {off}");
+        Assert.IsTrue(on.Red > 0.05, $"with its candles lit, the floor was {on}");
+        Assert.IsTrue(on.Red > on.Blue * 1.5, $"candles are warm, and the floor was {on}");
+    }
+
+    [TestMethod]
+    [DataRow("NotreDameSquare")]
+    [DataRow("NotreDameSquareOf1350")]
+    public void TestTheSquaresLieBeforeTheFront(string square)
+    {
+        // From above, half a meter to a pixel: nothing of either square's reaches past the front and into the nave.
+        Canvas above = ParisView("paris", square, [$"object {square}(60)"], (-35, 200, 0), (0, 1, 0), "[0, 0, 1]", 0.5,
+            60, 40);
+
+        for (int x = 0; x < above.Width; x++)
+        for (int y = 0; y < above.Height; y++)
+            Assert.IsTrue(IsTheBackdrop(above.GetPixel(x, y)), $"something stands in the nave at pixel {x}, {y}");
+    }
+
+    [TestMethod]
+    public void TestTheCityLeavesRoomForNotreDame()
+    {
+        // From above, half a meter to a pixel: no building and no tree of the city's stands where the cathedral does.
+        Canvas lot = ParisView("central-paris", "PaNear, PaTreesNear",
+            ["object PaNear(0)", "object PaTreesNear('summer')"], (-6, 300, 0), (0, 1, 0), "[0, 0, 1]", 0.5, 236, 68);
+
+        for (int x = 0; x < lot.Width; x++)
+        for (int y = 0; y < lot.Height; y++)
+            Assert.IsTrue(IsTheBackdrop(lot.GetPixel(x, y)), $"something stands on it at pixel {x}, {y}");
+    }
+
+    [TestMethod]
+    public void TestTheSainteChapelleStandsUnderItsSpire()
+    {
+        // From the south, where the chapel is by its latitude and longitude: its spire's tip 75 meters over the ground,
+        // on the chapel's own roof.
+        Canvas chapel = ParisView("central-paris", "PaNear, PaChapelSpire, PaChapelPlace",
+            ["object PaNear(0)", "object PaChapelSpire(37) { translate PaChapelPlace }"], (-443.2, 50, 82.3),
+            (0, 0, -1), "[0, 1, 0]", 0.1, 200, 600);
+        (double left, double right, _, double top) = ReachIn(chapel, 0, chapel.Width, 0.1);
+
+        Assert.AreEqual(75, 50 + top, 1.5, "its tip");
+        Assert.IsTrue(right - left > 15, "a roof should stand under it");
+
+        // And nothing but the sky either side of it halfway up.
+        int row = (int) (300 - (60 - 50) / 0.1);
+        int[] stone = Enumerable.Range(0, chapel.Width).Where(x => !IsTheBackdrop(chapel.GetPixel(x, row))).ToArray();
+
+        Assert.IsTrue(stone.Length is > 2 and < 40, $"{stone.Length} pixels of spire at sixty meters");
+        Assert.AreEqual(0, (stone.Average() - 99.5) * 0.1, 4, "it should stand over the chapel");
+    }
+
+    [TestMethod]
+    public void TestNoWallOfTheCitysIsCutThroughAWindow()
+    {
+        // Every wall's rows of windows stand at the middles of its stories, counted from nought: none may end among
+        // them, nor at the very sills, or a line of lit slivers runs along under the eaves.
+        string text = File.ReadAllText(Shipped.Single(path => Path.GetFileName(path) == "central-paris.igl"));
+        List<double> tops = [];
+        int walls = 0;
+
+        foreach (Match match in Regex.Matches(text,
+                     @"object PaW\('[^']*',\s*(?<top>[-\d.]+)|material PaBlind|" +
+                     @"material PaStyle\(\d+, [\d.]+, (?<story>[\d.]+), [\d.]+, (?<tall>[\d.]+), lit\)"))
+        {
+            if (match.Groups["top"].Success)
+                tops.Add(double.Parse(match.Groups["top"].Value, CultureInfo.InvariantCulture));
+            else
+            {
+                if (match.Groups["story"].Success)
+                {
+                    double story = double.Parse(match.Groups["story"].Value, CultureInfo.InvariantCulture);
+                    double tall = double.Parse(match.Groups["tall"].Value, CultureInfo.InvariantCulture);
+
+                    foreach (double top in tops)
+                    {
+                        double over = top / story - Math.Floor(top / story);
+
+                        Assert.IsFalse(Math.Abs(over - 0.5) * story < tall / 2 * story + 0.10,
+                            $"a wall {top} meters up ends {over:F2} of the way up a story of {story}");
+                    }
+
+                    walls += tops.Count;
+                }
+
+                tops.Clear();
+            }
+        }
+
+        Assert.IsTrue(walls > 15000, $"only {walls} walls with windows were found");
+    }
+
+    [TestMethod]
+    public void TestTheCitysDormersLookOutOverTheStreet()
+    {
+        // A front on the right bank from the south, five centimeters to a pixel, its walls dark and its dormers with
+        // their lamps lit, two of those wholly in view having somebody at home.  Turned about, they showed blank backs.
+        Canvas roof = ParisView("central-paris", "PaNearBlocks, PaNearDormers",
+            ["object PaNearBlocks(0)", "object PaNearDormers(1)"], (-287, 24, 75), (0, 0, -1), "[0, 1, 0]", 0.05, 400,
+            80);
+        int lit = Enumerable.Range(0, roof.Width * roof.Height)
+            .Select(at => roof.GetPixel(at % roof.Width, at / roof.Width))
+            .Count(pixel => pixel.Red > 0.9 && pixel.Blue < pixel.Red * 0.8 && !IsTheBackdrop(pixel));
+
+        // Each is a meter across and a little taller, less its bars.
+        Assert.IsTrue(lit > 2 * 350, $"{lit} pixels of lit window");
+    }
+
+    [TestMethod]
+    [DataRow("NdArcade", "2.88, 11.4", new[] { 0, 9.5, -1.5, 7.6, 1.5, 7.6 }, DisplayName = "the nave's arcade")]
+    [DataRow("NdTribune", "", new[] { 0, 17.3, -1.47, 16.9, 1.47, 16.9 }, DisplayName = "its triforium")]
+    [DataRow("NdChoirTribune", "", new[] { -1.04, 16.6, 1.04, 16.6 }, DisplayName = "the choir's triforium")]
+    public void TestNotreDamesArchesStandOpen(string wall, string numbers, double[] places)
+    {
+        // From the nave, square to the wall and a fiftieth of a meter to a pixel: nothing in the heads of its arches.
+        // An arch's inner order is two arcs about one opening, and with one of them drawn the wrong way round it was a
+        // slab across it.
+        const double Size = 0.02;
+        const double Middle = 13;
+        Canvas seen = ParisView("paris", wall, [$"object {wall}({numbers})"], (0, Middle, 0), (0, 0, -1), "[0, 1, 0]",
+            Size, 300, 900);
+
+        for (int i = 0; i < places.Length; i += 2)
+        {
+            int x = (int) (seen.Width / 2.0 + places[i] / Size);
+            int y = (int) (seen.Height / 2.0 - (places[i + 1] - Middle) / Size);
+
+            Assert.IsTrue(IsTheBackdrop(seen.GetPixel(x, y)), $"something stands at {places[i]}, {places[i + 1]}");
+        }
+    }
+
+    [TestMethod]
+    [DataRow(-50, 0, DisplayName = "the nave, by the towers")]
+    [DataRow(0, 17, DisplayName = "the transept's north arm")]
+    [DataRow(12, -9.5, DisplayName = "the choir's south aisle, by the transept")]
+    [DataRow(48.5, 0.5, DisplayName = "the turn of the ambulatory")]
+    public void TestNotreDameIsClosedAllRound(double x, double z)
+    {
+        // Every way from one place in it, with no light in it and a green sky: glass takes some of the green, so
+        // whatever shows the whole of it is a hole.  The choir's first bays had no end to them, nor the transept's
+        // blind arches a wall behind, and the sky's light came in.
+        foreach (string path in Shipped)
+            File.Copy(path, Path.Combine(_directory, Path.GetFileName(path)), true);
+
+        string scene = Path.Combine(_directory, "scene.igl");
+
+        File.WriteAllText(scene,
+            "import 'paris' { NotreDameInside }\n" +
+            "context { angles are degrees  no gamma }\n" +
+            $"spherical camera {{ location [{x}, 1.7, {z}]  look at [{x + 5}, 1.7, {z}] }}\n" +
+            "background [0, 1, 0]\n" +
+            "object NotreDameInside()\n");
+
+        Assert.IsNull(Render(scene, 400, 200), "the cathedral should build");
+
+        Canvas seen = new ImageFile(Path.Combine(_directory, "out.png")).Load()[0];
+        int holes = 0, glass = 0;
+
+        for (int row = 0; row < seen.Height; row++)
+        for (int column = 0; column < seen.Width; column++)
+        {
+            Color color = seen.GetPixel(column, row);
+
+            if (color.Green >= 1 && color.Red <= 0 && color.Blue <= 0)
+                holes++;
+            else if (color.Green > 0)
+                glass++;
+        }
+
+        Assert.IsTrue(glass > 50, "its windows should be seen");
+        Assert.AreEqual(0, holes, "ways straight out of it");
+    }
+
+    [TestMethod]
+    [DataRow(-45, 1.75, -0.5, DisplayName = "down the nave")]
+    [DataRow(12, 1.7, -9.5, DisplayName = "up the choir's south aisle")]
+    public void TestNotreDamesVaultsReachTheirWalls(double x, double y, double z)
+    {
+        // Over every cell of every vault stands a second that glows green, 35 centimeters up and reaching 30 past its
+        // corners.  Where a vault stops short of its wall the second shows round the edge of it: each did, and the gap
+        // was a black line along every arch.
+        foreach (string path in Shipped)
+            File.Copy(path, Path.Combine(_directory, Path.GetFileName(path)), true);
+
+        string file = Path.Combine(_directory, "paris.igl");
+        string library = File.ReadAllText(file);
+        string half = PrimitiveIn(library, "NdHalfCell");
+        string cell = PrimitiveIn(library, "NdCell");
+        string over = half
+            .Replace("NdHalfCell", "GlowingHalf")
+            .Replace("material NdWeb", GlowingGreen);
+        string glowing = cell.Replace("NdHalfCell", "GlowingHalf").Replace("NdCell", "GlowingCell");
+        string both = cell.Replace("return group {",
+            "pushA = 1 + 0.3 / NdFar(ax, az, kx, kz)\n" +
+            "pushB = 1 + 0.3 / NdFar(bx, bz, kx, kz)\n" +
+            "return group {\n" +
+            "object GlowingCell(kx + (ax - kx) * pushA, kz + (az - kz) * pushA, kx + (bx - kx) * pushB,\n" +
+            "    kz + (bz - kz) * pushB, kx, kz, hs, stilt, hk) { translate Y 0.35 }");
+
+        Assert.AreNotEqual(half.Replace("NdHalfCell", "GlowingHalf"), over, "the web's material should be found");
+        Assert.AreNotEqual(cell, both, "the cell's group should be found");
+        File.WriteAllText(file, library.Replace(cell, over + glowing + both));
+
+        string scene = Path.Combine(_directory, "scene.igl");
+
+        File.WriteAllText(scene,
+            "import 'paris' { NotreDameInside }\n" +
+            "context { angles are degrees  no gamma }\n" +
+            $"spherical camera {{ location [{x}, {y}, {z}]  look at [{x + 5}, {y}, {z}] }}\n" +
+            "object NotreDameInside()\n");
+
+        Assert.IsNull(Render(scene, 600, 300), "the cathedral should build");
+
+        Canvas seen = new ImageFile(Path.Combine(_directory, "out.png")).Load()[0];
+        int shown = Enumerable.Range(0, seen.Width * seen.Height)
+            .Count(at => IsTheBackdrop(seen.GetPixel(at % seen.Width, at / seen.Width)));
+
+        // At the foot of a vault its cells are narrow, and the second comes a hair through the first.
+        Assert.IsTrue(shown < 12, $"{shown} ways past the edge of a vault");
+    }
+
+    [TestMethod]
+    [DataRow(-60, 18, -75, -27, DisplayName = "beside the south tower")]
+    [DataRow(-30, 60, 60, -27, DisplayName = "over the nave's north side")]
+    [DataRow(60, 60, -75, 27, DisplayName = "over the choir's south side")]
+    [DataRow(115, 40, 0, 30, DisplayName = "behind the apse")]
+    public void TestNotreDamesRoofsCoverItsVaults(double x, double y, double z, double toward)
+    {
+        // Every vault, rib and boss glows green, and none of it should be seen from outside.  The tribunes' bosses came
+        // up through the lead, the bay beside each tower had no walls, and the apse's roof hung clear of its own.
+        foreach (string path in Shipped)
+            File.Copy(path, Path.Combine(_directory, Path.GetFileName(path)), true);
+
+        string file = Path.Combine(_directory, "paris.igl");
+        string library = File.ReadAllText(file);
+
+        foreach (string name in (string[]) ["NdHalfCell", "NdRib", "NdKey", "NdWallArch", "NdCross"])
+        {
+            string drawn = PrimitiveIn(library, name);
+            string glowing = Regex.Replace(drawn, @"\bmaterial Nd\w+", GlowingGreen);
+
+            Assert.AreNotEqual(drawn, glowing, $"{name}'s material should be found");
+            library = library.Replace(drawn, glowing);
+        }
+
+        File.WriteAllText(file, library);
+
+        string scene = Path.Combine(_directory, "scene.igl");
+
+        File.WriteAllText(scene,
+            "import 'paris' { NotreDame }\n" +
+            "context { angles are degrees  no gamma }\n" +
+            $"camera {{ location [{x}, {y}, {z}]  look at [{toward}, 16, 0]  field of view 55 }}\n" +
+            $"point light {{ location [{x}, {y + 5}, {z}]  color [0.6, 0.6, 0.6] }}\n" +
+            "object NotreDame()\n");
+
+        Assert.IsNull(Render(scene, 800, 560), "the cathedral should build");
+
+        Canvas seen = new ImageFile(Path.Combine(_directory, "out.png")).Load()[0];
+        int shown = Enumerable.Range(0, seen.Width * seen.Height)
+            .Count(at => IsTheBackdrop(seen.GetPixel(at % seen.Width, at / seen.Width)));
+
+        // The transepts' gables are pierced, and through them a place or two of the crossing's vault is seen.
+        Assert.IsTrue(shown < 5, $"{shown} places where a vault has come through");
+    }
+
+    /// <summary>
+    /// This is a material that shows the same pure green whatever light there is.
+    /// </summary>
+    private const string GlowingGreen =
+        "material { pigment [0, 1, 0]  ambient 0  diffuse 0  specular 0  emission 1 }";
+
+    /// <summary>
+    /// This method is used to find the whole of a primitive in a library's text.
+    /// </summary>
+    /// <param name="library">The library's text.</param>
+    /// <param name="name">The name of the primitive.</param>
+    /// <returns>The primitive, from its name to its last brace.</returns>
+    private static string PrimitiveIn(string library, string name)
+    {
+        int start = library.IndexOf($"primitive {name}(", StringComparison.Ordinal);
+
+        return library[start..(library.IndexOf("\n}\n", start, StringComparison.Ordinal) + 3)];
+    }
+
+    [TestMethod]
+    public void TestTheStrygesWingsHaveNoHolesInThem()
+    {
+        // His right wing from the side, five millimeters to a pixel: whole, all over its middle.
+        Canvas wing = ParisView("paris", "NdStryge", ["object NdStryge()"], (0.3, 0.45, -0.4), (1, 0, 0), "[0, 1, 0]",
+            0.005, 90, 260);
+
+        for (int y = 0; y < wing.Height; y++)
+        {
+            double high = 0.45 + (wing.Height / 2.0 - 0.5 - y) * 0.005;
+            double middle = -0.40 - 0.10 * (high - 0.3);
+
+            for (int x = 0; x < wing.Width; x++)
+            {
+                double back = -0.4 + (x + 0.5 - wing.Width / 2.0) * 0.005;
+                double out2 = Math.Pow((high - 0.36) / 0.80, 2) + Math.Pow((back - middle) / 0.21, 2);
+
+                if (out2 < 0.95 * 0.95)
+                    Assert.IsFalse(IsTheBackdrop(wing.GetPixel(x, y)), $"a hole {high:F2} up and {back:F2} back");
+            }
+        }
+    }
+
+    [TestMethod]
+    public void TestNoDaylightShowsBetweenTheQuaysStones()
+    {
+        // The walls of the island's south side by themselves, five centimeters to a pixel, from across the river: one
+        // length meets the next with nothing showing between them.
+        Canvas wall = ParisView("central-paris", "PaParapets", ["object PaParapets()"], (76, -4, -73), (0, 0, -1),
+            "[0, 1, 0]", 0.05, 600, 40);
+
+        for (int x = 0; x < wall.Width; x++)
+            Assert.IsFalse(IsTheBackdrop(wall.GetPixel(x, 20)), $"daylight shows at pixel {x}");
     }
 }

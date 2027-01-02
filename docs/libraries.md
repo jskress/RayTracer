@@ -4194,6 +4194,168 @@ year, its 3-D Building Model for the setbacks of 2,300 of the taller buildings, 
 
 **It is four megabytes more to read**, on top of `manhattan`'s six.
 
+#### Paris
+
+Notre-Dame, twice over and on one plan: as it stood about 1350, newly finished and painted, and as it stands today, with
+Viollet-le-Duc's spire raised again after the fire of 2019.  With it come its inside, its furniture, the candlelit choir of
+the fourteenth century, the oak roof over its vaults, and the square before it in both times.
+
+```
+import 'paris' { NotreDame }
+
+object NotreDame()
+```
+
+| | |
+| --- | --- |
+| `NotreDame(today)` | The cathedral from outside, its windows dark.  `today` 0 is about 1350: the first spire, and the three portals of the west front painted and gilded.  Otherwise it has the spire of 1859 with its sixteen copper figures, the sacristy, and the beasts on the towers' gallery. |
+| `NotreDameInside(today)` | The same from within: the nave, the crossing, the transept and the choir with their glass in color, and the floor.  It has no roof, towers or furniture, which nobody inside can see. |
+| `NotreDameDaylight(share)` | What daylight the windows let in, for a scene inside.  A `share` less than 1 leaves more of the work to the sun. |
+| `NotreDameFurnished(lit)` | What stands in it today: the oak chairs, the bronze altar and lectern, the choir's stalls, and the lamps and candles, which are out when `lit` is 0. |
+| `NotreDameChoirOf1350(lit)` | The choir about 1350: the altar between its copper pillars, the shrine over it, the painted screen, the hangings, the tombs, and the canons at their desk, all by candlelight. |
+| `NotreDameForest` | The oak over the vaults, truss by truss, with its boards, its walkway and the foot of the spire. |
+| `NotreDameSquare(visitors)` | The square before the west front today, with so many people on it. |
+| `NotreDameSquareOf1350(people)` | The one that was there about 1350: small, crooked, and hemmed in by timbered houses, the Hôtel-Dieu and the church of Saint-Jean-le-Rond. |
+| `Stryge` | The best known of the beasts by itself, on the origin and looking along `+Z`. |
+| `ParisianOf1350(v)` | Someone of the town about 1350, on the origin, facing `+Z`; fourteen of them, by `v`. |
+
+**It is written in meters, about the middle of the crossing**, with `+Y` up, **`+X` east along the nave** and `+Z` north.
+`y = 0` is the nave's floor, the west front stands at `x = -69.4`, and the spire's tip is 96 meters up.  **Everything but
+the last two is already in its place**, so a scene names what it wants and moves nothing.  The nave really points 116.4
+degrees from north, so a sun whose bearing is known goes at an azimuth of 206.4 less that.
+
+```
+context { angles are degrees }
+
+import 'paris' { NotreDame, NotreDameSquareOf1350 }
+
+camera { location [-120.8, 1.75, 0.9]  look at [-69, 31.5, 0.2]  field of view 82 }
+background physical sky { sun elevation 34  sun azimuth -56  turbidity 4  brightness 2.8 }
+sky light { samples 24  brightness 1.7 }
+
+object NotreDame(0)
+object NotreDameSquareOf1350()
+```
+
+**The two stand on one plan**, so one camera serves for both.  For today's, the city round it is the
+[`central-paris`](#central-paris) library, which is written in the same frame and leaves the cathedral's place empty.
+
+##### Inside Notre-Dame
+
+**A scene inside takes no `sky light`.**  There are scores of windows, and a sky's light looked for through all of them
+from every place is slow and grainy.  `NotreDameDaylight` hangs a soft lamp inside each window instead, as bright as
+the window's size and glass would make it, and the sky goes behind the glass for its looks and for its sun, which comes
+through the glass and takes its color:
+
+```
+context { angles are degrees  diffuse bounces 2  diffuse samples 2  denoise  light tree samples 4 split 1.5 }
+
+import 'paris' { NotreDameInside, NotreDameDaylight, NotreDameFurnished }
+
+camera { location [1.6, 1.85, 22.6]  look at [-0.5, 10.6, -23]  field of view 80  exposure 3.6 }
+background physical sky { sun elevation 33.5  sun azimuth -1.5  turbidity 2.5  brightness 3 }
+
+object NotreDameInside()
+object NotreDameDaylight(0.03)
+object NotreDameFurnished(0)
+```
+
+That is the south rose at midday in February, and its colors across the floor.  **The daylight has to be turned down for
+them to show**: with the whole of it the sun's patch is there, but washed out.  The lamps and candles are out too, as the
+polished floor would show them.
+
+The choir of 1350 wants `NotreDameInside(0)` and nothing more, as it brings its own candles.  The forest wants a sun, which
+reaches it through the openings on its south side, and a lamp or two.
+
+##### Where its measures come from
+
+**Its plan, heights and moldings are measured from the plates of Lassus and Viollet-le-Duc's *Monographie de Notre-Dame de
+Paris*** ([a scan](https://archive.org/details/gri_33125008638955)).  **The choir of 1350, and much else of the history, follows Marcel Aubert's**
+[*Notre-Dame de Paris*](https://archive.org/details/lacathdraleno00aube) of 1919, which quotes the inventories.  **The roof's
+timbers** are from Frédéric Épaud's papers of [2019](https://hal.science/hal-02944261v1) and
+[after](https://hal.science/hal-03176926v1).  Where it all stands, and how high the ground is before it, is from IGN's
+survey, as the city's is.  None of these is reproduced here.
+
+**What is guessed, and what is missing:**
+
+- **The carving is ours.**  The kings, the saints, the apostles and the people of the portals are robed figures in the right
+  places and of the right sizes, and no more; no figure is a copy.  The same goes for the scenes in the rose windows,
+  which are only colors.  The chapels' altars and paintings are not there.
+- **The six windows put into the nave's south chapels at the end of 2026** are Claire Tabouret's.  Only their lightness and
+  the run of their colors is suggested.
+- **The paint of 1350.**  The portals were painted and gilded, but which figure wore which color is made up.
+- **The square of 1350** is put together from what has been written of it.  How each house looked is made up.
+- The scaffolding round the east end, where the work went on as this was made, is left off.  So are the great organ, the
+  towers' bells and stairs, and the crypt.
+
+##### What Notre-Dame costs
+
+Of its eight scenes in the showcase, the four outside take the least.  `gallery/Local/showcase/notre-dame-about-1350.igl`,
+at 1200 x 1500 and with no city to read, takes about eighteen minutes; `a-chimera-over-paris.igl`, at 1920 x 1200,
+nineteen; `notre-dame-from-the-square.igl`, at 1920 x 1080, twenty-two; and `notre-dame-from-the-seine.igl`, at
+1920 x 1280, twenty-seven.
+
+The other four are inside, and follow [bounced light](context.md#bounced-light).  At 1200 x 1500,
+`candlelight-in-the-choir.igl` takes twenty-four minutes, `the-south-rose.igl` thirty-eight and
+`the-nave-of-notre-dame.igl` forty-seven; `the-oak-forest.igl`, at 1920 x 1080, takes fifty-three.  They ask for
+[`denoise`](context.md#denoising) and `antialiasing depth 0`, and the three with the church's windows or its candles in
+them for a [light tree](lights.md#many-lights) as well.
+
+#### Central Paris
+
+The middle of Paris, building by building, as it stands today: the islands, the Seine's quays and bridges, and both banks
+for two kilometers and more round [Notre-Dame](#paris).
+
+```
+import 'central-paris' { CentralParis }
+
+object CentralParis()
+```
+
+`CentralParis(lit, season, far)` is some 18,800 buildings with their roofs, dormers and chimneys, the quays and fourteen
+bridges, and nearly six thousand trees, each where the city's records have it.  Beyond them stand the Eiffel Tower, the domes
+of the left bank, and Montmartre with the Sacré-Cœur.  `lit` runs from 0 by day to 1 at nightfall, `season` is the
+[trees library's](#trees), and `far` 0 leaves out what stands more than about six hundred meters off, for a view that has
+none of it in sight.
+
+**It is written in meters, in the frame of the `paris` library**, and two things are left for the scene: **the cathedral**,
+whose place is empty, and **the river**, which lies at `y = -7.9`:
+
+```
+context { angles are degrees }
+
+import 'paris' { NotreDame }
+import 'central-paris' { CentralParis }
+
+camera { location [112, 1.6, -117.5]  look at [12, 33, 0]  field of view 62 }
+background physical sky { sun elevation 24  sun azimuth -22  turbidity 4  brightness 2.8 }
+sky light { samples 24  brightness 1.7 }
+
+object NotreDame()
+object CentralParis(0, 'autumn', 0)
+
+plane { translate Y -7.9  material { pigment [0.03, 0.042, 0.026]  specular 0  fresnel reflective 0.03 } }
+```
+
+**It is made from public records.**  Every outline, the height of every wall, and what each roof is laid with are from
+IGN's [BD TOPO](https://geoservices.ign.fr/bdtopo), and the roofs' ridges, the quays and the height of each tree from its
+[LiDAR HD](https://geoservices.ign.fr/lidarhd), both under the
+[Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).  The trees are the City of Paris's
+[Les arbres](https://opendata.paris.fr/explore/dataset/les-arbres/), and the bridges are from OpenStreetMap,
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), both under the Open Database License, which asks
+whoever passes that data on to say so and to keep it open.  The scripts that turn the records into this library, and where
+to get the records, are in [generators/paris](../generators/paris/README.md).
+
+**What is made up, by rule:**
+
+- The colors, the windows and which of them are lit, the dormers and the chimneys.
+- The shape of most roofs: the records give a wall's head and the lidar a ridge, and what lies between is drawn as such
+  roofs are.
+- The bridges' arches, each of the right number, and the street furniture, of which there is none.
+- Everything past the records, which is no more than patches of roofs, and the landmarks over them.
+
+**It is large**, nearly eight megabytes of outlines, and takes about a quarter of a minute to read before a render begins.
+
 #### Instruments
 
 ```

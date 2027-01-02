@@ -1,0 +1,37 @@
+// The Nave of Notre-Dame
+//
+// A morning after the doors opened again in December 2024: the stone cleaned to its first paleness, the vaults
+// thirty-three meters up, fifteen hundred oak chairs, and the bronze altar where the spire came through the vault.
+import 'paris' { NotreDameInside, NotreDameDaylight, NotreDameFurnished }
+
+context {
+    parallel pixel scanner
+    width 1200
+    height 1500
+    angles are degrees
+    diffuse bounces 2  diffuse samples 2
+    reflection samples 1
+    light tree samples 4 split 1.5
+    denoise
+    antialiasing depth 0
+    info {
+        title 'The Nave of Notre-Dame'
+        author 'J. Stephen Kress'
+        description 'Looking east down the nave on a morning after the cathedral opened again.'
+        copyright true
+        software __software__
+    }
+}
+
+camera {
+    location [-45, 1.75, -0.5]
+    look at [0, 14.5, 0.15]
+    field of view 84
+    exposure 1.9
+}
+
+background physical sky { sun elevation 30  sun azimuth 52  turbidity 2.5  brightness 3 }
+
+object NotreDameInside()
+object NotreDameDaylight(0.5)
+object NotreDameFurnished()

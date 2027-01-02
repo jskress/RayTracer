@@ -270,7 +270,7 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
 </details>
 
 <details>
-<summary><b>Stuff Invented Here</b> &mdash; 241 images</summary>
+<summary><b>Stuff Invented Here</b> &mdash; 249 images</summary>
 
 <details>
 <summary><b>Animation</b> &mdash; 11 images &middot; scenes that move, each a still and a movie</summary>
@@ -1697,9 +1697,17 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
 </details>
 
 <details>
-<summary><b>Showcase</b> &mdash; 58 images &middot; whole pictures, made for their own sake</summary>
+<summary><b>Showcase</b> &mdash; 66 images &middot; whole pictures, made for their own sake</summary>
 
 <table style="width: 100%; border: none;">
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/a-chimera-over-paris.png">
+      <img alt="A Chimera over Paris" height="120" src="Local/showcase/a-chimera-over-paris.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/a-chimera-over-paris.igl">A Chimera over Paris</a>
+    </td>
+  </tr>
   <tr style="border: none;">
     <td style="border: none;"><a href="Local/showcase/a-viper-on-the-pad.png">
       <img alt="A Viper on the Pad" height="120" src="Local/showcase/a-viper-on-the-pad.png" width="160"/>
@@ -1738,6 +1746,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/before-the-show.igl">Before the Show</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/candlelight-in-the-choir.png">
+      <img alt="Candlelight in the Choir" height="120" src="Local/showcase/candlelight-in-the-choir.png" width="96"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/candlelight-in-the-choir.igl">Candlelight in the Choir</a>
     </td>
   </tr>
   <tr style="border: none;">
@@ -1850,6 +1866,30 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/midtown-in-1931.igl">Midtown in 1931</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/notre-dame-about-1350.png">
+      <img alt="Notre-Dame about 1350" height="120" src="Local/showcase/notre-dame-about-1350.png" width="96"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/notre-dame-about-1350.igl">Notre-Dame about 1350</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/notre-dame-from-the-seine.png">
+      <img alt="Notre-Dame from the Seine" height="120" src="Local/showcase/notre-dame-from-the-seine.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/notre-dame-from-the-seine.igl">Notre-Dame from the Seine</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/notre-dame-from-the-square.png">
+      <img alt="Notre-Dame from the Square" height="120" src="Local/showcase/notre-dame-from-the-square.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/notre-dame-from-the-square.igl">Notre-Dame from the Square</a>
     </td>
   </tr>
   <tr style="border: none;">
@@ -2045,6 +2085,22 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </td>
   </tr>
   <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-nave-of-notre-dame.png">
+      <img alt="The Nave of Notre-Dame" height="120" src="Local/showcase/the-nave-of-notre-dame.png" width="96"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-nave-of-notre-dame.igl">The Nave of Notre-Dame</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-oak-forest.png">
+      <img alt="The Oak Forest" height="120" src="Local/showcase/the-oak-forest.png" width="160"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-oak-forest.igl">The Oak Forest</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
     <td style="border: none;"><a href="Local/showcase/the-pantheon-april-21.png">
       <img alt="April 21 in the Pantheon" height="120" src="Local/showcase/the-pantheon-april-21.png" width="160"/>
     </a></td>
@@ -2090,6 +2146,14 @@ thumbnail will show the full-sized image.  Clicking the image title will show th
     </a></td>
     <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
       <a href="Local/showcase/the-saturn-v-laid-apart.igl">The Saturn V Laid Apart</a>
+    </td>
+  </tr>
+  <tr style="border: none;">
+    <td style="border: none;"><a href="Local/showcase/the-south-rose.png">
+      <img alt="The South Rose" height="120" src="Local/showcase/the-south-rose.png" width="96"/>
+    </a></td>
+    <td style="margin-left: 8px; margin-right: 8px; border: none; vertical-align: middle;">
+      <a href="Local/showcase/the-south-rose.igl">The South Rose</a>
     </td>
   </tr>
   <tr style="border: none;">
