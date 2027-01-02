@@ -71,6 +71,7 @@ public class TubeQuadSegment : Surface
     private double _dotAA;
     private double _dotAB;
     private double _dotBB;
+    private TubeReach _reach;
 
     /// <summary>
     /// This method precomputes the values that stay constant for the segment, regardless of
@@ -97,6 +98,7 @@ public class TubeQuadSegment : Surface
         _dotAA = _aScaled.Dot(_aScaled);
         _dotAB = _aScaled.Dot(_bScaled);
         _dotBB = _bScaled.Dot(_bScaled);
+        _reach = new TubeReach([Start, Control, End], StartRadius, ControlRadius, EndRadius);
     }
 
     /// <summary>
@@ -136,6 +138,9 @@ public class TubeQuadSegment : Surface
     /// <param name="intersections">The list to add any intersections to.</param>
     public override void AddIntersections(Ray ray, List<Intersection> intersections)
     {
+        if (!_reach.MayMeet(ray))
+            return;
+
         int sideStart = intersections.Count;
 
         AddLateralIntersections(ray, intersections);
